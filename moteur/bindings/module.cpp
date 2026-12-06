@@ -373,7 +373,47 @@ py::dict resultat_dict(const re::Simulation& s, double e0_mm) {
   fin["h0_mm"] = vers_tableau(s.plaque().h0_mm);
   d["etat_fin"] = fin;
   d["chronos"] = chronos_dict(s.chronos());
+  if (s.a_ouverture_couches()) {
+    const re::OuvertureCouches& o = s.ouverture_couches();
+    py::dict ov;
+    ov["recouvrance_couches_mm"] = vers_tableau(o.recouvrance_couches_mm);
+    ov["recouvrance_instantanee_couches_mm"] = vers_tableau(o.recouvrance_instantanee_couches_mm);
+    ov["eps_couches_apres"] = vers_tableau(o.eps_couches_apres);
+    ov["h_couches_apres_mm"] = vers_tableau(o.h_couches_apres_mm);
+    ov["rho_couches_apres_kg_m3"] = vers_tableau(o.rho_couches_apres_kg_m3);
+    ov["epaisseur_apres_mm"] = o.epaisseur_apres_mm;
+    ov["M_couches_ouverture"] = vers_tableau(o.M_couches_ouverture);
+    ov["eps_couches_ouverture"] = vers_tableau(o.eps_couches_ouverture);
+    d["ouverture"] = ov;
+  } else if (s.a_ouverture_deux()) {
+    const re::OuvertureDeux& o = s.ouverture_deux();
+    py::dict ov;
+    ov["course_bois_mm"] = vers_tableau(o.course_bois_mm);
+    ov["force_N"] = vers_tableau(o.force_N);
+    ov["t_suivi_s"] = vers_tableau(o.t_suivi_s);
+    ov["epaisseur_suivi_mm"] = vers_tableau(o.epaisseur_suivi_mm);
+    ov["epaisseur_finale_mm"] = o.epaisseur_finale_mm;
+    ov["eps_p_final"] = vers_tableau(o.eps_p_final);
+    d["ouverture"] = ov;
+  } else {
+    d["ouverture"] = py::none();
+  }
   return d;
+}
+
+re::EtatOuverture etat_depuis_dict(const py::dict& d) {
+  re::EtatOuverture e;
+  e.u_bois_mm = d["u_bois_mm"].cast<double>();
+  e.r_ouv = d["r_ouv"].cast<double>();
+  e.sigma_ouv_MPa = d["sigma_ouv_MPa"].cast<double>();
+  e.sigma_max_MPa = d["sigma_max_MPa"].cast<double>();
+  if (d.contains("h0_mm") && !d["h0_mm"].is_none()) {
+    e.h0_mm = vecteur(d["h0_mm"]);
+    e.eps_couches = vecteur(d["eps_couches"]);
+    e.M_couches = vecteur(d["M_couches"]);
+    if (d.contains("T_couches") && !d["T_couches"].is_none()) e.T_couches = vecteur(d["T_couches"]);
+  }
+  return e;
 }
 
 struct SimulationPy {
@@ -382,12 +422,15 @@ struct SimulationPy {
 };
 
 SimulationPy construire(const py::object& essai, const py::dict& config, const py::object& params,
-                        const std::string& mode, const py::object& n, const py::object& dt, bool avec_maintien) {
+                        const std::string& mode, const py::object& n, const py::object& dt, bool avec_maintien,
+                        double t_maintien_min = -1.0) {
   const py::dict mat = config["materiau"].cast<py::dict>(), mod = config["modele"].cast<py::dict>(),
                  projet = config["projet"].cast<py::dict>();
   const Parametres p = bi::parametres_depuis_config(mat, mod, params);
   const auto o = bi::options_integrateur(config, params, mode, n, dt, essai);
-  auto ph = re::phases(bi::conditions_essai(essai), bi::reglages_protocole(projet, mat), avec_maintien);
+  re::ConditionsEssai ce = bi::conditions_essai(essai);
+  if (t_maintien_min >= 0) ce.t_maintien_min = t_maintien_min;
+  auto ph = re::phases(ce, bi::reglages_protocole(projet, mat), avec_maintien);
   const re::Piece pc = bi::piece(essai);
   return SimulationPy{re::Simulation(pc, std::move(ph), p, o), pc.e0_mm};
 }
@@ -413,7 +456,10 @@ void lier_resolution(py::module_& m) {
   py::class_<SimulationPy>(m, "Simulation",
                            "Simulation reprenable d'une pièce (integrateur.simuler_charge) : pas(), simuler(), etat(), "
                            "chronos(), resultat().")
-      .def(py::init(&construire), py::arg("essai"), py::arg("config"), py::arg("params") = py::none(),
+      .def(py::init([](const py::object& e, const py::dict& c, const py::object& p, const std::string& mode,
+                       const py::object& n, const py::object& dt, bool am) {
+             return construire(e, c, p, mode, n, dt, am);
+           }), py::arg("essai"), py::arg("config"), py::arg("params") = py::none(),
            py::arg("mode") = "couches", py::arg("n") = py::none(), py::arg("dt") = py::none(),
            py::arg("avec_maintien") = false)
       .def("pas", [](SimulationPy& s) { py::gil_scoped_release libre; s.sim.pas(); }, "Avance d'un pas de temps.")
@@ -434,19 +480,80 @@ void lier_resolution(py::module_& m) {
         d["sigma_MPa"] = s.sim.sigma();
         return d;
       }, "Copie de l'état de toutes les couches.")
-      .def("resultat", [](const SimulationPy& s) { return resultat_dict(s.sim, s.e0_mm); });
+      .def("resultat", [](const SimulationPy& s) { return resultat_dict(s.sim, s.e0_mm); })
+      .def("ouvrir", [](SimulationPy& s, const py::dict& config) {
+        const auto k = bi::constantes_ouverture(config);
+        py::gil_scoped_release libre;
+        s.sim.ouvrir(k);
+      }, py::arg("config"), "Ouverture après la charge et le maintien (voir simuler_charge, avec_ouverture).");
 
-  m.def("simuler_charge", [](const py::object& essai, const py::dict& config, const py::object& params,
-                             const std::string& mode, const py::object& n, const py::object& dt, bool avec_maintien) {
-          SimulationPy s = construire(essai, config, params, mode, n, dt, avec_maintien);
+  m.def("etat_ouverture", [](const py::object& essai, const py::dict& config, const py::object& params) {
+          const auto k = bi::constantes_ouverture(config);
+          const double t_m = std::max(py::float_(essai.attr("t_maintien_min")).cast<double>(), k.maintien_minimal_s / 60.0);
+          SimulationPy s = construire(essai, config, params, "couches", py::none(), py::none(), true, t_m);
           {
             py::gil_scoped_release libre;
             s.sim.simuler();
           }
+          const re::Resultat& r = s.sim.resultat();
+          const double s_max = r.sigma_MPa.back();
+          const double s_ouv = r.sigma_maintien_MPa.empty() ? s_max : r.sigma_maintien_MPa.back();
+          const auto& h0 = s.sim.plaque().h0_mm;
+          const auto& eps = s.sim.eps();
+          std::vector<double> he(h0.size());
+          double u = 0.0;
+          for (std::size_t i = 0; i < h0.size(); ++i) {
+            he[i] = h0[i] * eps[i];
+            u += h0[i] * eps[i];
+          }
+          py::dict d;
+          d["u_bois_mm"] = u;
+          d["r_ouv"] = s_ouv / std::max(s_max, 1e-9);
+          d["sigma_ouv_MPa"] = s_ouv;
+          d["sigma_max_MPa"] = s_max;
+          d["h0_eps_mm"] = vers_tableau(he);
+          d["M_couches"] = vers_tableau(s.sim.plaque().M);
+          d["T_couches"] = vers_tableau(s.sim.plaque().T_C);
+          d["h0_mm"] = vers_tableau(h0);
+          d["eps_couches"] = vers_tableau(eps);
+          return d;
+        }, py::arg("essai"), py::arg("config"), py::arg("params") = py::none(),
+        "État à l'ouverture (calibration/ouverture.etat_ouverture_complet) : maintien d'au moins maintien_minimal_s.");
+  m.def("ouverture_complete", [](const py::object& essai, const py::dict& etat, const py::dict& config,
+                                 const py::object& lam) {
+          const auto k = bi::constantes_ouverture(config);
+          const re::Piece pc = bi::piece(essai);
+          const auto c = re::ouverture_complete(pc.e0_mm, pc.aire0_mm2(), etat_depuis_dict(etat), k,
+                                                lam.is_none() ? k.lambda : lam.cast<double>());
+          py::dict d;
+          d["remontee_delta_mm"] = vers_tableau(c.remontee_delta_mm);
+          d["remontee_F_N"] = vers_tableau(c.remontee_F_N);
+          d["suivi_t_s"] = vers_tableau(c.suivi_t_s);
+          d["suivi_delta_mm"] = vers_tableau(c.suivi_delta_mm);
+          d["R_mm"] = c.R_mm;
+          d["instantane_mm"] = c.instantane_mm;
+          d["differe_suivi_mm"] = c.differe_suivi_mm;
+          d["epaisseur_fin_suivi_mm"] = c.epaisseur_fin_suivi_mm;
+          d["epaisseur_apres_mm"] = c.epaisseur_apres_mm;
+          return d;
+        }, py::arg("essai"), py::arg("etat"), py::arg("config"), py::arg("lam") = py::none(),
+        "Courbes d'ouverture prévues (calibration/ouverture.ouverture_complete) ; lam : λ de la configuration si None.");
+
+  m.def("simuler_charge", [](const py::object& essai, const py::dict& config, const py::object& params,
+                             const std::string& mode, const py::object& n, const py::object& dt, bool avec_maintien,
+                             bool avec_ouverture) {
+          SimulationPy s = construire(essai, config, params, mode, n, dt, avec_maintien);
+          const auto k = bi::constantes_ouverture(config);
+          {
+            py::gil_scoped_release libre;
+            s.sim.simuler();
+            if (avec_ouverture) s.sim.ouvrir(k);
+          }
           return resultat_dict(s.sim, s.e0_mm);
         }, py::arg("essai"), py::arg("config"), py::arg("params") = py::none(), py::arg("mode") = "couches",
         py::arg("n") = py::none(), py::arg("dt") = py::none(), py::arg("avec_maintien") = false,
-        "Charge (et maintien) d'une pièce, comme integrateur.simuler_charge (sans l'ouverture) : dictionnaire.");
+        py::arg("avec_ouverture") = false,
+        "Charge, maintien et ouverture d'une pièce, comme integrateur.simuler_charge : dictionnaire.");
 }
 
 }  // namespace

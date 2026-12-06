@@ -174,4 +174,98 @@ void Simulation::pas() {
   ++chronos_.pas;
 }
 
+void Simulation::ouvrir(const ConstantesOuverture& k) {
+  if (!o_.visqueux) return;
+  const std::size_t n = o_.n_couches;
+  const std::vector<double>& h0 = plaque_.h0_mm;
+  if (!o_.deux_branches) {  // E11 : décharge couche par couche, depuis l'état des couches à l'ouverture
+    if (res_.sigma_MPa.empty()) return;
+    const double s_max = res_.sigma_MPa.back();
+    const double s_ouv = res_.sigma_maintien_MPa.empty() ? s_max : res_.sigma_maintien_MPa.back();
+    ouv_couches_ = resolution::ouverture_couches(piece_.rho0, A_, h0, eps_, plaque_.M, s_max, s_ouv, k);
+    ouverture_couches_ok_ = true;
+    return;
+  }
+  // E5 : remontée à course imposée, suivi à faible force, sortie à l'air ambiant (deux branches, fixation)
+  const Phase* charge = nullptr;
+  for (const auto& f : phases_)
+    if (f.nom == "charge") charge = &f;
+  if (!charge) return;
+  const thermique::ConditionLimite contact = charge->bas;
+  const thermique::ConditionLimite air = thermique::ConditionLimite::convection(k.T_ambiante_C, k.h_air_ambiant_W_m2K);
+  const double v = piece_.v_mm_min / 60.0, dt = o_.dt_s, A = A_;
+  const double souple = o_.k_N_mm > 0 ? A / o_.k_N_mm : 0.0;
+  double u = produit(h0, eps_) + s_prec_ * souple;
+  const double eD = 1.0 - p_.alpha_densification * rr_;
+  auto etat = [&]() { return mecanique::etats_couches(plaque_.T_C, plaque_.M, rr_, p_, h0, M_gonfl_); };
+  auto thermique_pas = [&](double pas, const thermique::ConditionLimite& b, const thermique::ConditionLimite& h) {
+    for (std::size_t i = 0; i < n; ++i) plaque_.h_mm[i] = h0[i] * (1.0 - eps_[i]);
+    thermique::pas_implicite(plaque_, b, h, pas, &p_);
+    if (o_.sechage) {
+      std::vector<double> tau(n);
+      for (std::size_t i = 0; i < n; ++i) tau[i] = tau_v_ / hydrique::facteur_porosite(eps_[i], eD);
+      hydrique::secher(plaque_, p_, pas, tau);
+    }
+  };
+  auto fix = [&](const mecanique::EtatsCouches& et, double pas) {
+    if (o_.temps_fixation_s > 0) s_fix_ = mecanique::fixation(eps_, s_fix_, et, pas, o_.temps_fixation_s);
+  };
+  auto avancer = [&](double sig, const mecanique::EtatsCouches& et, double pas) {
+    auto r = mecanique::pas_force_deux(sig, eps_, ps_, sw_, s_fix_, et, pas, o_.C_visc);
+    ps_ = std::move(r.ep);
+    eps_ = std::move(r.eps);
+    sw_ = std::move(r.sw);
+  };
+  OuvertureDeux& o = ouv_deux_;
+  double s = s_prec_;
+  while (s * A > k.F_suivi_N && u > 0) {  // 1. remontée à course imposée
+    u -= v * dt;
+    const auto et = etat();
+    double lo = 0.0, hi = s;
+    for (int j = 0; j < 40; ++j) {
+      const double m = 0.5 * (lo + hi);
+      const auto r = mecanique::pas_force_deux(m, eps_, ps_, sw_, s_fix_, et, dt, o_.C_visc);
+      if (produit(h0, r.eps) + m * souple > u)
+        hi = m;
+      else
+        lo = m;
+    }
+    s = 0.5 * (lo + hi);
+    avancer(s, et, dt);
+    fix(et, dt);
+    o.course_bois_mm.push_back(produit(h0, eps_));
+    o.force_N.push_back(s * A);
+    thermique_pas(dt, contact, contact);
+  }
+  auto epaisseur = [&]() {
+    double e = 0.0;
+    for (std::size_t i = 0; i < n; ++i) e += h0[i] * (1.0 - eps_[i]);
+    return e;
+  };
+  s = k.F_suivi_N / A;
+  double tt = 0.0, pas = dt;
+  while (tt < k.t_suivi_s - 1e-9) {  // 2. suivi à faible force
+    pas = std::min({pas * 1.2, 1.0, k.t_suivi_s - tt});
+    tt += pas;
+    const auto et = etat();
+    avancer(s, et, pas);
+    fix(et, pas);
+    o.t_suivi_s.push_back(tt);
+    o.epaisseur_suivi_mm.push_back(epaisseur());
+    thermique_pas(pas, contact, contact);
+  }
+  tt = 0.0;
+  while (tt < k.t_sortie_s - 1e-9) {  // 3. sortie libre à l'air ambiant
+    pas = std::min(0.5, k.t_sortie_s - tt);
+    tt += pas;
+    const auto et = etat();
+    avancer(0.0, et, pas);
+    fix(et, pas);
+    thermique_pas(pas, air, air);
+  }
+  o.epaisseur_finale_mm = epaisseur();
+  o.eps_p_final = ps_;
+  ouverture_deux_ok_ = true;
+}
+
 }  // namespace densif::resolution

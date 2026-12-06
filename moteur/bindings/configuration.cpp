@@ -261,7 +261,34 @@ resolution::Piece piece(const py::object& e) {
   p.T_initiale_C = attribut(e, "T_initiale_C");
   p.W0_mm = attribut(e, "W0_mm");
   p.L0_mm = attribut(e, "L0_mm");
+  p.v_mm_min = attribut(e, "v_mm_min");
   return p;
+}
+
+resolution::ConstantesOuverture constantes_ouverture(const py::dict& config) {
+  const py::dict mat = config["materiau"].cast<py::dict>(), projet = config["projet"].cast<py::dict>();
+  resolution::ConstantesOuverture k;
+  const std::string sc = "solide_cellulaire.";
+  k.lambda = valeur(mat, sc + "recouvrance_contacts");
+  k.phi = valeur(mat, sc + "fraction_recouvrance_instantanee", 0.62);
+  k.tau = valeur(mat, sc + "temps_recouvrance_differee_s", 6.9);
+  k.beta = valeur(mat, sc + "exposant_recouvrance_differee", 0.72);
+  k.p = valeur(mat, sc + "exposant_forme_remontee", 1.4);
+  k.q = valeur(mat, sc + "exposant_recouvrance_differee_r", 1.0);
+  k.contact_log = valeur(mat, sc + "recouvrance_instantanee_loi_contact", 1.0);
+  k.forme_humidite = texte(mat, sc + "recouvrance_humidite.forme", "aucune");
+  k.M_c_pct = valeur(mat, sc + "recouvrance_humidite.M_c_pct", 0.0);
+  k.M_ref_pct = valeur(mat, sc + "recouvrance_humidite.M_ref_pct", 10.0);
+  if (k.forme_humidite != "aucune" && k.forme_humidite != "M" && k.forme_humidite != "M_plus_Mc")
+    inconnu("forme de la recouvrance pondérée par l'humidité", k.forme_humidite);
+  const std::string pr = "protocole.";
+  k.F_suivi_N = valeur(projet, pr + "force_suivi_N", 200.0);
+  k.t_suivi_s = valeur(projet, pr + "duree_suivi_s", 60.0);
+  k.t_sortie_s = valeur(projet, pr + "delai_mesure_epaisseur_s", 10.0);
+  k.maintien_minimal_s = valeur(projet, pr + "maintien_minimal_s", 1.0);
+  k.T_ambiante_C = valeur(projet, pr + "T_ambiante_C", 20.0);
+  k.h_air_ambiant_W_m2K = valeur(projet, pr + "h_air_ambiant_W_m2K", 10.0);
+  return k;
 }
 
 resolution::OptionsIntegrateur options_integrateur(const py::dict& config, const py::object& params,

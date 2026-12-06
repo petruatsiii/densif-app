@@ -15,6 +15,8 @@ materiau::Parametres parametres_depuis_config(const pybind11::dict& mat, const p
 resolution::ReglagesProtocole reglages_protocole(const pybind11::dict& projet, const pybind11::dict& mat);
 resolution::ConditionsEssai conditions_essai(const pybind11::object& essai);
 resolution::Piece piece(const pybind11::object& essai);
+// Constantes de l'ouverture (calibration/ouverture.constantes, reglage_humidite, protocole).
+resolution::ConstantesOuverture constantes_ouverture(const pybind11::dict& config);
 // Options de resolution/integrateur.simuler_charge (n, dt : None → projet.json ; mode : "couches" ou "moyenne").
 resolution::OptionsIntegrateur options_integrateur(const pybind11::dict& config, const pybind11::object& params,
                                                    const std::string& mode, const pybind11::object& n,

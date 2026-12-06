@@ -7,6 +7,7 @@
 
 #include "densif/materiau/parametres.hpp"
 #include "densif/mecanique/etats_couches.hpp"
+#include "densif/resolution/ouverture.hpp"
 #include "densif/resolution/protocole.hpp"
 #include "densif/thermique/conduction.hpp"
 
@@ -14,7 +15,7 @@ namespace densif::resolution {
 
 // Pièce : conditions initiales utiles à l'intégrateur (Essai de la référence).
 struct Piece {
-  double e0_mm = 0.0, rho0 = 0.0, M0_pct = 0.0, T_initiale_C = 0.0, W0_mm = 0.0, L0_mm = 0.0;
+  double e0_mm = 0.0, rho0 = 0.0, M0_pct = 0.0, T_initiale_C = 0.0, W0_mm = 0.0, L0_mm = 0.0, v_mm_min = 0.0;
   double aire0_mm2() const { return L0_mm * W0_mm; }
 };
 
@@ -46,6 +47,12 @@ struct Resultat {
   std::vector<double> t_maintien_s, sigma_maintien_MPa;
 };
 
+// Ouverture simulée du modèle à deux branches (integrateur._ouverture_deux, E5).
+struct OuvertureDeux {
+  std::vector<double> course_bois_mm, force_N, t_suivi_s, epaisseur_suivi_mm, eps_p_final;
+  double epaisseur_finale_mm = 0.0;
+};
+
 class Simulation {
  public:
   Simulation(const Piece& piece, std::vector<Phase> phases, const materiau::Parametres& p,
@@ -54,6 +61,14 @@ class Simulation {
   // Avance d'un pas de temps (rien si la simulation est terminée).
   void pas();
   void simuler();
+  // Ouverture (après simuler) : modèle à deux branches → simulation de la remontée, du suivi et de la sortie ;
+  // sinon recouvrance couche par couche (E11). Seulement avec la viscosité (comme la référence).
+  void ouvrir(const ConstantesOuverture& k);
+  bool a_ouverture_couches() const { return ouverture_couches_ok_; }
+  bool a_ouverture_deux() const { return ouverture_deux_ok_; }
+  const OuvertureCouches& ouverture_couches() const { return ouv_couches_; }
+  const OuvertureDeux& ouverture_deux() const { return ouv_deux_; }
+  const Piece& piece() const { return piece_; }
 
   const Resultat& resultat() const { return res_; }
   const Chronos& chronos() const { return chronos_; }
@@ -80,6 +95,9 @@ class Simulation {
   double s_prec_ = 0.0;
   Resultat res_;
   Chronos chronos_;
+  bool ouverture_couches_ok_ = false, ouverture_deux_ok_ = false;
+  OuvertureCouches ouv_couches_;
+  OuvertureDeux ouv_deux_;
 };
 
 }  // namespace densif::resolution

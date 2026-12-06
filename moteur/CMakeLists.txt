@@ -23,6 +23,7 @@ add_library(densif STATIC
   src/mecanique/viscosite.cpp
   src/resolution/protocole.cpp
   src/resolution/integrateur.cpp
+  src/resolution/ouverture.cpp
 )
 target_include_directories(densif PUBLIC include)
 target_compile_definitions(densif PRIVATE DENSIF_VERSION="${PROJECT_VERSION}")
