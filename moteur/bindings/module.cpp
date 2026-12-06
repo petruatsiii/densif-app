@@ -17,6 +17,8 @@
 #include "densif/materiau/solide_cellulaire.hpp"
 #include "densif/materiau/tg.hpp"
 #include "densif/numerique/tridiagonal.hpp"
+#include "densif/resolution/integrateur.hpp"
+#include "densif/resolution/protocole.hpp"
 #include "densif/thermique/analytique.hpp"
 #include "densif/thermique/conduction.hpp"
 #include "densif/version.hpp"
@@ -28,6 +30,8 @@ namespace mat = densif::materiau;
 namespace th = densif::thermique;
 namespace hy = densif::hydrique;
 namespace me = densif::mecanique;
+namespace re = densif::resolution;
+namespace bi = densif::bindings;
 
 namespace {
 
@@ -325,6 +329,126 @@ void lier_mecanique(py::module_& m) {
         "Un pas à contrainte imposée, deux branches : (ε_p, ε, σ_w).");
 }
 
+py::array_t<double> matrice(const std::vector<std::vector<double>>& lignes, std::size_t n) {
+  py::array_t<double> a({static_cast<py::ssize_t>(lignes.size()), static_cast<py::ssize_t>(n)});
+  auto r = a.mutable_unchecked<2>();
+  for (std::size_t i = 0; i < lignes.size(); ++i)
+    for (std::size_t j = 0; j < n; ++j) r(i, j) = lignes[i][j];
+  return a;
+}
+
+py::dict chronos_dict(const re::Chronos& c) {
+  py::dict d;
+  d["modules_s"] = c.secondes[re::Chronos::modules];
+  d["mecanique_s"] = c.secondes[re::Chronos::mecanique];
+  d["thermique_s"] = c.secondes[re::Chronos::thermique];
+  d["sechage_s"] = c.secondes[re::Chronos::sechage];
+  d["pas"] = c.pas;
+  d["iterations_newton"] = c.iterations_newton;
+  return d;
+}
+
+py::dict resultat_dict(const re::Simulation& s, double e0_mm) {
+  const re::Resultat& r = s.resultat();
+  const std::size_t n = s.plaque().T_C.size();
+  py::dict d;
+  d["t_s"] = vers_tableau(r.t_s);
+  d["course_mm"] = vers_tableau(r.course_mm);
+  d["course_bois_mm"] = vers_tableau(r.course_bois_mm);
+  d["sigma_MPa"] = vers_tableau(r.sigma_MPa);
+  d["eps_couches"] = matrice(r.eps_couches, n);
+  d["T_couches"] = matrice(r.T_couches, n);
+  d["M_couches"] = matrice(r.M_couches, n);
+  d["z0_mm"] = vers_tableau(s.z0_mm());
+  d["e0_mm"] = e0_mm;
+  d["t_maintien_s"] = r.t_maintien_s.empty() ? py::object(py::none()) : py::object(vers_tableau(r.t_maintien_s));
+  d["sigma_maintien_MPa"] =
+      r.sigma_maintien_MPa.empty() ? py::object(py::none()) : py::object(vers_tableau(r.sigma_maintien_MPa));
+  py::dict fin;
+  fin["T_C"] = vers_tableau(s.plaque().T_C);
+  fin["M"] = vers_tableau(s.plaque().M);
+  fin["eps"] = vers_tableau(s.eps());
+  fin["eps_p"] = vers_tableau(s.eps_p());
+  fin["sigma_MPa"] = s.sigma();
+  fin["h0_mm"] = vers_tableau(s.plaque().h0_mm);
+  d["etat_fin"] = fin;
+  d["chronos"] = chronos_dict(s.chronos());
+  return d;
+}
+
+struct SimulationPy {
+  re::Simulation sim;
+  double e0_mm;
+};
+
+SimulationPy construire(const py::object& essai, const py::dict& config, const py::object& params,
+                        const std::string& mode, const py::object& n, const py::object& dt, bool avec_maintien) {
+  const py::dict mat = config["materiau"].cast<py::dict>(), mod = config["modele"].cast<py::dict>(),
+                 projet = config["projet"].cast<py::dict>();
+  const Parametres p = bi::parametres_depuis_config(mat, mod, params);
+  const auto o = bi::options_integrateur(config, params, mode, n, dt, essai);
+  auto ph = re::phases(bi::conditions_essai(essai), bi::reglages_protocole(projet, mat), avec_maintien);
+  const re::Piece pc = bi::piece(essai);
+  return SimulationPy{re::Simulation(pc, std::move(ph), p, o), pc.e0_mm};
+}
+
+void lier_resolution(py::module_& m) {
+  m.def("phases", [](const py::object& essai, const py::dict& projet, const py::dict& mat, bool avec_maintien) {
+          py::list l;
+          for (const auto& f : re::phases(bi::conditions_essai(essai), bi::reglages_protocole(projet, mat), avec_maintien)) {
+            py::dict d;
+            d["nom"] = f.nom;
+            d["t_debut_s"] = f.t_debut_s;
+            d["duree_s"] = f.duree_s;
+            d["bas"] = f.bas;
+            d["haut"] = f.haut;
+            d["course_debut_mm"] = f.course_debut_mm;
+            d["course_fin_mm"] = f.course_fin_mm;
+            l.append(d);
+          }
+          return l;
+        }, py::arg("essai"), py::arg("projet"), py::arg("mat"), py::arg("avec_maintien") = true,
+        "Phases d'un essai (protocole.phases) : liste de dictionnaires.");
+
+  py::class_<SimulationPy>(m, "Simulation",
+                           "Simulation reprenable d'une pièce (integrateur.simuler_charge) : pas(), simuler(), etat(), "
+                           "chronos(), resultat().")
+      .def(py::init(&construire), py::arg("essai"), py::arg("config"), py::arg("params") = py::none(),
+           py::arg("mode") = "couches", py::arg("n") = py::none(), py::arg("dt") = py::none(),
+           py::arg("avec_maintien") = false)
+      .def("pas", [](SimulationPy& s) { py::gil_scoped_release libre; s.sim.pas(); }, "Avance d'un pas de temps.")
+      .def("simuler", [](SimulationPy& s) { py::gil_scoped_release libre; s.sim.simuler(); }, "Va jusqu'à la fin.")
+      .def_property_readonly("termine", [](const SimulationPy& s) { return s.sim.termine(); })
+      .def_property_readonly("t_s", [](const SimulationPy& s) { return s.sim.t(); })
+      .def_property_readonly("phase", [](const SimulationPy& s) { return s.sim.phase(); })
+      .def("chronos", [](const SimulationPy& s) { return chronos_dict(s.sim.chronos()); })
+      .def("etat", [](const SimulationPy& s) {
+        py::dict d;
+        d["t_s"] = s.sim.t();
+        d["phase"] = s.sim.phase();
+        d["T_C"] = vers_tableau(s.sim.plaque().T_C);
+        d["M"] = vers_tableau(s.sim.plaque().M);
+        d["h_mm"] = vers_tableau(s.sim.plaque().h_mm);
+        d["eps"] = vers_tableau(s.sim.eps());
+        d["eps_p"] = vers_tableau(s.sim.eps_p());
+        d["sigma_MPa"] = s.sim.sigma();
+        return d;
+      }, "Copie de l'état de toutes les couches.")
+      .def("resultat", [](const SimulationPy& s) { return resultat_dict(s.sim, s.e0_mm); });
+
+  m.def("simuler_charge", [](const py::object& essai, const py::dict& config, const py::object& params,
+                             const std::string& mode, const py::object& n, const py::object& dt, bool avec_maintien) {
+          SimulationPy s = construire(essai, config, params, mode, n, dt, avec_maintien);
+          {
+            py::gil_scoped_release libre;
+            s.sim.simuler();
+          }
+          return resultat_dict(s.sim, s.e0_mm);
+        }, py::arg("essai"), py::arg("config"), py::arg("params") = py::none(), py::arg("mode") = "couches",
+        py::arg("n") = py::none(), py::arg("dt") = py::none(), py::arg("avec_maintien") = false,
+        "Charge (et maintien) d'une pièce, comme integrateur.simuler_charge (sans l'ouverture) : dictionnaire.");
+}
+
 }  // namespace
 
 PYBIND11_MODULE(densif_core, m) {
@@ -338,4 +462,5 @@ PYBIND11_MODULE(densif_core, m) {
   lier_thermique(m);
   lier_hydrique(m);
   lier_mecanique(m);
+  lier_resolution(m);
 }

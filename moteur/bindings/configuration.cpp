@@ -203,8 +203,8 @@ materiau::Parametres parametres_depuis_config(const py::dict& mat, const py::dic
   else if (dens == "additive") p.loi_densification = LoiDensification::additive;
   else inconnu("loi de densification", dens);
   {
-    py::object g = entree(modele, "gonflement_paroi");
-    p.gonflement_paroi = !g.is_none() && g.cast<bool>();
+    py::object g = entree(modele, "gonflement_paroi");  // true, false ou "initiale" (vrai au sens de Python)
+    p.gonflement_paroi = !g.is_none() && py::bool_(g).cast<bool>();
   }
 
   // sechage.py
@@ -212,6 +212,91 @@ materiau::Parametres parametres_depuis_config(const py::dict& mat, const py::dic
   p.diffusivite_vapeur_transverse_m2_s = valeur(mat, "hydrique.diffusivite_vapeur_transverse_m2_s", 0.0);
   p.coefficient_biot = valeur(mat, "hydrique.coefficient_biot", 0.0);
   return p;
+}
+
+namespace {
+double attribut(const py::object& o, const char* nom, double defaut = NaN) {
+  if (!py::hasattr(o, nom)) return defaut;
+  py::object v = o.attr(nom);
+  return v.is_none() ? defaut : py::float_(v).cast<double>();
+}
+bool vrai(const py::object& o) { return !o.is_none() && py::bool_(o).cast<bool>(); }
+}  // namespace
+
+resolution::ReglagesProtocole reglages_protocole(const py::dict& projet, const py::dict& mat) {
+  resolution::ReglagesProtocole r;
+  py::object pr = entree(projet, "protocole");
+  r.resistance_contact_m2K_W = valeur(pr, "resistance_contact_m2K_W", 0.0);
+  if (existe(mat, "contact")) r.resistance_contact_m2K_W = valeur(mat, "contact.resistance_m2K_W");
+  py::object h_pose = entree(pr, "h_contact_pose_W_m2K");
+  if (vrai(h_pose)) {
+    r.contact_pose_convection = true;
+    r.h_contact_pose_W_m2K = py::float_(h_pose).cast<double>();
+  }
+  if (existe(mat, "contact.resistance_pose_m2K_W")) {
+    r.contact_pose_resistance = true;
+    r.resistance_pose_m2K_W = valeur(mat, "contact.resistance_pose_m2K_W");
+  }
+  r.h_air_W_m2K = valeur(pr, "h_air_W_m2K", 20.0);
+  r.mise_en_place_s = valeur(pr, "mise_en_place_s", 0.0);
+  return r;
+}
+
+resolution::ConditionsEssai conditions_essai(const py::object& e) {
+  resolution::ConditionsEssai c;
+  c.T_plateaux_C = attribut(e, "T_plateaux_C");
+  c.v_mm_min = attribut(e, "v_mm_min");
+  c.t_maintien_min = attribut(e, "t_maintien_min");
+  c.e0_mm = attribut(e, "e0_mm");
+  const double taux = attribut(e, "taux_compression", 0.0);
+  c.taux_compression = taux != 0.0 ? taux : 0.60;   // « or 0.60 » de la référence
+  return c;
+}
+
+resolution::Piece piece(const py::object& e) {
+  resolution::Piece p;
+  p.e0_mm = attribut(e, "e0_mm");
+  p.rho0 = attribut(e, "rho0");
+  p.M0_pct = attribut(e, "M0_pct");
+  p.T_initiale_C = attribut(e, "T_initiale_C");
+  p.W0_mm = attribut(e, "W0_mm");
+  p.L0_mm = attribut(e, "L0_mm");
+  return p;
+}
+
+resolution::OptionsIntegrateur options_integrateur(const py::dict& config, const py::object& params,
+                                                   const std::string& mode, const py::object& n, const py::object& dt,
+                                                   const py::object& essai) {
+  const py::dict projet = config["projet"].cast<py::dict>(), mat = config["materiau"].cast<py::dict>(),
+                 modele = config["modele"].cast<py::dict>();
+  resolution::OptionsIntegrateur o;
+  o.n_couches = vrai(n) ? n.cast<std::size_t>() : static_cast<std::size_t>(valeur(projet, "numerique.n_couches"));
+  o.dt_s = vrai(dt) ? dt.cast<double>() : valeur(projet, "numerique.dt_s");
+  o.dt_maintien_max_s = valeur(projet, "numerique.dt_maintien_max_s", 2.0);
+  const double k = valeur(projet, "machine.raideur_kN_mm", 0.0);
+  o.k_N_mm = (k != 0.0 && !std::isnan(k)) ? k * 1000.0 : 0.0;
+  if (mode != "couches" && mode != "moyenne") inconnu("mode", mode);
+  o.mode_moyenne = mode == "moyenne";
+  o.sechage = texte(modele, "hydrique", "constante") == "sechage_surface";
+  o.visqueux = texte(modele, "viscosite", "aucune") == "eyring_log";
+  o.deux_branches = vrai(entree(modele, "contacts_elastiques"));
+  {
+    py::object g = entree(modele, "gonflement_paroi");
+    o.gonflement_initial = py::isinstance<py::str>(g) && g.cast<std::string>() == "initiale";
+  }
+  if (vrai(entree(modele, "profil_humidite_initial")) && valeur(mat, "hydrique.diffusion_transverse_m2_s", 0.0) > 0 &&
+      py::hasattr(essai, "historique_M") && vrai(essai.attr("historique_M")))
+    throw std::invalid_argument("profil d'humidité initial (E7, modele.profil_humidite_initial) : pas encore porté en C++");
+  if (o.visqueux) {
+    o.C_visc = surcharge(params, "C_visc", valeur(mat, "viscosite.C"));
+    o.biot = valeur(mat, "hydrique.coefficient_biot", 0.0);
+    o.mecanosorption = valeur(mat, "viscosite.mecanosorption", 0.0);
+    o.E_ms_vitreux = texte(mat, "viscosite.mecanosorption_module", "couche") == "vitreux";
+    o.retrait_par_pct = valeur(mat, "hydrique.retrait_par_pct", 0.0);
+    o.temps_fixation_s = surcharge(params, "tau_f", valeur(mat, "solide_cellulaire.temps_fixation_s", 0.0));
+  }
+  o.expansion_laterale = valeur(mat, "solide_cellulaire.expansion_laterale", 0.0);
+  return o;
 }
 
 }  // namespace densif::bindings

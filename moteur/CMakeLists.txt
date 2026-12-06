@@ -21,6 +21,8 @@ add_library(densif STATIC
   src/mecanique/etats_couches.cpp
   src/mecanique/couches_serie.cpp
   src/mecanique/viscosite.cpp
+  src/resolution/protocole.cpp
+  src/resolution/integrateur.cpp
 )
 target_include_directories(densif PUBLIC include)
 target_compile_definitions(densif PRIVATE DENSIF_VERSION="${PROJECT_VERSION}")
