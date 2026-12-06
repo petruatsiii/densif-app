@@ -1,29 +1,41 @@
 # État d'avancement
 
-Session en cours : 2026-12-06 21:53 (Europe/Brussels)
 
 **Étape en cours : J3 — calibration et validation croisée en C++ parallèle** (voir PLAN.md).
-Dernière mise à jour : 06/12/2026, fin de J2.
+Dernière mise à jour : 06/12/2026, J3 commencée (résidus de calibration en C++ faits).
 
 ## Prochaine action
-Commencer J3. Lire `reference_python/densif5/calibration/` (1030 l. : `courbes.py` 286 l. — `preparer`,
-`courbe_rapide`, `ecarts_piece`, `calibrer` avec `scipy.optimize.least_squares` et pool de processus, `evaluer` ;
-`maintien.py`, `ouverture.py` (λ, M_c, φ, τ, β, p — formes fermées et moindres carrés), `identification.py`,
-`decoupage.py` (plis), `extrapolation.py`) et la commande `valider` de `reference_python/main.py`.
-Ordre proposé : (1) résidus d'une pièce (`ecarts_piece`) en C++ à partir de `Simulation`, croisés à 1e-9 ;
-(2) Levenberg-Marquardt maison (≤ 12 paramètres) avec jacobien parallèle (`std::thread`), comparé à
-`least_squares` sur le même problème (tolérance « calibration » : ± 0.002 en log10) ; (3) découpage en plis et
-validation croisée par réplicat, plis en parallèle ; série = parallèle à 1e-12 ; (4) comparaison avec
-`reference_python/references_app/validation_E14/validation_croisee_courbes_E14.json` ; relancer une fois le
-`valider` Python en arrière-plan (≈ 30–60 min, avancement affiché) pour la comparaison complète.
-Attention : `least_squares` (méthode « trf », échelles, critères d'arrêt) ne sera pas reproduit au bit près ; la
-porte est la tolérance « calibration » du PLAN (constantes dans leur intervalle de confiance Python). Si les
-constantes sortent de leurs intervalles sans cause trouvée : s'arrêter et décrire l'écart dans « Blocages ».
+Continuer J3 (fait : partie 1, résidus en C++). Suite, dans cet ordre :
+2. **Optimiseur** : brancher d'abord `densif_core.Calibration.residus` dans `scipy.optimize.least_squares` (mêmes
+   options que `courbes.calibrer` : bornes = `plage_litterature` en log, `x_scale="jac"`, paramètres « MES » ou
+   `fige` exclus) → calibration identique à la référence mais ≈ ×18 plus rapide ; écrire ce module dans
+   `application/` ? NON (aucun calcul dans l'interface) : le mettre dans un module Python du moteur à créer, par
+   ex. `moteur/densif_calibration/` installé avec densif_core, ou en C++ (Levenberg-Marquardt maison, ≤ 12
+   paramètres, jacobien par différences finies en parallèle, comme le prévoit le PLAN). Décision technique à
+   prendre en lisant PLAN.md (« Levenberg-Marquardt maison ») : le PLAN demande le LM maison en C++.
+   Comparer au `least_squares` de la référence sur le même problème : tolérance « calibration » (± 0.002 en
+   log10 sur l'erreur, constantes dans leur intervalle de confiance Python — `incertitude_rel` de calibrer).
+3. Calibration maintien (`calibration/maintien.py`), ouverture (`calibration/ouverture.py` : λ, M_c en forme
+   fermée — fonctions C++ `parts` et `ouverture_complete` déjà portées), `identification.py`, `decoupage.py`
+   (plis), `extrapolation.py`, puis la validation croisée par réplicat (`valider` de `reference_python/main.py`),
+   plis en parallèle ; série = parallèle à 1e-12.
+4. Comparaison avec `reference_python/references_app/validation_E14/validation_croisee_courbes_E14.json` ;
+   relancer une fois le `valider` Python en arrière-plan (≈ 30–60 min, avancement affiché).
+Si les constantes sortent de leurs intervalles sans cause trouvée : s'arrêter, décrire l'écart dans « Blocages ».
 Piste de vitesse : le bloc « modules » (`etats_couches`) prend 60 % du temps C++ ; Tg (Kwei) y est recalculée deux
 fois par couche et par pas — la partager donne le même résultat au bit près.
-Non porté : profil d'humidité initial E7 (`hydrique/historique.py`, option désactivée) → erreur claire si activée.
+Non porté : profil d'humidité initial E7 (`hydrique/historique.py`, option désactivée) → erreur claire si activée ;
+calibration sans viscosité (températures figées, `courbe_rapide`) → erreur claire.
 
 ## Fait
+### J3 — calibration (en cours, 06/12/2026)
+- Partie 1 : `moteur/.../calibration/residus` : application d'un paramètre de calibration par son nom (35 noms de
+  `courbes.CHEMINS`, même effet que `_cfg_params` + relecture), résidus d'une pièce (`ecarts_piece` : charge en
+  log10 σ et maintiens en log10 r(t), calibration conjointe), résidus de toutes les pièces sur `std::thread`
+  (série = parallèle au bit près). Python : `densif_core.Calibration(config, pieces)` (`.residus(noms, x)`,
+  `.ecarts_piece(i, params)`), les mesures restant préparées en Python.
+- Croisement : `test_croisement_calibration.py` (37 tests : 54 pièces, chaque paramètre par nom, série = parallèle).
+
 ### J2 — mécanique et intégrateur (06/12/2026, porte franchie)
 - Mécanique C++ (`moteur/.../mecanique/`) : `etats_couches` (ψ, ψ_r, s_E/s_rE et module relaxé E_r, χ du contact,
   seuil non local, gonflement de la paroi dont « initiale », χ_D), densification, couches en série (dispersion de
@@ -90,7 +102,9 @@ Non porté : profil d'humidité initial E7 (`hydrique/historique.py`, option dé
 | J2 : répartition du temps C++ (phase A) | modules 0.97 s, mécanique 0.48 s, séchage 0.09 s, thermique 0.07 s ; 48 225 pas, 102 605 itérations de Newton |
 | J2 : épaisseur après sortie, 54 pièces (état à l'ouverture + courbes) | écart max 1.3e-13 mm ; Python 17.5 s, C++ 1.70 s : × 10.3 |
 | J2 : protocole standard complet (cycles), 18 pièces | écart max 8.2e-14 mm ; Python 4.13 s, C++ 0.40 s : × 10.3 |
-| durée des tests complets (local, 2 cœurs) | ≈ 3 min |
+| J3 : une évaluation de calibration (54 pièces, 2052 résidus), écart | 7.7e-14 (log10) |
+| J3 : une évaluation de calibration, durée | Python 18.2 s (en série), C++ 1.78 s en série (× 10.2), 1.03 s sur 2 cœurs (× 17.7) |
+| durée des tests complets (local, 2 cœurs) | ≈ 4 min |
 
 ## Blocages
 Aucun.
