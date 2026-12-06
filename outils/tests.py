@@ -2,7 +2,7 @@
 """Lance TOUS les tests de l'application et écrit resultats/tests_<date>/RAPPORT_TESTS.md.
 
   python outils/tests.py              # tout, tests lents de la référence compris
-  python outils/tests.py --rapide     # sans les tests lents de la référence Python
+  python outils/tests.py --rapide     # sans les tests lents (référence Python, validation croisée complète)
   python outils/tests.py --famille croisement   # une seule famille : cpp, croisement, application, reference
 
 Familles :
@@ -56,9 +56,10 @@ def famille_cpp() -> tuple[int, str, str, float]:
     return code, out.strip().splitlines()[-1] if out.strip() else "?", out, t + dt
 
 
-def famille_pytest(dossier: str) -> tuple[int, str, str, float]:
+def famille_pytest(dossier: str, rapide: bool = True) -> tuple[int, str, str, float]:
+    # DENSIF_TESTS_LENTS=1 : tests lents du croisement (validation croisée complète en C++, ≈ 10 min)
     code, out, dt = lancer([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", dossier], RACINE,
-                           {"QT_QPA_PLATFORM": "offscreen"})
+                           {"QT_QPA_PLATFORM": "offscreen", "DENSIF_TESTS_LENTS": "0" if rapide else "1"})
     return code, bilan_pytest(out), out, dt
 
 
@@ -76,7 +77,7 @@ def main() -> int:
     a = ap.parse_args()
     familles = {
         "cpp": famille_cpp,
-        "croisement": lambda: famille_pytest("tests_croisement"),
+        "croisement": lambda: famille_pytest("tests_croisement", a.rapide),
         "application": lambda: famille_pytest("tests_application"),
         "reference": lambda: famille_reference(a.rapide),
     }

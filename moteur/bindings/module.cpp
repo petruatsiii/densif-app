@@ -919,7 +919,7 @@ void lier_calibration(py::module_& m) {
 
 }  // namespace
 
-PYBIND11_MODULE(densif_core, m) {
+PYBIND11_MODULE(_noyau, m) {
   m.doc() = "Moteur C++ du modèle de densification du peuplier";
   m.def("version", &densif::version, "Version du moteur C++");
   m.def("version_modele", &densif::version_modele, "Version du modèle physique reproduit");

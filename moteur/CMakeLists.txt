@@ -45,12 +45,14 @@ option(DENSIF_PYTHON "Construire le module Python densif_core" ON)
 if(DENSIF_PYTHON)
   find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
   find_package(pybind11 CONFIG REQUIRED)
-  pybind11_add_module(densif_core bindings/module.cpp bindings/configuration.cpp)
-  target_link_libraries(densif_core PRIVATE densif)
+  # Extension compilée densif_core._noyau ; le paquet densif_core (python/densif_core) la réexporte et ajoute
+  # l'orchestration en Python (validation croisée : plis, assemblage, statistiques sur les mesures).
+  pybind11_add_module(_noyau bindings/module.cpp bindings/configuration.cpp)
+  target_link_libraries(_noyau PRIVATE densif)
   if(NOT MSVC)
-    target_compile_options(densif_core PRIVATE -ffp-contract=off)
+    target_compile_options(_noyau PRIVATE -ffp-contract=off)
   endif()
-  install(TARGETS densif_core DESTINATION .)
+  install(TARGETS _noyau DESTINATION densif_core)
 endif()
 
 option(DENSIF_TESTS "Construire les tests C++" OFF)
