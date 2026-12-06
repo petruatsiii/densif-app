@@ -11,6 +11,13 @@ endif()
 add_library(densif STATIC
   src/version.cpp
   src/numerique/tridiagonal.cpp
+  src/materiau/tg.cpp
+  src/materiau/paroi.cpp
+  src/materiau/proprietes_thermiques.cpp
+  src/materiau/solide_cellulaire.cpp
+  src/thermique/conduction.cpp
+  src/thermique/analytique.cpp
+  src/hydrique/sechage.cpp
 )
 target_include_directories(densif PUBLIC include)
 target_compile_definitions(densif PRIVATE DENSIF_VERSION="${PROJECT_VERSION}")
@@ -18,15 +25,20 @@ set_target_properties(densif PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(MSVC)
   target_compile_options(densif PRIVATE /W4 /fp:precise)
 else()
-  target_compile_options(densif PRIVATE -Wall -Wextra)
+  # -ffp-contract=off : pas de fusion multiplication-addition (FMA, active par défaut sur Apple Silicon) ;
+  # l'ordre et l'arrondi des opérations restent ceux de numpy, sur toutes les machines.
+  target_compile_options(densif PRIVATE -Wall -Wextra -ffp-contract=off)
 endif()
 
 option(DENSIF_PYTHON "Construire le module Python densif_core" ON)
 if(DENSIF_PYTHON)
   find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
   find_package(pybind11 CONFIG REQUIRED)
-  pybind11_add_module(densif_core bindings/module.cpp)
+  pybind11_add_module(densif_core bindings/module.cpp bindings/configuration.cpp)
   target_link_libraries(densif_core PRIVATE densif)
+  if(NOT MSVC)
+    target_compile_options(densif_core PRIVATE -ffp-contract=off)
+  endif()
   install(TARGETS densif_core DESTINATION .)
 endif()
 
@@ -34,7 +46,8 @@ option(DENSIF_TESTS "Construire les tests C++" OFF)
 if(DENSIF_TESTS)
   # Outil de test maison (tests_cpp/verif.hpp) : aucune dépendance à télécharger.
   enable_testing()
-  add_executable(tests_moteur tests_cpp/main.cpp tests_cpp/test_tridiagonal.cpp tests_cpp/test_version.cpp)
+  add_executable(tests_moteur tests_cpp/main.cpp tests_cpp/test_tridiagonal.cpp tests_cpp/test_version.cpp
+    tests_cpp/test_materiau.cpp tests_cpp/test_thermique.cpp tests_cpp/test_sechage.cpp)
   target_include_directories(tests_moteur PRIVATE tests_cpp)
   target_link_libraries(tests_moteur PRIVATE densif)
   add_test(NAME tests_moteur COMMAND tests_moteur)
