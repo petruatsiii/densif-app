@@ -1,5 +1,7 @@
 # État d'avancement
 
+Session en cours : 2026-12-07 00:03 (Europe/Brussels)
+
 
 
 **Étape en cours : J3 — calibration et validation croisée en C++ parallèle** (voir PLAN.md).
