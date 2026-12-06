@@ -6,15 +6,11 @@ Dernière mise à jour : 06/12/2026, J3 commencée (résidus de calibration en C
 
 ## Prochaine action
 Continuer J3 (fait : partie 1, résidus en C++). Suite, dans cet ordre :
-2. **Optimiseur** : brancher d'abord `densif_core.Calibration.residus` dans `scipy.optimize.least_squares` (mêmes
-   options que `courbes.calibrer` : bornes = `plage_litterature` en log, `x_scale="jac"`, paramètres « MES » ou
-   `fige` exclus) → calibration identique à la référence mais ≈ ×18 plus rapide ; écrire ce module dans
-   `application/` ? NON (aucun calcul dans l'interface) : le mettre dans un module Python du moteur à créer, par
-   ex. `moteur/densif_calibration/` installé avec densif_core, ou en C++ (Levenberg-Marquardt maison, ≤ 12
-   paramètres, jacobien par différences finies en parallèle, comme le prévoit le PLAN). Décision technique à
-   prendre en lisant PLAN.md (« Levenberg-Marquardt maison ») : le PLAN demande le LM maison en C++.
-   Comparer au `least_squares` de la référence sur le même problème : tolérance « calibration » (± 0.002 en
-   log10 sur l'erreur, constantes dans leur intervalle de confiance Python — `incertitude_rel` de calibrer).
+2. **Optimiseur (PLAN : Levenberg-Marquardt maison en C++)** : ≤ 12 paramètres en log, bornes = `plage_litterature`
+   (log), paramètres « MES » ou `fige` exclus, jacobien par différences finies, colonnes en parallèle, comme
+   `courbes.calibrer`. Le comparer à `scipy.optimize.least_squares` appelé sur les MÊMES résidus C++
+   (`Calibration.residus`, ≈ ×18 plus rapide que la référence) : tolérance « calibration » (± 0.002 en log10 sur
+   l'erreur, chaque constante dans son intervalle de confiance Python, `incertitude_rel` de `calibrer`).
 3. Calibration maintien (`calibration/maintien.py`), ouverture (`calibration/ouverture.py` : λ, M_c en forme
    fermée — fonctions C++ `parts` et `ouverture_complete` déjà portées), `identification.py`, `decoupage.py`
    (plis), `extrapolation.py`, puis la validation croisée par réplicat (`valider` de `reference_python/main.py`),
