@@ -2,6 +2,7 @@
 // Résidus de la calibration sur les courbes (densif5/calibration/courbes.py : _cfg_params, ecarts, ecarts_piece) :
 // log10(σ_modèle / σ_mesuré) aux courses retenues, et log10 r(t) des maintiens si la calibration est conjointe.
 // Les mesures (courbes, relaxations) sont préparées en Python (données) ; le C++ simule et compare.
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -42,5 +43,34 @@ std::vector<double> ecarts_piece(const DonneesPiece& d, const Modele& m);
 // Chaque pièce écrit sa propre part : résultat identique en série et en parallèle.
 std::vector<double> residus(const std::vector<DonneesPiece>& pieces, const Modele& base,
                             const std::vector<std::string>& noms, const std::vector<double>& x, int n_fils);
+
+// Résidus en plusieurs points d'un coup (jacobien) : toutes les paires (point, pièce) réparties sur les fils.
+std::vector<std::vector<double>> residus_lot(const std::vector<DonneesPiece>& pieces, const Modele& base,
+                                             const std::vector<std::string>& noms,
+                                             const std::vector<std::vector<double>>& X, int n_fils);
+
+// Grille en ε de courbes.grille : un tiers des points entre lo et 0.05 (exclu), le reste de 0.05 à hi.
+std::vector<double> grille(double lo, double hi, int n);
+// courbes.preparer : courses de traverse aux instants où ε_bois balaie la grille (simulation du modèle de base).
+void preparer(std::vector<DonneesPiece>& pieces, const Modele& m, double eps_lo, double eps_hi, int n_instants,
+              int n_fils);
+
+struct ResultatCalibration {
+  std::vector<double> x;                     // ln(valeurs)
+  std::vector<double> incertitude_rel;       // écart-type de ln(valeur)
+  std::vector<std::vector<double>> correlations;
+  bool covariance_ok = false;
+  double rms_log10 = 0.0;
+  std::vector<double> residus;
+  int iterations = 0, evaluations = 0;
+  std::string arret;
+};
+
+// courbes.calibrer (avec viscosité : un seul tour) : moindres carrés sur les résidus, x = ln(valeurs) bornés.
+ResultatCalibration calibrer(const std::vector<DonneesPiece>& pieces, const Modele& base,
+                             const std::vector<std::string>& noms, std::vector<double> x0,
+                             const std::vector<double>& bas, const std::vector<double>& haut, int n_fils,
+                             int max_evaluations = 0,
+                             const std::function<void(int, double)>& avancement = nullptr);
 
 }  // namespace densif::calibration

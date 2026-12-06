@@ -1,5 +1,7 @@
 #include "densif/calibration/residus.hpp"
 
+#include "densif/numerique/levenberg_marquardt.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -145,37 +147,118 @@ std::vector<double> ecarts_piece(const DonneesPiece& d, const Modele& m) {
   return out;
 }
 
-std::vector<double> residus(const std::vector<DonneesPiece>& pieces, const Modele& base,
-                            const std::vector<std::string>& noms, const std::vector<double>& x, int n_fils) {
-  if (noms.size() != x.size()) throw std::invalid_argument("residus : un nom par paramètre");
-  Modele m = base;
-  for (std::size_t i = 0; i < noms.size(); ++i) appliquer(m, noms[i], std::exp(x[i]));
-  std::vector<std::vector<double>> parts(pieces.size());
+namespace {
+// Exécute travail(k) pour k = 0..n_taches-1 sur n_fils fils ; première exception relancée.
+void en_parallele(std::size_t n_taches, int n_fils, const std::function<void(std::size_t)>& travail) {
   std::atomic<std::size_t> suivant{0};
   std::exception_ptr erreur;
   std::mutex verrou;
-  auto travail = [&]() {
-    for (std::size_t i = suivant++; i < pieces.size(); i = suivant++) {
+  auto boucle = [&]() {
+    for (std::size_t k = suivant++; k < n_taches; k = suivant++) {
       try {
-        parts[i] = ecarts_piece(pieces[i], m);
+        travail(k);
       } catch (...) {
         std::lock_guard<std::mutex> g(verrou);
         if (!erreur) erreur = std::current_exception();
       }
     }
   };
-  const int n = std::max(1, std::min<int>(n_fils, static_cast<int>(pieces.size())));
+  const int n = std::max(1, std::min<int>(n_fils, static_cast<int>(n_taches)));
   if (n == 1) {
-    travail();
+    boucle();
   } else {
     std::vector<std::thread> fils;
-    for (int k = 0; k < n; ++k) fils.emplace_back(travail);
+    for (int k = 0; k < n; ++k) fils.emplace_back(boucle);
     for (auto& f : fils) f.join();
   }
   if (erreur) std::rethrow_exception(erreur);
-  std::vector<double> out;
-  for (const auto& p : parts) out.insert(out.end(), p.begin(), p.end());
+}
+}  // namespace
+
+std::vector<std::vector<double>> residus_lot(const std::vector<DonneesPiece>& pieces, const Modele& base,
+                                             const std::vector<std::string>& noms,
+                                             const std::vector<std::vector<double>>& X, int n_fils) {
+  std::vector<Modele> modeles(X.size(), base);
+  for (std::size_t k = 0; k < X.size(); ++k) {
+    if (X[k].size() != noms.size()) throw std::invalid_argument("residus : un nom par paramètre");
+    for (std::size_t i = 0; i < noms.size(); ++i) appliquer(modeles[k], noms[i], std::exp(X[k][i]));
+  }
+  const std::size_t np = pieces.size();
+  std::vector<std::vector<double>> parts(X.size() * np);
+  en_parallele(parts.size(), n_fils, [&](std::size_t t) { parts[t] = ecarts_piece(pieces[t % np], modeles[t / np]); });
+  std::vector<std::vector<double>> out(X.size());
+  for (std::size_t k = 0; k < X.size(); ++k)
+    for (std::size_t i = 0; i < np; ++i) out[k].insert(out[k].end(), parts[k * np + i].begin(), parts[k * np + i].end());
   return out;
+}
+
+std::vector<double> residus(const std::vector<DonneesPiece>& pieces, const Modele& base,
+                            const std::vector<std::string>& noms, const std::vector<double>& x, int n_fils) {
+  return residus_lot(pieces, base, noms, {x}, n_fils)[0];
+}
+
+std::vector<double> grille(double lo, double hi, int n) {
+  const int k = n / 3;
+  std::vector<double> g;
+  const double p1 = (0.05 - lo) / k;
+  for (int i = 0; i < k; ++i) g.push_back(i * p1 + lo);
+  const int m = n - k;
+  const double p2 = (hi - 0.05) / (m - 1);
+  for (int i = 0; i < m; ++i) g.push_back(i == m - 1 ? hi : i * p2 + 0.05);
+  return g;
+}
+
+void preparer(std::vector<DonneesPiece>& pieces, const Modele& m, double eps_lo, double eps_hi, int n_instants,
+              int n_fils) {
+  en_parallele(pieces.size(), n_fils, [&](std::size_t k) {
+    DonneesPiece& d = pieces[k];
+    resolution::Simulation s(d.piece, resolution::phases(d.conditions, m.reglages, false), m.p, m.o);
+    s.simuler();
+    const auto& r = s.resultat();
+    std::vector<double> eb(r.course_bois_mm.size());
+    for (std::size_t i = 0; i < eb.size(); ++i) eb[i] = r.course_bois_mm[i] / d.piece.e0_mm;
+    const auto g = grille(eps_lo, std::min(eps_hi, eb.back() - 1e-3), n_instants);
+    d.u_mm.clear();
+    for (double x : g) {
+      std::size_t i = static_cast<std::size_t>(std::lower_bound(eb.begin(), eb.end(), x) - eb.begin());
+      i = std::min(i, r.t_s.size() - 1);
+      d.u_mm.push_back(r.course_mm[i]);
+    }
+  });
+}
+
+ResultatCalibration calibrer(const std::vector<DonneesPiece>& pieces, const Modele& base,
+                             const std::vector<std::string>& noms, std::vector<double> x0,
+                             const std::vector<double>& bas, const std::vector<double>& haut, int n_fils,
+                             int max_evaluations, const std::function<void(int, double)>& avancement) {
+  const std::size_t n = noms.size();
+  for (std::size_t j = 0; j < n; ++j) x0[j] = std::min(std::max(x0[j], bas[j] + 1e-6), haut[j] - 1e-6);
+  numerique::OptionsLM opt;
+  opt.max_evaluations = max_evaluations;
+  const auto lm = numerique::levenberg_marquardt(
+      [&](const std::vector<numerique::Point>& X) { return residus_lot(pieces, base, noms, X, n_fils); }, x0, bas,
+      haut, opt, avancement);
+  ResultatCalibration c;
+  c.x = lm.x;
+  c.residus = lm.residus;
+  c.iterations = lm.iterations;
+  c.evaluations = lm.evaluations;
+  c.arret = lm.arret;
+  const double m = static_cast<double>(lm.residus.size());
+  double ss = 0.0;
+  for (double v : lm.residus) ss += v * v;
+  const double s2 = ss / std::max(m - static_cast<double>(n), 1.0);
+  c.rms_log10 = std::sqrt(s2);
+  std::vector<std::vector<double>> inv;
+  c.incertitude_rel.assign(n, std::nan(""));
+  if (numerique::inverse_JtJ(lm.jacobien, inv)) {
+    c.covariance_ok = true;
+    for (std::size_t j = 0; j < n; ++j) c.incertitude_rel[j] = std::sqrt(s2 * inv[j][j]);
+    c.correlations.assign(n, std::vector<double>(n));
+    for (std::size_t a = 0; a < n; ++a)
+      for (std::size_t b = 0; b < n; ++b) c.correlations[a][b] = s2 * inv[a][b] / (c.incertitude_rel[a] * c.incertitude_rel[b]);
+  }
+  return c;
 }
 
 }  // namespace densif::calibration

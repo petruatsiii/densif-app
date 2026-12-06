@@ -669,6 +669,8 @@ namespace ca = densif::calibration;
 struct CalibrationPy {
   ca::Modele modele;
   std::vector<ca::DonneesPiece> pieces;
+  py::dict materiau;
+  std::vector<std::string> noms_defaut;
 };
 
 int fils(int n) {
@@ -693,12 +695,17 @@ void lier_calibration(py::module_& m) {
              c.modele.reglages = bi::reglages_protocole(projet, mat);
              const py::dict cc = projet["calibration_courbes"].cast<py::dict>();
              c.modele.poids_maintiens = cc.contains("poids_maintiens") ? cc["poids_maintiens"].cast<double>() : 0.0;
+             c.materiau = mat;
+             if (cc.contains("parametres"))
+               for (const auto& k : cc["parametres"].cast<py::list>()) c.noms_defaut.push_back(k.cast<std::string>());
+             bool a_preparer = false;
              for (const auto& h : pieces) {
                const py::dict d = py::reinterpret_borrow<py::dict>(h);
                ca::DonneesPiece p;
                p.piece = bi::piece(d["essai"]);
                p.conditions = bi::conditions_essai(d["essai"]);
-               p.u_mm = vecteur(d["u"]);
+               if (d.contains("u") && !d["u"].is_none()) p.u_mm = vecteur(d["u"]);
+               else a_preparer = true;
                p.eps_mes = vecteur(d["eps_mes"]);
                p.sig_mes = vecteur(d["sig_mes"]);
                p.maintien = d.contains("maintien") && d["maintien"].cast<bool>();
@@ -707,6 +714,17 @@ void lier_calibration(py::module_& m) {
                  p.r_mes = vecteur(d["r_mes"]);
                }
                c.pieces.push_back(std::move(p));
+             }
+             if (a_preparer) {  // courbes.preparer : instants retenus d'après la simulation du modèle de base
+               const py::sequence e = cc["eps"].cast<py::sequence>();
+               const double lo = py::float_(e[0]).cast<double>(), hi = py::float_(e[1]).cast<double>();
+               py::gil_scoped_release libre;
+               for (auto& p : c.pieces)
+                 if (p.u_mm.empty()) {
+                   std::vector<ca::DonneesPiece> une{p};
+                   ca::preparer(une, c.modele, lo, hi, 28, 1);
+                   p.u_mm = une[0].u_mm;
+                 }
              }
              return c;
            }),
@@ -732,8 +750,69 @@ void lier_calibration(py::module_& m) {
                r = ca::ecarts_piece(c.pieces[i], md);
              }
              return vers_tableau(r);
-           }, py::arg("i"), py::arg("params"), "Écarts d'une pièce avec des paramètres (valeurs, pas logarithmes).");
+           }, py::arg("i"), py::arg("params"), "Écarts d'une pièce avec des paramètres (valeurs, pas logarithmes).")
+      .def("u", [](const CalibrationPy& c, std::size_t i) { return vers_tableau(c.pieces.at(i).u_mm); }, py::arg("i"),
+           "Courses de traverse retenues pour la pièce i (courbes.preparer).")
+      .def("calibrer", [](const CalibrationPy& c, const py::object& noms_o, const py::object& journal, int n,
+                          const py::object& max_eval, const py::object& x0_o) {
+             std::vector<std::string> noms = noms_o.is_none() ? c.noms_defaut : noms_o.cast<std::vector<std::string>>();
+             std::vector<std::string> figes, retenus;
+             std::vector<double> x0, lo, hi;
+             for (const auto& k : noms) {
+               const auto inf = bi::info_parametre(c.materiau, k);
+               if (!inf.present) throw std::invalid_argument("paramètre absent de materiau_peuplier.json : " + k);
+               if (inf.fige) { figes.push_back(k); continue; }
+               if (!inf.plage) throw std::invalid_argument("paramètre sans plage_litterature : " + k);
+               retenus.push_back(k);
+               x0.push_back(std::log(inf.valeur));
+               lo.push_back(std::log(inf.bas));
+               hi.push_back(std::log(inf.haut));
+             }
+             if (!x0_o.is_none()) {
+               const py::dict d = x0_o.cast<py::dict>();
+               for (std::size_t j = 0; j < retenus.size(); ++j)
+                 if (d.contains(retenus[j])) x0[j] = std::log(d[retenus[j].c_str()].cast<double>());
+             }
+             std::function<void(int, double)> av;
+             const std::size_t m_res = [&] { std::size_t t = 0; for (const auto& p : c.pieces) t += p.u_mm.size() + (p.maintien ? p.grille_maintien_s.size() : 0); return t; }();
+             if (!journal.is_none())
+               av = [journal, m_res](int ev, double cout) {
+                 py::gil_scoped_acquire gil;
+                 journal(ev, std::sqrt(2.0 * cout / static_cast<double>(std::max<std::size_t>(m_res, 1))));
+               };
+             ca::ResultatCalibration r;
+             {
+               py::gil_scoped_release libre;
+               r = ca::calibrer(c.pieces, c.modele, retenus, x0, lo, hi, fils(n),
+                                max_eval.is_none() ? 0 : max_eval.cast<int>(), av);
+             }
+             py::dict params, inc;
+             py::list sur_borne;
+             for (std::size_t j = 0; j < retenus.size(); ++j) {
+               params[retenus[j].c_str()] = std::exp(r.x[j]);
+               inc[retenus[j].c_str()] = r.incertitude_rel[j];
+               if (std::min(r.x[j] - lo[j], hi[j] - r.x[j]) < 1e-3) sur_borne.append(retenus[j]);
+             }
+             py::dict d;
+             d["params"] = params;
+             d["incertitude_rel"] = inc;
+             d["correlations"] = r.covariance_ok ? py::object(py::cast(r.correlations)) : py::object(py::none());
+             d["rms_log10"] = r.rms_log10;
+             d["sur_borne"] = sur_borne;
+             d["figes"] = figes;
+             d["mode"] = "couches";
+             d["n_pieces"] = c.pieces.size();
+             d["iterations"] = r.iterations;
+             d["evaluations"] = r.evaluations;
+             d["arret"] = r.arret;
+             d["residus"] = vers_tableau(r.residus);
+             return d;
+           }, py::arg("noms") = py::none(), py::arg("journal") = py::none(), py::arg("n_fils") = 0,
+           py::arg("max_evaluations") = py::none(), py::arg("x0") = py::none(),
+           "courbes.calibrer en C++ (Levenberg-Marquardt borné, jacobien parallèle). noms : "
+           "projet.calibration_courbes.parametres si None ; journal(evaluations, rms) : avancement.");
   m.def("noms_parametres_calibration", &ca::noms_parametres, "Paramètres de calibration applicables en C++.");
+  m.def("grille_calibration", &ca::grille, py::arg("lo"), py::arg("hi"), py::arg("n"), "courbes.grille");
 }
 
 }  // namespace

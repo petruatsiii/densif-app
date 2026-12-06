@@ -70,3 +70,44 @@ def test_appliquer_par_nom(pieces, nom):
 def test_parametre_inconnu(pieces):
     with pytest.raises(ValueError):
         pieces[2].ecarts_piece(0, {"inconnu": 1.0})
+
+
+def test_calibrer_comme_least_squares():
+    """Levenberg-Marquardt maison (C++) contre scipy.optimize.least_squares (options de courbes.calibrer) sur les
+    MÊMES résidus C++ : 8 pièces, 3 paramètres, départ décalé de 20 %. Tolérance « calibration » (PLAN.md) :
+    RMS à ± 0.002 en log10, chaque constante dans l'intervalle à 95 % de scipy."""
+    from scipy.optimize import least_squares
+    from densif5.analyse import indicateurs as ind
+    from densif5.configuration import entree
+    mat = CONFIG["materiau"]
+    w = courbes.poids_maintiens(CONFIG)
+    donnees = []
+    for e in PHASE_A[:8]:
+        em, sm = ind.courbe_charge(e, CONFIG["projet"]["mesure"])
+        d = {"essai": e, "eps_mes": em, "sig_mes": sm, "maintien": bool(w > 0 and courbes.a_un_maintien(e))}
+        if d["maintien"]:
+            g = mt.grille_temps(e, mt.t_max_s(CONFIG))
+            d["grille_maintien"], d["r_mes"] = g, mt.relaxation_mesuree(e, g)
+        donnees.append(d)
+    cal = dc.Calibration(CONFIG, donnees)
+    # instants préparés en C++ = courbes.preparer (simulation Python)
+    py = courbes.preparer([{"essai": e, "conditions": ""} for e in PHASE_A[:2]], CONFIG, {})
+    for i, p in enumerate(py):
+        np.testing.assert_allclose(cal.u(i), p.u, rtol=1e-12)
+    noms = ["Es_v_MPa", "kappa", "C_visc"]
+    x0 = {k: 1.2 * valeur(mat, courbes.CHEMINS[k]) for k in noms}
+    lo = np.log([entree(mat, courbes.CHEMINS[k])["plage_litterature"][0] for k in noms])
+    hi = np.log([entree(mat, courbes.CHEMINS[k])["plage_litterature"][1] for k in noms])
+    xs = np.clip(np.log([x0[k] for k in noms]), lo + 1e-6, hi - 1e-6)
+    o = least_squares(lambda x: cal.residus(noms, x), xs, bounds=(lo, hi), x_scale="jac")
+    s2 = o.fun @ o.fun / (len(o.fun) - len(noms))
+    sd = np.sqrt(np.diag(s2 * np.linalg.inv(o.jac.T @ o.jac)))
+    vus = []
+    r = cal.calibrer(noms, journal=lambda ev, rms: vus.append(rms), x0=x0)
+    assert abs(r["rms_log10"] - np.sqrt(s2)) < 0.002
+    for k, x, s in zip(noms, o.x, sd):
+        assert abs(np.log(r["params"][k]) - x) < 1.96 * s
+        assert r["incertitude_rel"][k] == pytest.approx(s, rel=0.2)
+    assert vus and vus[-1] <= vus[0]                         # avancement transmis, coût décroissant
+    serie = cal.calibrer(noms, x0=x0, n_fils=1)
+    assert serie["params"] == r["params"]                     # série = parallèle (au bit près)

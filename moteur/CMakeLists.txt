@@ -11,6 +11,7 @@ endif()
 add_library(densif STATIC
   src/version.cpp
   src/numerique/tridiagonal.cpp
+  src/numerique/levenberg_marquardt.cpp
   src/materiau/tg.cpp
   src/materiau/paroi.cpp
   src/materiau/proprietes_thermiques.cpp
@@ -57,7 +58,8 @@ if(DENSIF_TESTS)
   # Outil de test maison (tests_cpp/verif.hpp) : aucune dépendance à télécharger.
   enable_testing()
   add_executable(tests_moteur tests_cpp/main.cpp tests_cpp/test_tridiagonal.cpp tests_cpp/test_version.cpp
-    tests_cpp/test_materiau.cpp tests_cpp/test_thermique.cpp tests_cpp/test_sechage.cpp)
+    tests_cpp/test_materiau.cpp tests_cpp/test_thermique.cpp tests_cpp/test_sechage.cpp
+    tests_cpp/test_levenberg_marquardt.cpp)
   target_include_directories(tests_moteur PRIVATE tests_cpp)
   target_link_libraries(tests_moteur PRIVATE densif)
   add_test(NAME tests_moteur COMMAND tests_moteur)

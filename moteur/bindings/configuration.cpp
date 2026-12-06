@@ -3,6 +3,7 @@
 #include "configuration.hpp"
 
 #include <cmath>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -324,6 +325,49 @@ resolution::OptionsIntegrateur options_integrateur(const py::dict& config, const
   }
   o.expansion_laterale = valeur(mat, "solide_cellulaire.expansion_laterale", 0.0);
   return o;
+}
+
+InfoParametre info_parametre(const py::dict& mat, const std::string& nom) {
+  // courbes.CHEMINS (densif5/calibration/courbes.py)
+  static const std::map<std::string, std::string> chemins = {
+      {"Es_v_MPa", "paroi_en_place.Es_v_MPa"}, {"kappa", "solide_cellulaire.kappa"},
+      {"delta", "solide_cellulaire.dispersion_effondrement"}, {"alpha", "solide_cellulaire.alpha_densification"},
+      {"r", "paroi_en_place.r"}, {"w_C", "paroi_en_place.w_C"}, {"Tg_sec_C", "paroi_en_place.Tg_sec_C"},
+      {"dispersion", "solide_cellulaire.dispersion_densite"}, {"D_v", "hydrique.diffusivite_vapeur_m2_s"},
+      {"m", "solide_cellulaire.exposant_densification"}, {"C_visc", "viscosite.C"},
+      {"s_r", "paroi_en_place.pente_transition_par_C"}, {"k_lig", "paroi_en_place.k_lignine_en_place"},
+      {"D_vt", "hydrique.diffusivite_vapeur_transverse_m2_s"}, {"n_rho", "solide_cellulaire.exposant_densite"},
+      {"beta", "solide_cellulaire.effondrement_progressif_beta"}, {"eps_t", "solide_cellulaire.effondrement_progressif_eps"},
+      {"R_c", "contact.resistance_m2K_W"}, {"R_pose", "contact.resistance_pose_m2K_W"},
+      {"D_dens", "solide_cellulaire.D_densification"}, {"l_bande", "solide_cellulaire.longueur_bande_mm"},
+      {"chi", "solide_cellulaire.exposant_contact_paroi"}, {"pic", "solide_cellulaire.pic_effondrement"},
+      {"biot", "hydrique.coefficient_biot"}, {"nu_A", "solide_cellulaire.expansion_laterale"},
+      {"s_v", "paroi_en_place.ramollissement_vitreux_par_C"}, {"psi", "paroi_en_place.fraction_ramollissement_instantane"},
+      {"theta_cl", "solide_cellulaire.fermeture_lumens"}, {"tau_f", "solide_cellulaire.temps_fixation_s"},
+      {"mu_ms", "viscosite.mecanosorption"}, {"beta_sh", "hydrique.retrait_par_pct"},
+      {"psi_r", "paroi_en_place.fraction_transition_instantanee"}, {"D_hum", "hydrique.diffusion_transverse_m2_s"},
+      {"chi_D", "solide_cellulaire.ramollissement_densification"},
+      {"s_E", "paroi_en_place.ramollissement_vitreux_elastique_par_C"},
+      {"s_rE", "paroi_en_place.pente_transition_elastique_par_C"}};
+  const auto it = chemins.find(nom);
+  if (it == chemins.end()) inconnu("paramètre de calibration", nom);
+  InfoParametre r;
+  py::object e = entree(mat, it->second);
+  if (e.is_none()) return r;
+  r.present = true;
+  r.valeur = valeur(mat, it->second);
+  if (py::isinstance<py::dict>(e)) {
+    py::dict d = e.cast<py::dict>();
+    if (d.contains("plage_litterature") && !d["plage_litterature"].is_none()) {
+      py::sequence pl = d["plage_litterature"].cast<py::sequence>();
+      r.bas = py::float_(pl[0]).cast<double>();
+      r.haut = py::float_(pl[1]).cast<double>();
+      r.plage = true;
+    }
+    r.fige = (d.contains("etiquette") && py::str(d["etiquette"]).cast<std::string>() == "MES") ||
+             (d.contains("fige") && py::bool_(d["fige"]).cast<bool>());
+  }
+  return r;
 }
 
 }  // namespace densif::bindings
