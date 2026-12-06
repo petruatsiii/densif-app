@@ -261,4 +261,31 @@ ResultatCalibration calibrer(const std::vector<DonneesPiece>& pieces, const Mode
   return c;
 }
 
+std::vector<EvaluationPiece> evaluer(const std::vector<DonneesPiece>& pieces, const Modele& m, double eps_lo,
+                                     double eps_hi, int n_fils) {
+  std::vector<EvaluationPiece> out(pieces.size());
+  en_parallele(pieces.size(), n_fils, [&](std::size_t k) {
+    const DonneesPiece& d = pieces[k];
+    resolution::OptionsIntegrateur o = m.o;
+    if (d.piece.v_mm_min > 100) o.dt_s = 0.01;
+    resolution::Simulation s(d.piece, resolution::phases(d.conditions, m.reglages, false), m.p, o);
+    s.simuler();
+    const auto& r = s.resultat();
+    EvaluationPiece& ev = out[k];
+    ev.sigma_MPa = r.sigma_MPa;
+    for (double c : r.course_bois_mm) ev.eps_bois.push_back(c / d.piece.e0_mm);
+    ev.grille_eps = grille(eps_lo, std::min({eps_hi, ev.eps_bois.back() - 1e-3, d.eps_mes.back()}), 28);
+    double s2 = 0.0, s1 = 0.0;
+    for (double g : ev.grille_eps) {
+      const double x = std::log10(interp(g, ev.eps_bois, ev.sigma_MPa) / interp(g, d.eps_mes, d.sig_mes));
+      ev.ecarts.push_back(x);
+      s2 += x * x;
+      s1 += x;
+    }
+    ev.rms_log = std::sqrt(s2 / static_cast<double>(ev.ecarts.size()));
+    ev.biais_log = s1 / static_cast<double>(ev.ecarts.size());
+  });
+  return out;
+}
+
 }  // namespace densif::calibration

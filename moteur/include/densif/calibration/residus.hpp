@@ -73,4 +73,14 @@ ResultatCalibration calibrer(const std::vector<DonneesPiece>& pieces, const Mode
                              int max_evaluations = 0,
                              const std::function<void(int, double)>& avancement = nullptr);
 
+// courbes.evaluer : validation avec le calcul couplé complet (pas de 0.01 s au-delà de 100 mm/min), écarts
+// log10(σ_modèle/σ_mesuré) sur la grille de 28 points en ε jusqu'à min(hi, ε_fin − 1e-3, ε_mes fin).
+struct EvaluationPiece {
+  double rms_log = 0.0, biais_log = 0.0;
+  std::vector<double> grille_eps, ecarts;
+  std::vector<double> eps_bois, sigma_MPa;   // courbe prévue
+};
+std::vector<EvaluationPiece> evaluer(const std::vector<DonneesPiece>& pieces, const Modele& m, double eps_lo,
+                                     double eps_hi, int n_fils);
+
 }  // namespace densif::calibration

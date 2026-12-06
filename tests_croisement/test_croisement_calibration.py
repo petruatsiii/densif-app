@@ -111,3 +111,18 @@ def test_calibrer_comme_least_squares():
     assert vus and vus[-1] <= vus[0]                         # avancement transmis, coût décroissant
     serie = cal.calibrer(noms, x0=x0, n_fils=1)
     assert serie["params"] == r["params"]                     # série = parallèle (au bit près)
+
+
+def test_evaluer_comme_reference(pieces):
+    """courbes.evaluer (validation, calcul couplé complet) : RMS et biais par pièce, 1e-9."""
+    py, params, cal = pieces
+    sous = [{"essai": p.essai, "conditions": ""} for p in py[::5]]
+    ref = courbes.evaluer(sous, CONFIG, params)
+    eps = CONFIG["projet"]["calibration_courbes"]["eps"]
+    res = cal.evaluer(params, eps)[::5]
+    assert len(res) == len(ref["lignes"])
+    for a, b in zip(res, ref["lignes"]):
+        assert a["rms_log"] == pytest.approx(b["rms_log"], rel=1e-9, abs=1e-12)
+        assert a["biais_log"] == pytest.approx(b["biais_log"], rel=1e-9, abs=1e-12)
+    v = np.array([a["rms_log"] for a in cal.evaluer(params, eps)[::5]])
+    assert float(np.sqrt(np.mean(v ** 2))) == pytest.approx(ref["rms_log_moyen"], rel=1e-9)

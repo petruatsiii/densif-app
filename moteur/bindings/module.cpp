@@ -751,6 +751,31 @@ void lier_calibration(py::module_& m) {
              }
              return vers_tableau(r);
            }, py::arg("i"), py::arg("params"), "Écarts d'une pièce avec des paramètres (valeurs, pas logarithmes).")
+      .def("evaluer", [](const CalibrationPy& c, const py::dict& params, const py::object& eps, int n) {
+             ca::Modele md = c.modele;
+             for (const auto& kv : params) ca::appliquer(md, kv.first.cast<std::string>(), kv.second.cast<double>());
+             const py::sequence e = eps.cast<py::sequence>();
+             const double lo = py::float_(e[0]).cast<double>(), hi = py::float_(e[1]).cast<double>();
+             std::vector<ca::EvaluationPiece> ev;
+             {
+               py::gil_scoped_release libre;  // plus aucun objet Python après ce point
+               ev = ca::evaluer(c.pieces, md, lo, hi, fils(n));
+             }
+             py::list l;
+             for (const auto& x : ev) {
+               py::dict d;
+               d["rms_log"] = x.rms_log;
+               d["biais_log"] = x.biais_log;
+               d["grille_eps"] = vers_tableau(x.grille_eps);
+               d["ecarts"] = vers_tableau(x.ecarts);
+               d["eps_bois"] = vers_tableau(x.eps_bois);
+               d["sigma_MPa"] = vers_tableau(x.sigma_MPa);
+               l.append(d);
+             }
+             return l;
+           }, py::arg("params"), py::arg("eps"), py::arg("n_fils") = 0,
+           "courbes.evaluer : validation (calcul couplé complet) de chaque pièce avec ces paramètres ; eps = "
+           "projet.calibration_courbes.eps.")
       .def("u", [](const CalibrationPy& c, std::size_t i) { return vers_tableau(c.pieces.at(i).u_mm); }, py::arg("i"),
            "Courses de traverse retenues pour la pièce i (courbes.preparer).")
       .def("calibrer", [](const CalibrationPy& c, const py::object& noms_o, const py::object& journal, int n,
@@ -780,11 +805,11 @@ void lier_calibration(py::module_& m) {
                  py::gil_scoped_acquire gil;
                  journal(ev, std::sqrt(2.0 * cout / static_cast<double>(std::max<std::size_t>(m_res, 1))));
                };
+             const int max_ev = max_eval.is_none() ? 0 : max_eval.cast<int>();
              ca::ResultatCalibration r;
              {
-               py::gil_scoped_release libre;
-               r = ca::calibrer(c.pieces, c.modele, retenus, x0, lo, hi, fils(n),
-                                max_eval.is_none() ? 0 : max_eval.cast<int>(), av);
+               py::gil_scoped_release libre;  // plus aucun objet Python après ce point (sauf av, qui reprend le GIL)
+               r = ca::calibrer(c.pieces, c.modele, retenus, x0, lo, hi, fils(n), max_ev, av);
              }
              py::dict params, inc;
              py::list sur_borne;
