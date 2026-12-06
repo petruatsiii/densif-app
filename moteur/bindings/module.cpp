@@ -4,6 +4,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 
@@ -17,6 +18,7 @@
 #include "densif/materiau/solide_cellulaire.hpp"
 #include "densif/materiau/tg.hpp"
 #include "densif/numerique/tridiagonal.hpp"
+#include "densif/resolution/cycles.hpp"
 #include "densif/resolution/integrateur.hpp"
 #include "densif/resolution/protocole.hpp"
 #include "densif/thermique/analytique.hpp"
@@ -435,7 +437,111 @@ SimulationPy construire(const py::object& essai, const py::dict& config, const p
   return SimulationPy{re::Simulation(pc, std::move(ph), p, o), pc.e0_mm};
 }
 
+// lire_segments (cycles.py) : liste de dictionnaires → segments typés, mêmes messages d'erreur.
+std::vector<re::Segment> lire_segments(const py::list& segments) {
+  std::vector<re::Segment> out;
+  int i = 0;
+  for (const auto& h : segments) {
+    ++i;
+    const py::dict s = py::reinterpret_borrow<py::dict>(h);
+    const std::string t = s.contains("type") ? py::str(s["type"]).cast<std::string>() : std::string("None");
+    const std::string seg = "segment " + std::to_string(i);
+    auto nombre = [&](const char* cle) { return py::float_(s[cle]).cast<double>(); };
+    re::Segment g;
+    if (t == "charge") {
+      if (!s.contains("taux")) throw std::invalid_argument(seg + " (charge) : donner « taux » (course visée / e0)");
+      g.type = re::Segment::Type::charge;
+      g.taux = nombre("taux");
+      if (s.contains("vitesse_mm_min")) g.vitesse_mm_min = nombre("vitesse_mm_min");
+    } else if (t == "maintien" || t == "maintien_force") {
+      if (!s.contains("duree_s")) throw std::invalid_argument(seg + " (" + t + ") : donner « duree_s »");
+      g.type = t == "maintien" ? re::Segment::Type::maintien : re::Segment::Type::maintien_force;
+      g.duree_s = nombre("duree_s");
+    } else if (t == "decharge") {
+      if (!s.contains("force_N")) throw std::invalid_argument(seg + " (decharge) : donner « force_N »");
+      g.type = re::Segment::Type::decharge;
+      g.force_N = nombre("force_N");
+    } else if (t == "sortie") {
+      g.type = re::Segment::Type::sortie;
+      if (s.contains("delai_s")) g.delai_s = nombre("delai_s");
+    } else {
+      throw std::invalid_argument(seg + " : type « " + t +
+                                  " » inconnu (charge, maintien, decharge, maintien_force, sortie)");
+    }
+    out.push_back(g);
+  }
+  re::verifier_segments(out);
+  return out;
+}
+
+py::dict cycles_dict(const re::ResultatCycles& r) {
+  py::dict d;
+  d["t_s"] = vers_tableau(r.t_s);
+  d["course_mm"] = vers_tableau(r.course_mm);
+  d["ecrasement_mm"] = vers_tableau(r.ecrasement_mm);
+  d["sigma_MPa"] = vers_tableau(r.sigma_MPa);
+  d["segment"] = py::array_t<int>(static_cast<py::ssize_t>(r.segment.size()), r.segment.data());
+  py::list fins;
+  for (const auto& f : r.fin_segments) {
+    py::dict x;
+    x["segment"] = f.segment;
+    x["t_s"] = f.t_s;
+    x["T_C"] = vers_tableau(f.T_C);
+    x["M"] = vers_tableau(f.M);
+    x["eps"] = vers_tableau(f.eps);
+    x["h_mm"] = vers_tableau(f.h_mm);
+    x["rho_kg_m3"] = vers_tableau(f.rho_kg_m3);
+    fins.append(x);
+  }
+  d["fin_segments"] = fins;
+  d["epaisseur_finale_mm"] = r.a_epaisseur_finale ? py::object(py::float_(r.epaisseur_finale_mm)) : py::object(py::none());
+  d["e0_mm"] = r.e0_mm;
+  d["z0_mm"] = vers_tableau(r.z0_mm);
+  return d;
+}
+
 void lier_resolution(py::module_& m) {
+  m.def("simuler_cycles", [](const py::object& essai, const py::dict& config, const py::list& segments,
+                             const py::object& dt, const py::object& n) {
+          const py::dict mat = config["materiau"].cast<py::dict>(), mod = config["modele"].cast<py::dict>(),
+                         projet = config["projet"].cast<py::dict>();
+          const Parametres p = bi::parametres_depuis_config(mat, mod, py::none());
+          const auto o = bi::options_integrateur(config, py::none(), "couches", n, dt, essai);
+          if (!o.visqueux || o.deux_branches)
+            throw std::invalid_argument("protocoles libres : modèle visqueux d'Eyring (défaut) requis");
+          if (o.biot > 0 || o.retrait_par_pct > 0)
+            throw std::invalid_argument(
+                "protocoles libres : options surpression de vapeur / retrait hydrique non prises en charge");
+          const auto seg = lire_segments(segments);
+          const auto ph = re::phases(bi::conditions_essai(essai), bi::reglages_protocole(projet, mat), false);
+          re::Phase mp;
+          if (ph.front().nom == "mise_en_place") mp = ph.front();
+          const auto contact = std::find_if(ph.begin(), ph.end(), [](const re::Phase& f) { return f.nom == "charge"; })->bas;
+          const auto k = bi::constantes_ouverture(config);
+          const re::Piece pc = bi::piece(essai);
+          re::ResultatCycles r;
+          {
+            py::gil_scoped_release libre;
+            r = re::simuler_cycles(pc, mp, contact, seg, p, o, k);
+          }
+          return cycles_dict(r);
+        }, py::arg("essai"), py::arg("config"), py::arg("segments"), py::arg("dt") = py::none(),
+        py::arg("n") = py::none(),
+        "Protocole libre (cycles.simuler) : segments charge, maintien, decharge, maintien_force, sortie.");
+  m.def("protocole_standard", [](const py::object& essai, double maintien_minimal_s) {
+          const auto c = bi::conditions_essai(essai);
+          py::list l;
+          l.append(py::dict(py::arg("type") = "charge", py::arg("taux") = c.taux_compression,
+                            py::arg("vitesse_mm_min") = c.v_mm_min));
+          const double duree = std::max(60.0 * c.t_maintien_min, maintien_minimal_s);
+          if (duree > 0) l.append(py::dict(py::arg("type") = "maintien", py::arg("duree_s") = duree));
+          l.append(py::dict(py::arg("type") = "decharge", py::arg("force_N") = 200.0));
+          l.append(py::dict(py::arg("type") = "maintien_force", py::arg("duree_s") = 60.0));
+          l.append(py::dict(py::arg("type") = "sortie", py::arg("delai_s") = 10.0));
+          return l;
+        }, py::arg("essai"), py::arg("maintien_minimal_s") = 1.0,
+        "Le protocole des essais (cycles.protocole_standard).");
+
   m.def("phases", [](const py::object& essai, const py::dict& projet, const py::dict& mat, bool avec_maintien) {
           py::list l;
           for (const auto& f : re::phases(bi::conditions_essai(essai), bi::reglages_protocole(projet, mat), avec_maintien)) {

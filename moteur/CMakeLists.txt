@@ -24,6 +24,7 @@ add_library(densif STATIC
   src/resolution/protocole.cpp
   src/resolution/integrateur.cpp
   src/resolution/ouverture.cpp
+  src/resolution/cycles.cpp
 )
 target_include_directories(densif PUBLIC include)
 target_compile_definitions(densif PRIVATE DENSIF_VERSION="${PROJECT_VERSION}")
