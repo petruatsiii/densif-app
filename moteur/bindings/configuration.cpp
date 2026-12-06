@@ -2,6 +2,7 @@
 // surcharges « params » de la calibration). C'est ici, et seulement ici, que les noms des clés JSON apparaissent.
 #include "configuration.hpp"
 
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -120,7 +121,8 @@ materiau::Parametres parametres_depuis_config(const py::dict& mat, const py::dic
     e.Es_v_MPa = surcharge(params, "Es_v_MPa", valeur(mat, c + ".Es_v_MPa"));
     e.r = surcharge(params, "r", valeur(mat, c + ".r"));
     e.w_C = surcharge(params, "w_C", valeur(mat, c + ".w_C"));
-    if (existe(mat, c + ".ramollissement_vitreux_par_C"))
+    e.s_calibree = existe(mat, c + ".ramollissement_vitreux_par_C");
+    if (e.s_calibree)
       e.s = -surcharge(params, "s_v", valeur(mat, c + ".ramollissement_vitreux_par_C"));
     else
       e.s = valeur(mat, c + ".pente_vitreuse_par_C");
@@ -170,6 +172,40 @@ materiau::Parametres parametres_depuis_config(const py::dict& mat, const py::dic
   else inconnu("mécanisme d'effondrement", eff);
   p.rho_paroi = valeur(mat, "rho_paroi");
   p.alpha_densification = valeur(mat, sc + ".alpha_densification");
+
+  // loi_couche.py (etats_couches), couches_serie.py, densification.py
+  p.D_densification = valeur(mat, sc + ".D_densification");
+  p.dispersion_effondrement = valeur(mat, sc + ".dispersion_effondrement");
+  p.exposant_densification = valeur(mat, sc + ".exposant_densification");
+  p.dispersion_densite = valeur(mat, sc + ".dispersion_densite", 0.0);
+  p.beta_effondrement = valeur(mat, sc + ".effondrement_progressif_beta", 0.0);
+  p.eps_t_effondrement = valeur(mat, sc + ".effondrement_progressif_eps", 0.02);
+  p.pic_effondrement = valeur(mat, sc + ".pic_effondrement", 0.0);
+  p.longueur_bande_mm = valeur(mat, sc + ".longueur_bande_mm", 0.0);
+  p.fermeture_lumens = valeur(mat, sc + ".fermeture_lumens", 0.0);
+  p.exposant_contact_paroi = valeur(mat, sc + ".exposant_contact_paroi", 1.0);
+  p.M_saturation_parois_pct = valeur(mat, sc + ".M_saturation_parois_pct");
+  p.chi_D = surcharge(params, "chi_D", valeur(mat, sc + ".ramollissement_densification", 0.0));
+  {
+    const std::string c = "paroi_en_place";
+    p.psi = valeur(mat, c + ".fraction_ramollissement_instantane", 1.0);
+    p.psi_r = surcharge(params, "psi_r", valeur(mat, c + ".fraction_transition_instantanee", 1.0));
+    const double s_E = surcharge(params, "s_E", valeur(mat, c + ".ramollissement_vitreux_elastique_par_C"));
+    const double s_rE = surcharge(params, "s_rE", valeur(mat, c + ".pente_transition_elastique_par_C"));
+    p.s_E_present = !std::isnan(s_E);
+    p.s_rE_present = !std::isnan(s_rE);
+    p.s_E = s_E;
+    p.s_rE = s_rE;
+    p.module_effondre_elastique = texte(mat, c + ".module_effondre", "elastique") == "elastique";
+  }
+  const std::string dens = texte(modele, "densification", "gibson_ashby");
+  if (dens == "gibson_ashby") p.loi_densification = LoiDensification::gibson_ashby;
+  else if (dens == "additive") p.loi_densification = LoiDensification::additive;
+  else inconnu("loi de densification", dens);
+  {
+    py::object g = entree(modele, "gonflement_paroi");
+    p.gonflement_paroi = !g.is_none() && g.cast<bool>();
+  }
 
   // sechage.py
   p.diffusivite_vapeur_m2_s = valeur(mat, "hydrique.diffusivite_vapeur_m2_s");

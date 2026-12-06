@@ -10,6 +10,9 @@
 #include "configuration.hpp"
 #include "densif/hydrique/sechage.hpp"
 #include "densif/materiau/paroi.hpp"
+#include "densif/mecanique/couches_serie.hpp"
+#include "densif/mecanique/etats_couches.hpp"
+#include "densif/mecanique/viscosite.hpp"
 #include "densif/materiau/proprietes_thermiques.hpp"
 #include "densif/materiau/solide_cellulaire.hpp"
 #include "densif/materiau/tg.hpp"
@@ -24,6 +27,7 @@ using densif::materiau::Parametres;
 namespace mat = densif::materiau;
 namespace th = densif::thermique;
 namespace hy = densif::hydrique;
+namespace me = densif::mecanique;
 
 namespace {
 
@@ -201,6 +205,126 @@ void lier_hydrique(py::module_& m) {
         "Séchage limité par la chaleur ; modifie plaque.M et plaque.T_C ; renvoie l'eau évaporée (kg/m²).");
 }
 
+// Nombre ou tableau → vecteur (un nombre donne un vecteur de taille 1, diffusé par le moteur).
+std::vector<double> vecteur(const py::object& o) {
+  if (o.is_none()) return {};
+  Tab t = Tab::ensure(o);
+  if (!t) throw std::invalid_argument("nombre ou tableau attendu");
+  return vers_vecteur(t);
+}
+py::object tableau_ou_none(const std::vector<double>& v) {
+  return v.empty() ? py::object(py::none()) : py::object(vers_tableau(v));
+}
+double raideur(const py::object& k) { return k.is_none() ? 0.0 : k.cast<double>(); }
+
+void lier_mecanique(py::module_& m) {
+  using me::EtatsCouches;
+  py::class_<EtatsCouches> ec(m, "EtatsCouches", "État mécanique de toutes les couches (couches_serie.EtatsCouches).");
+  ec.def(py::init<>());
+  for (auto [nom, champ] :
+       {std::make_pair("E", &EtatsCouches::E), std::make_pair("sc", &EtatsCouches::sc),
+        std::make_pair("eD", &EtatsCouches::eD), std::make_pair("b_dens", &EtatsCouches::b_dens),
+        std::make_pair("ep_voisin", &EtatsCouches::ep_voisin), std::make_pair("p_pores", &EtatsCouches::p_pores),
+        std::make_pair("p_pores_prec", &EtatsCouches::p_pores_prec), std::make_pair("d_ms", &EtatsCouches::d_ms),
+        std::make_pair("d_libre", &EtatsCouches::d_libre), std::make_pair("E_r", &EtatsCouches::E_r)}) {
+    ec.def_property(
+        nom, [champ](const EtatsCouches& e) { return tableau_ou_none(e.*champ); },
+        [champ](EtatsCouches& e, const py::object& v) { e.*champ = vecteur(v); });
+  }
+  ec.def_readwrite("m", &EtatsCouches::m)
+      .def_readwrite("D", &EtatsCouches::D)
+      .def_readwrite("delta", &EtatsCouches::delta)
+      .def_readwrite("rho_rel", &EtatsCouches::rho_rel)
+      .def_readwrite("alpha", &EtatsCouches::alpha)
+      .def_readwrite("dispersion", &EtatsCouches::dispersion)
+      .def_readwrite("beta", &EtatsCouches::beta)
+      .def_readwrite("eps_t", &EtatsCouches::eps_t)
+      .def_readwrite("pic", &EtatsCouches::pic)
+      .def_readwrite("l_bande_mm", &EtatsCouches::l_bande_mm)
+      .def_readwrite("fermeture_lumens", &EtatsCouches::fermeture_lumens)
+      .def_property(
+          "loi",
+          [](const EtatsCouches& e) {
+            return std::string(e.loi == me::LoiDensification::additive ? "additive" : "gibson_ashby");
+          },
+          [](EtatsCouches& e, const std::string& v) {
+            if (v == "additive") e.loi = me::LoiDensification::additive;
+            else if (v == "gibson_ashby") e.loi = me::LoiDensification::gibson_ashby;
+            else throw std::invalid_argument("loi de densification inconnue : " + v);
+          });
+
+  m.def("etats_couches", [](const py::object& T, const py::object& M, double rho_rel, const Parametres& p,
+                            const py::object& h, const py::object& Mg) {
+          return me::etats_couches(vecteur(T), vecteur(M), rho_rel, p, vecteur(h), vecteur(Mg));
+        }, py::arg("T_C"), py::arg("M_pct"), py::arg("rho_rel"), py::arg("p"), py::arg("h_mm") = py::none(),
+        py::arg("M_gonflement") = py::none(), "État mécanique des couches (loi_couche.etats_couches).");
+  m.def("moyenne_non_locale", [](const py::object& x, const py::object& h, double l) {
+          return vers_tableau(me::moyenne_non_locale(vecteur(x), vecteur(h), l));
+        }, py::arg("x"), py::arg("h_mm"), py::arg("l_mm"));
+  m.def("eps_D", py::vectorize([](double r, Parametres& p) { return me::eps_D(r, p); }), py::arg("rho_rel"), py::arg("p"));
+  m.def("eps_1", py::vectorize([](double r, Parametres& p) { return me::eps_1(r, p); }), py::arg("rho_rel"), py::arg("p"));
+  m.def("facteur_densification",
+        py::vectorize([](double e, double r, Parametres& p) { return me::facteur_densification(e, r, p); }),
+        py::arg("eps"), py::arg("rho_rel"), py::arg("p"));
+  m.def("deformations", [](double s, const EtatsCouches& et) { return vers_tableau(me::deformations(s, et)); },
+        py::arg("sigma"), py::arg("et"));
+  m.def("contrainte_pour_course", [](double u, const py::object& h0, const EtatsCouches& et, double A,
+                                     const py::object& k, double s_max) {
+          auto r = me::contrainte_pour_course(u, vecteur(h0), et, A, raideur(k), s_max);
+          return py::make_tuple(r.first, vers_tableau(r.second));
+        }, py::arg("u_mm"), py::arg("h0_mm"), py::arg("et"), py::arg("aire_mm2"), py::arg("k_N_mm") = py::none(),
+        py::arg("s_max") = 1e3);
+
+  auto paire = [](const me::ValeurPente& v) { return py::make_tuple(vers_tableau(v.v), vers_tableau(v.dv)); };
+  m.def("squelette", [paire](const py::object& p, const EtatsCouches& et) { return paire(me::squelette(vecteur(p), et)); },
+        py::arg("p"), py::arg("et"));
+  m.def("limite", [paire](const py::object& p, const EtatsCouches& et) { return paire(me::limite(vecteur(p), et)); },
+        py::arg("ep"), py::arg("et"));
+  m.def("seuil_parois", [paire](const py::object& p, const EtatsCouches& et) {
+          return paire(me::seuil_parois(vecteur(p), et));
+        }, py::arg("ep"), py::arg("et"));
+  m.def("module_decharge", [](const py::object& p, const EtatsCouches& et) {
+          return vers_tableau(me::module_decharge(vecteur(p), et));
+        }, py::arg("p"), py::arg("et"));
+  m.def("contact", [paire](const py::object& e, const EtatsCouches& et, const py::object& s_fix) {
+          return paire(me::contact(vecteur(e), et, vecteur(s_fix)));
+        }, py::arg("eps"), py::arg("et"), py::arg("s_fix") = 0.0);
+  m.def("fixation", [](const py::object& e, const py::object& s_fix, const EtatsCouches& et, double dt, double tau) {
+          return vers_tableau(me::fixation(vecteur(e), vecteur(s_fix), et, dt, tau));
+        }, py::arg("eps"), py::arg("s_fix"), py::arg("et"), py::arg("dt_s"), py::arg("tau_s"));
+  m.def("pas_viscosite", [](double u, const py::object& h0, const py::object& eps_prec, const py::object& ep_prec,
+                            double s_prec, EtatsCouches& et, double A, const py::object& k, double dt, double C,
+                            const py::object& q0, double eps_ref, int it_max, double tol) {
+          auto r = me::pas(u, vecteur(h0), vecteur(eps_prec), vecteur(ep_prec), s_prec, et, A, raideur(k), dt, C,
+                           vecteur(q0), eps_ref, it_max, tol);
+          return py::make_tuple(r.sigma, vers_tableau(r.ep), vers_tableau(r.eps), vers_tableau(r.q));
+        }, py::arg("u_mm"), py::arg("h0_mm"), py::arg("eps_prec"), py::arg("ep_prec"), py::arg("s_prec"), py::arg("et"),
+        py::arg("aire_mm2"), py::arg("k_N_mm"), py::arg("dt_s"), py::arg("C"), py::arg("q0") = py::none(),
+        py::arg("eps_ref") = me::EPS_REF_PAR_S, py::arg("it_max") = 60, py::arg("tol") = 1e-10,
+        "Un pas implicite, une branche (viscosite.pas) : (σ, ε_p, ε, q).");
+  m.def("pas_deux_branches", [](double u, const py::object& h0, const py::object& eps_prec, const py::object& ep_prec,
+                                const py::object& sw_prec, const EtatsCouches& et, double A, const py::object& k,
+                                double dt, double C, const py::object& q0, double eps_ref, int it_max, double tol,
+                                const py::object& s_fix) {
+          auto r = me::pas_deux_branches(u, vecteur(h0), vecteur(eps_prec), vecteur(ep_prec), vecteur(sw_prec), et, A,
+                                         raideur(k), dt, C, vecteur(q0), eps_ref, it_max, tol, vecteur(s_fix));
+          return py::make_tuple(r.sigma, vers_tableau(r.ep), vers_tableau(r.eps), vers_tableau(r.q),
+                                vers_tableau(r.sw));
+        }, py::arg("u_mm"), py::arg("h0_mm"), py::arg("eps_prec"), py::arg("ep_prec"), py::arg("sw_prec"),
+        py::arg("et"), py::arg("aire_mm2"), py::arg("k_N_mm"), py::arg("dt_s"), py::arg("C"),
+        py::arg("q0") = py::none(), py::arg("eps_ref") = me::EPS_REF_PAR_S, py::arg("it_max") = 60,
+        py::arg("tol") = 1e-10, py::arg("s_fix") = 0.0, "Un pas implicite, deux branches : (σ, ε_p, ε, q, σ_w).");
+  m.def("pas_force_deux", [](double sig, const py::object& eps_prec, const py::object& ep_prec,
+                             const py::object& sw_prec, const py::object& s_fix, const EtatsCouches& et, double dt,
+                             double C, double eps_ref, int it) {
+          auto r = me::pas_force_deux(sig, vecteur(eps_prec), vecteur(ep_prec), vecteur(sw_prec), vecteur(s_fix), et,
+                                      dt, C, eps_ref, it);
+          return py::make_tuple(vers_tableau(r.ep), vers_tableau(r.eps), vers_tableau(r.sw));
+        }, py::arg("sig"), py::arg("eps_prec"), py::arg("ep_prec"), py::arg("sw_prec"), py::arg("s_fix"),
+        py::arg("et"), py::arg("dt_s"), py::arg("C"), py::arg("eps_ref") = me::EPS_REF_PAR_S, py::arg("it") = 60,
+        "Un pas à contrainte imposée, deux branches : (ε_p, ε, σ_w).");
+}
+
 }  // namespace
 
 PYBIND11_MODULE(densif_core, m) {
@@ -213,4 +337,5 @@ PYBIND11_MODULE(densif_core, m) {
   lier_materiau(m);
   lier_thermique(m);
   lier_hydrique(m);
+  lier_mecanique(m);
 }

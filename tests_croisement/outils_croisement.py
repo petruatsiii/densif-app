@@ -65,3 +65,30 @@ def plaque_cpp(p):
     q = densif_core.Plaque.uniforme(1.0, p.rho0, 0.0, 0.0, len(p.T_C))
     q.h0_mm, q.h_mm, q.M, q.T_C = p.h0_mm, p.h_mm, p.M, p.T_C
     return q
+
+
+CHAMPS_VECTEURS = ("E", "sc", "eD", "b_dens", "ep_voisin", "p_pores", "p_pores_prec", "d_ms", "d_libre", "E_r")
+CHAMPS_SCALAIRES = ("m", "D", "delta", "rho_rel", "alpha", "dispersion", "loi", "beta", "eps_t", "pic", "l_bande_mm",
+                    "fermeture_lumens")
+
+
+def etats_cpp(et):
+    """Copie C++ d'un densif5.mecanique.couches_serie.EtatsCouches."""
+    c = densif_core.EtatsCouches()
+    for k in CHAMPS_VECTEURS:
+        v = getattr(et, k, None)
+        setattr(c, k, None if v is None else np.broadcast_to(np.asarray(v, float), np.shape(et.E)))
+    for k in CHAMPS_SCALAIRES:
+        setattr(c, k, getattr(et, k))
+    return c
+
+
+def comparer_etats(c, et):
+    for k in CHAMPS_VECTEURS:
+        v = getattr(et, k, None)
+        if v is None:
+            assert getattr(c, k) is None, k
+        else:
+            proche(getattr(c, k), np.broadcast_to(np.asarray(v, float), np.shape(et.E)))
+    for k in CHAMPS_SCALAIRES:
+        assert getattr(c, k) == getattr(et, k), k

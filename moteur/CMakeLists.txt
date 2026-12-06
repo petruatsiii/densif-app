@@ -18,6 +18,9 @@ add_library(densif STATIC
   src/thermique/conduction.cpp
   src/thermique/analytique.cpp
   src/hydrique/sechage.cpp
+  src/mecanique/etats_couches.cpp
+  src/mecanique/couches_serie.cpp
+  src/mecanique/viscosite.cpp
 )
 target_include_directories(densif PUBLIC include)
 target_compile_definitions(densif PRIVATE DENSIF_VERSION="${PROJECT_VERSION}")
