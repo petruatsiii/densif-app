@@ -1,5 +1,7 @@
 # État d'avancement
 
+Session en cours : 2026-12-06 21:53 (Europe/Brussels)
+
 **Étape en cours : J2 — moteur C++ : mécanique et intégrateur** (voir PLAN.md).
 Dernière mise à jour : 06/12/2026, J2 aux deux tiers (mécanique et charge + maintien faits ; ouverture et cycles à faire).
 
