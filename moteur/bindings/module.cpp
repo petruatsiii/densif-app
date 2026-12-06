@@ -666,6 +666,32 @@ void lier_resolution(py::module_& m) {
 
 namespace ca = densif::calibration;
 
+re::ConstantesOuverture constantes_modifiees(const py::dict& config, const py::object& c) {
+  re::ConstantesOuverture k = bi::constantes_ouverture(config);
+  if (c.is_none()) return k;
+  const py::dict d = c.cast<py::dict>();
+  auto lire = [&](const char* nom, double& v) { if (d.contains(nom)) v = d[nom].cast<double>(); };
+  lire("phi", k.phi); lire("tau", k.tau); lire("beta", k.beta); lire("p", k.p); lire("q", k.q);
+  lire("contact_log", k.contact_log); lire("M_c_pct", k.M_c_pct); lire("lambda", k.lambda);
+  return k;
+}
+
+py::dict etat_vers_dict(const re::EtatOuverture& e) {
+  py::dict d;
+  d["u_bois_mm"] = e.u_bois_mm;
+  d["r_ouv"] = e.r_ouv;
+  d["sigma_ouv_MPa"] = e.sigma_ouv_MPa;
+  d["sigma_max_MPa"] = e.sigma_max_MPa;
+  std::vector<double> he(e.h0_mm.size());
+  for (std::size_t i = 0; i < he.size(); ++i) he[i] = e.h0_mm[i] * e.eps_couches[i];
+  d["h0_eps_mm"] = vers_tableau(he);
+  d["M_couches"] = vers_tableau(e.M_couches);
+  d["T_couches"] = vers_tableau(e.T_couches);
+  d["h0_mm"] = vers_tableau(e.h0_mm);
+  d["eps_couches"] = vers_tableau(e.eps_couches);
+  return d;
+}
+
 struct CalibrationPy {
   ca::Modele modele;
   std::vector<ca::DonneesPiece> pieces;
@@ -709,7 +735,7 @@ void lier_calibration(py::module_& m) {
                p.eps_mes = vecteur(d["eps_mes"]);
                p.sig_mes = vecteur(d["sig_mes"]);
                p.maintien = d.contains("maintien") && d["maintien"].cast<bool>();
-               if (p.maintien) {
+               if (d.contains("grille_maintien") && !d["grille_maintien"].is_none()) {
                  p.grille_maintien_s = vecteur(d["grille_maintien"]);
                  p.r_mes = vecteur(d["r_mes"]);
                }
@@ -776,6 +802,57 @@ void lier_calibration(py::module_& m) {
            }, py::arg("params"), py::arg("eps"), py::arg("n_fils") = 0,
            "courbes.evaluer : validation (calcul couplé complet) de chaque pièce avec ces paramètres ; eps = "
            "projet.calibration_courbes.eps.")
+      .def("relaxations", [](const CalibrationPy& c, const py::dict& params, int n) {
+             ca::Modele md = c.modele;
+             for (const auto& kv : params) ca::appliquer(md, kv.first.cast<std::string>(), kv.second.cast<double>());
+             std::vector<std::vector<double>> r;
+             {
+               py::gil_scoped_release libre;
+               r = ca::relaxations(c.pieces, md, fils(n));
+             }
+             py::list l;
+             for (const auto& v : r) l.append(v.empty() ? py::object(py::none()) : py::object(vers_tableau(v)));
+             return l;
+           }, py::arg("params"), py::arg("n_fils") = 0,
+           "Relaxation prévue σ(t)/σ(fin de charge) sur la grille de maintien de chaque pièce (None sans grille).")
+      .def("etats_ouverture", [](const CalibrationPy& c, const py::dict& params, const py::dict& config,
+                                 const py::object& constantes, int n) {
+             ca::Modele md = c.modele;
+             for (const auto& kv : params) ca::appliquer(md, kv.first.cast<std::string>(), kv.second.cast<double>());
+             const auto k = constantes_modifiees(config, constantes);
+             std::vector<re::EtatOuverture> et;
+             {
+               py::gil_scoped_release libre;
+               et = ca::etats_ouverture(c.pieces, md, k, fils(n));
+             }
+             py::list l;
+             for (const auto& e : et) l.append(etat_vers_dict(e));
+             return l;
+           }, py::arg("params"), py::arg("config"), py::arg("constantes") = py::none(), py::arg("n_fils") = 0,
+           "ouverture.etat_ouverture_complet de chaque pièce (en parallèle).")
+      .def("calibrer_ouverture", [](const CalibrationPy& c, const py::dict& params, const py::dict& config,
+                                    const py::object& e_apres, const py::object& constantes, int n) {
+             ca::Modele md = c.modele;
+             for (const auto& kv : params) ca::appliquer(md, kv.first.cast<std::string>(), kv.second.cast<double>());
+             const auto k = constantes_modifiees(config, constantes);
+             std::vector<double> ea;
+             for (const auto& v : e_apres.cast<py::list>()) ea.push_back(v.is_none() ? std::nan("") : v.cast<double>());
+             if (ea.size() != c.pieces.size()) throw std::invalid_argument("calibrer_ouverture : une épaisseur par pièce");
+             ca::ResultatLambda r;
+             {
+               py::gil_scoped_release libre;
+               const auto et = ca::etats_ouverture(c.pieces, md, k, fils(n));
+               r = ca::calibrer_lambda(c.pieces, et, ea, k);
+             }
+             py::dict d;
+             d["lambda"] = r.lambda;
+             d["M_c_pct"] = r.M_c_pct;
+             d["n_pieces"] = r.n_pieces;
+             return d;
+           }, py::arg("params"), py::arg("config"), py::arg("e_apres_mm"), py::arg("constantes") = py::none(),
+           py::arg("n_fils") = 0,
+           "ouverture.calibrer : λ (et M_c si forme M_plus_Mc) ; e_apres_mm : une valeur par pièce (None : sans mesure). "
+           "constantes : {phi, tau, beta, p, q, contact_log, M_c_pct} remplaçant celles de la configuration.")
       .def("u", [](const CalibrationPy& c, std::size_t i) { return vers_tableau(c.pieces.at(i).u_mm); }, py::arg("i"),
            "Courses de traverse retenues pour la pièce i (courbes.preparer).")
       .def("calibrer", [](const CalibrationPy& c, const py::object& noms_o, const py::object& journal, int n,

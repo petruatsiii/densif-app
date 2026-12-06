@@ -7,6 +7,7 @@
 #include <cmath>
 #include <exception>
 #include <functional>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <stdexcept>
@@ -286,6 +287,98 @@ std::vector<EvaluationPiece> evaluer(const std::vector<DonneesPiece>& pieces, co
     ev.biais_log = s1 / static_cast<double>(ev.ecarts.size());
   });
   return out;
+}
+
+std::vector<std::vector<double>> relaxations(const std::vector<DonneesPiece>& pieces, const Modele& m, int n_fils) {
+  std::vector<std::vector<double>> out(pieces.size());
+  en_parallele(pieces.size(), n_fils, [&](std::size_t k) {
+    const DonneesPiece& d = pieces[k];
+    if (d.grille_maintien_s.empty()) return;
+    resolution::Simulation s(d.piece, resolution::phases(d.conditions, m.reglages, true), m.p, m.o);
+    s.simuler();
+    const auto& r = s.resultat();
+    std::vector<double> rp(r.sigma_maintien_MPa.size());
+    for (std::size_t i = 0; i < rp.size(); ++i) rp[i] = r.sigma_maintien_MPa[i] / r.sigma_MPa.back();
+    for (double g : d.grille_maintien_s) out[k].push_back(interp(g, r.t_maintien_s, rp));
+  });
+  return out;
+}
+
+std::vector<resolution::EtatOuverture> etats_ouverture(const std::vector<DonneesPiece>& pieces, const Modele& m,
+                                                       const resolution::ConstantesOuverture& k, int n_fils) {
+  std::vector<resolution::EtatOuverture> out(pieces.size());
+  en_parallele(pieces.size(), n_fils, [&](std::size_t j) {
+    const DonneesPiece& d = pieces[j];
+    resolution::ConditionsEssai c = d.conditions;
+    c.t_maintien_min = std::max(c.t_maintien_min, k.maintien_minimal_s / 60.0);
+    resolution::Simulation s(d.piece, resolution::phases(c, m.reglages, true), m.p, m.o);
+    s.simuler();
+    const auto& r = s.resultat();
+    resolution::EtatOuverture& e = out[j];
+    e.sigma_max_MPa = r.sigma_MPa.back();
+    e.sigma_ouv_MPa = r.sigma_maintien_MPa.empty() ? e.sigma_max_MPa : r.sigma_maintien_MPa.back();
+    e.r_ouv = e.sigma_ouv_MPa / std::max(e.sigma_max_MPa, 1e-9);
+    e.h0_mm = s.plaque().h0_mm;
+    e.eps_couches = s.eps();
+    e.M_couches = s.plaque().M;
+    e.T_couches = s.plaque().T_C;
+    for (std::size_t i = 0; i < e.h0_mm.size(); ++i) e.u_bois_mm += e.h0_mm[i] * e.eps_couches[i];
+  });
+  return out;
+}
+
+ResultatLambda calibrer_lambda(const std::vector<DonneesPiece>& pieces, const std::vector<resolution::EtatOuverture>& etats,
+                               const std::vector<double>& e_apres, const resolution::ConstantesOuverture& k) {
+  const double fd = resolution::kww(k.t_suivi_s + k.t_sortie_s, k.tau, k.beta);
+  auto lambda_pour = [&](const resolution::ConstantesOuverture& kk, double* err) {
+    std::vector<double> X, Y;
+    for (std::size_t j = 0; j < pieces.size(); ++j) {
+      if (std::isnan(e_apres[j])) continue;
+      const auto [ri, rd] = resolution::parts(pieces[j].piece.aire0_mm2(), etats[j], kk, 1.0);
+      X.push_back(ri + rd * fd);
+      Y.push_back(e_apres[j] - (pieces[j].piece.e0_mm - etats[j].u_bois_mm));
+    }
+    double xy = 0.0, xx = 0.0;
+    for (std::size_t i = 0; i < X.size(); ++i) {
+      xy += X[i] * Y[i];
+      xx += X[i] * X[i];
+    }
+    const double lam = xy / xx;
+    if (err) {
+      double s = 0.0;
+      for (std::size_t i = 0; i < X.size(); ++i) s += (lam * X[i] - Y[i]) * (lam * X[i] - Y[i]);
+      *err = std::sqrt(s / static_cast<double>(X.size()));
+    }
+    return lam;
+  };
+  ResultatLambda r;
+  for (double e : e_apres) r.n_pieces += std::isnan(e) ? 0 : 1;
+  if (r.n_pieces == 0) {
+    r.lambda = k.lambda;
+    r.M_c_pct = k.M_c_pct;
+    return r;
+  }
+  if (k.forme_humidite == "M_plus_Mc") {  // calibrer_M_c : grille 0, 0.5 … 9.5 puis 10, 12 … 30 %
+    std::vector<double> grille;
+    for (int i = 0; i < 20; ++i) grille.push_back(0.5 * i);
+    for (int i = 0; i < 11; ++i) grille.push_back(10.0 + 2.0 * i);
+    double meilleur = std::numeric_limits<double>::infinity();
+    for (double Mc : grille) {
+      resolution::ConstantesOuverture k2 = k;
+      k2.M_c_pct = Mc;
+      double err = 0.0;
+      const double lam = lambda_pour(k2, &err);
+      if (err < meilleur) {
+        meilleur = err;
+        r.M_c_pct = Mc;
+        r.lambda = lam;
+      }
+    }
+  } else {
+    r.M_c_pct = k.M_c_pct;
+    r.lambda = lambda_pour(k, nullptr);
+  }
+  return r;
 }
 
 }  // namespace densif::calibration

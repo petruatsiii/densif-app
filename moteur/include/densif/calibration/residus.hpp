@@ -8,6 +8,7 @@
 
 #include "densif/materiau/parametres.hpp"
 #include "densif/resolution/integrateur.hpp"
+#include "densif/resolution/ouverture.hpp"
 #include "densif/resolution/protocole.hpp"
 
 namespace densif::calibration {
@@ -82,5 +83,21 @@ struct EvaluationPiece {
 };
 std::vector<EvaluationPiece> evaluer(const std::vector<DonneesPiece>& pieces, const Modele& m, double eps_lo,
                                      double eps_hi, int n_fils);
+
+// maintien.relaxation_prevue interpolée sur la grille de chaque pièce (vide si la pièce n'a pas de grille).
+std::vector<std::vector<double>> relaxations(const std::vector<DonneesPiece>& pieces, const Modele& m, int n_fils);
+
+// ouverture.etat_ouverture_complet : maintien d'au moins maintien_minimal_s, état des couches à l'ouverture.
+std::vector<resolution::EtatOuverture> etats_ouverture(const std::vector<DonneesPiece>& pieces, const Modele& m,
+                                                       const resolution::ConstantesOuverture& k, int n_fils);
+
+// ouverture.calibrer : λ en forme fermée (calibrer_lambda_complete) ; avec la forme M_plus_Mc, M_c balayé de 0 à 30 %
+// (calibrer_M_c). e_apres_mm : épaisseurs mesurées (NaN : pièce sans mesure, ignorée).
+struct ResultatLambda {
+  double lambda = 0.0, M_c_pct = 0.0;
+  int n_pieces = 0;
+};
+ResultatLambda calibrer_lambda(const std::vector<DonneesPiece>& pieces, const std::vector<resolution::EtatOuverture>& etats,
+                               const std::vector<double>& e_apres_mm, const resolution::ConstantesOuverture& k);
 
 }  // namespace densif::calibration

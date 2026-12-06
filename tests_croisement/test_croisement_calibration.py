@@ -126,3 +126,61 @@ def test_evaluer_comme_reference(pieces):
         assert a["biais_log"] == pytest.approx(b["biais_log"], rel=1e-9, abs=1e-12)
     v = np.array([a["rms_log"] for a in cal.evaluer(params, eps)[::5]])
     assert float(np.sqrt(np.mean(v ** 2))) == pytest.approx(ref["rms_log_moyen"], rel=1e-9)
+
+
+def _cal_mesures(essais, cfg=CONFIG):
+    from densif5.analyse import indicateurs as ind
+    out = []
+    for e in essais:
+        em, sm = ind.courbe_charge(e, cfg["projet"]["mesure"])
+        d = {"essai": e, "eps_mes": em, "sig_mes": sm}
+        if mt.avec_maintien([{"essai": e}]):
+            g = mt.grille_temps(e, mt.t_max_s(cfg))
+            d["grille_maintien"], d["r_mes"] = g, mt.relaxation_mesuree(e, g)
+        out.append(d)
+    return dc.Calibration(cfg, out)
+
+
+def test_relaxations_comme_maintien_evaluer():
+    essais = PHASE_A[::4]
+    cal = _cal_mesures(essais)
+    ref = mt.evaluer([{"essai": e, "conditions": ""} for e in essais], CONFIG)
+    rel = cal.relaxations({})
+    par_code = {o["code"]: o for o in ref["lignes"]}
+    assert par_code
+    for e, r in zip(essais, rel):
+        if e.code in par_code:
+            np.testing.assert_allclose(r, par_code[e.code]["r_prevu"], rtol=1e-9, atol=1e-12)
+        else:
+            assert r is None
+
+
+@pytest.mark.parametrize("forme", ["M_plus_Mc", "aucune"])
+def test_calibrer_ouverture_comme_reference(forme):
+    import copy
+    from densif5.calibration import ouverture as ov
+    from densif5.configuration import entree
+    cfg0 = copy.deepcopy(CONFIG)
+    cfg0["materiau"]["solide_cellulaire"]["recouvrance_humidite"]["forme"] = forme
+    cfg = copy.deepcopy(cfg0)
+    k_pli = {"phi": 0.58, "tau": 7.5, "beta": 0.7, "p": 1.35}       # constantes d'un pli (calibrer_complete)
+    for nm, ch in ov.CHEMINS_E9.items():
+        if nm in k_pli:
+            entree(cfg["materiau"], ch)["valeur"] = k_pli[nm]
+    essais = PHASE_A[::3]
+    ref = ov.calibrer([{"essai": e} for e in essais], cfg)
+    cal = _cal_mesures(essais, cfg)
+    res = cal.calibrer_ouverture({}, cfg, [e.e_apres_mm if e.courbe is not None else None for e in essais])
+    assert res["n_pieces"] == ref["n_pieces"] > 0
+    assert res["lambda"] == pytest.approx(ref["lambda"], rel=1e-9)
+    assert res["M_c_pct"] == ref["M_c_pct"]
+    # mêmes constantes passées explicitement, sur la configuration sans les constantes du pli
+    cal0 = _cal_mesures(essais, cfg0)
+    res2 = cal0.calibrer_ouverture({}, cfg0, [e.e_apres_mm if e.courbe is not None else None for e in essais],
+                                   constantes=k_pli)
+    assert res2["lambda"] == pytest.approx(ref["lambda"], rel=1e-9)
+    et = cal.etats_ouverture({}, cfg)
+    for e, s in zip(essais[:3], et[:3]):
+        r = ov.etat_ouverture_complet(e, cfg)
+        for k in ("u_bois_mm", "r_ouv", "sigma_ouv_MPa", "sigma_max_MPa"):
+            assert s[k] == pytest.approx(r[k], rel=1e-9)
