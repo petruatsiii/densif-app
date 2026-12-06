@@ -1,29 +1,31 @@
 # État d'avancement
 
-Session en cours : 2026-12-06 22:59 (Europe/Brussels)
 
 
 **Étape en cours : J3 — calibration et validation croisée en C++ parallèle** (voir PLAN.md).
-Dernière mise à jour : 06/12/2026, J3 commencée (résidus de calibration en C++ faits).
+Dernière mise à jour : 07/12/2026, J3 en cours (résidus, Levenberg-Marquardt et validation des courbes en C++ faits).
 
 ## Prochaine action
-Continuer J3 (fait : partie 1, résidus en C++). Suite, dans cet ordre :
-2. **Optimiseur (PLAN : Levenberg-Marquardt maison en C++)** : ≤ 12 paramètres en log, bornes = `plage_litterature`
-   (log), paramètres « MES » ou `fige` exclus, jacobien par différences finies, colonnes en parallèle, comme
-   `courbes.calibrer`. Le comparer à `scipy.optimize.least_squares` appelé sur les MÊMES résidus C++
-   (`Calibration.residus`, ≈ ×18 plus rapide que la référence) : tolérance « calibration » (± 0.002 en log10 sur
-   l'erreur, chaque constante dans son intervalle de confiance Python, `incertitude_rel` de `calibrer`).
-3. Calibration maintien (`calibration/maintien.py`), ouverture (`calibration/ouverture.py` : λ, M_c en forme
-   fermée — fonctions C++ `parts` et `ouverture_complete` déjà portées), `identification.py`, `decoupage.py`
-   (plis), `extrapolation.py`, puis la validation croisée par réplicat (`valider` de `reference_python/main.py`),
-   plis en parallèle ; série = parallèle à 1e-12.
-4. Comparaison avec `reference_python/references_app/validation_E14/validation_croisee_courbes_E14.json` ;
-   relancer une fois le `valider` Python en arrière-plan (≈ 30–60 min, avancement affiché).
-Si les constantes sortent de leurs intervalles sans cause trouvée : s'arrêter, décrire l'écart dans « Blocages ».
+Finir J3. Faits : résidus (1), Levenberg-Marquardt maison (2), `courbes.evaluer` (3). Reste, dans cet ordre :
+4. **Maintiens** : `calibration/maintien.py` (`evaluer` : RMS de r(t) des pièces test) → C++ via `Simulation`
+   (comme `ecarts_piece`, la relaxation mesurée restant préparée en Python), croisé à 1e-9.
+5. **Ouverture** : `ouverture.calibrer` (λ en forme fermée, et M_c balayé si forme M_plus_Mc : `calibrer_M_c`)
+   sur les états d'ouverture C++ (`densif_core.etat_ouverture`, `parts` déjà portés) ; `calibrer_complete`
+   (φ, τ, β, p ajustés sur les courbes MESURÉES, sans simulation) peut rester l'appel de la référence ;
+   `ouverture.evaluer`.
+6. **Validation croisée par réplicat** (`cmd_valider`, `reference_python/main.py` l. 194) : `decoupage.plis_replicats`,
+   par pli : `Calibration(...).calibrer` sur les pièces de calibration → `evaluer` sur les pièces test →
+   maintiens → ouverture → protocole standard (`simuler_cycles`). Plis en parallèle (ou pièces en parallèle dans
+   chaque pli, déjà le cas) ; série = parallèle au bit près. Orchestration Python à placer hors de `application/`
+   (par ex. un module `densif_app.calcul` qui n'appelle que densif_core et les lecteurs de données de densif5) :
+   à trancher en lisant l'architecture du PLAN.
+7. Comparaison avec `reference_python/references_app/validation_E14/validation_croisee_courbes_E14.json` (tolérance
+   « calibration » : ± 0.002 en log10, constantes dans les intervalles à 95 %) ; relancer une fois le `valider`
+   Python en arrière-plan (`nohup`, ≈ 1 h ; les appels au premier plan sont coupés à 10 min) pour comparer.
+8. Porte J3 : tests complets, CI, ETAT (temps de la validation croisée C++ contre Python).
 Piste de vitesse : le bloc « modules » (`etats_couches`) prend 60 % du temps C++ ; Tg (Kwei) y est recalculée deux
 fois par couche et par pas — la partager donne le même résultat au bit près.
-Non porté : profil d'humidité initial E7 (`hydrique/historique.py`, option désactivée) → erreur claire si activée ;
-calibration sans viscosité (températures figées, `courbe_rapide`) → erreur claire.
+Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
 ### J3 — calibration (en cours, 06/12/2026)
@@ -33,6 +35,18 @@ calibration sans viscosité (températures figées, `courbe_rapide`) → erreur 
   (série = parallèle au bit près). Python : `densif_core.Calibration(config, pieces)` (`.residus(noms, x)`,
   `.ecarts_piece(i, params)`), les mesures restant préparées en Python.
 - Croisement : `test_croisement_calibration.py` (37 tests : 54 pièces, chaque paramètre par nom, série = parallèle).
+- Partie 2 : `moteur/.../numerique/levenberg_marquardt` (bornes avec ensemble actif, échelle par les colonnes du
+  jacobien comme `x_scale="jac"`, amortissement de Nielsen, critères ftol/xtol/gtol de MINPACK, jacobien évalué
+  par lots en parallèle) ; `calibration::calibrer` (bornes = `plage_litterature` en log, paramètres « MES » ou
+  `fige` exclus, covariance s²(JᵀJ)⁻¹, `sur_borne`, comme `courbes.calibrer`) ; instants préparés en C++
+  (= `courbes.preparer`). Python : `Calibration.calibrer(noms, journal, n_fils, max_evaluations, x0)`.
+  Problème complet (54 pièces, 11 paramètres, départ décalé de 15 %) : mêmes constantes que
+  `scipy.least_squares` sur les mêmes résidus (≤ 8e-5 en ln, 0.00 σ), RMS 0.05848 dans les deux cas, et ce sont
+  les constantes de la calibration E14 de la référence (Es_v 9255.44 contre 9255.49 MPa dans la configuration).
+  Première version (pas projeté sans ensemble actif) : non convergée en 1200 évaluations à cause de Tg_sec_C sur
+  sa borne ; corrigé. Tests : 3 tests C++ (`test_levenberg_marquardt.cpp`), 1 croisement court contre scipy.
+- Partie 3 : `courbes.evaluer` en C++ parallèle (`Calibration.evaluer(params, eps)`), croisé à 1e-9.
+
 
 ### J2 — mécanique et intégrateur (06/12/2026, porte franchie)
 - Mécanique C++ (`moteur/.../mecanique/`) : `etats_couches` (ψ, ψ_r, s_E/s_rE et module relaxé E_r, χ du contact,
@@ -102,7 +116,9 @@ calibration sans viscosité (températures figées, `courbe_rapide`) → erreur 
 | J2 : protocole standard complet (cycles), 18 pièces | écart max 8.2e-14 mm ; Python 4.13 s, C++ 0.40 s : × 10.3 |
 | J3 : une évaluation de calibration (54 pièces, 2052 résidus), écart | 7.7e-14 (log10) |
 | J3 : une évaluation de calibration, durée | Python 18.2 s (en série), C++ 1.78 s en série (× 10.2), 1.03 s sur 2 cœurs (× 17.7) |
-| durée des tests complets (local, 2 cœurs) | ≈ 4 min |
+| J3 : calibration complète (54 pièces, 11 paramètres, départ à +15 %), LM C++ | 13 itérations, 172 évaluations, 138 s (2 cœurs) |
+| J3 : même problème, scipy.least_squares sur les résidus C++ | 19 évaluations de f (+ jacobiens), 146 s |
+| durée des tests complets (local, 2 cœurs) | ≈ 4.5 min |
 
 ## Blocages
 Aucun.
