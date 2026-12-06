@@ -2,16 +2,28 @@
 
 Session en cours : 2026-12-06 21:15 (Europe/Brussels)
 
-**Étape en cours : J1 — moteur C++ : matériau, thermique, séchage** (voir PLAN.md).
-Dernière mise à jour : 06/12/2026, fin de J0.
+**Étape en cours : J2 — moteur C++ : mécanique et intégrateur** (voir PLAN.md).
+Dernière mise à jour : 06/12/2026, fin de J1.
 
 ## Prochaine action
-Commencer J1 : lire `reference_python/densif5/materiau/` (tg, constituants, paroi, solide cellulaire), porter en
-C++ dans `moteur/include/densif/materiau/` et `moteur/src/materiau/`, exposer dans `bindings/module.cpp`, écrire
-`tests_croisement/test_croisement_materiau.py` (1e-9 relatif sur une grille de T, M, ρ et pour chaque choix de loi
-de `config/modele.json`). Puis thermique, puis séchage.
+Commencer J2 : lire `reference_python/densif5/mecanique/` (loi_couche.etats_couches, couches_serie, densification,
+viscosite, recouvrance) puis `resolution/` (integrateur, protocole, cycles), porter dans `moteur/.../mecanique/` et
+`resolution/`, croiser chaque bloc isolé à 1e-9 avant l'intégrateur complet (tolérance « courbe complète »).
 
 ## Fait
+### J1 — matériau, thermique, séchage (06/12/2026)
+- C++ : `materiau/` (Tg Kwei / Gordon-Taylor v4 / partage de l'eau ; paroi en place avec plancher et pente de
+  transition, paroi « constituants » Reuss/Voigt + Halpin-Tsai ; propriétés thermiques ; module E* et contrainte
+  d'effondrement, 4 mécanismes, exposant de densité), `thermique/` (Plaque, pas implicite, conditions aux limites,
+  conductivité de la vapeur, série de Fourier), `hydrique/sechage` (isotherme, équilibre à p_atm, porosité,
+  activité de l'eau, pression des pores, séchage limité par la chaleur).
+- Paramètres typés construits depuis la configuration de la référence, surcharges de calibration comprises
+  (`moteur/bindings/configuration.cpp`, seul endroit où apparaissent les clés JSON).
+- `-ffp-contract=off` (pas de FMA, actif par défaut sur Apple Silicon) : même arithmétique que numpy partout.
+- Tests C++ : 24 OK (cas analytiques et bilans de la référence). Croisement : 87 tests (grilles T × M × ρ, chaque
+  choix de loi de modele.json, surcharges de calibration, pas isolés, suites de pas) à 1e-9 relatif.
+- Non porté (diagnostic E0, pas utilisé par l'intégrateur) : `T_a_la_fraction`, `thermique/simulation.py`.
+
 ### J0 — socle (06/12/2026)
 - Référence Python 5.0-E14c copiée dans `reference_python/` (120 tests rapides OK, 10 lents).
 - Moteur C++ : solveur tridiagonal (Thomas), version ; module `densif_core` (pybind11, scikit-build-core).
@@ -36,6 +48,9 @@ de `config/modele.json`). Puis thermique, puis séchage.
 | quoi | valeur |
 |---|---|
 | tridiagonal 41 couches, C++ / scipy | × 8 à 10, écart 2.2e-16 |
+| J1 : écart max lois (Tg, Es, c, a_w), C++ / Python | 2.2e-16 relatif |
+| J1 : 3000 pas conduction + séchage (41 couches), écart T / M | 1.0e-13 / 1.0e-14 relatif |
+| J1 : 3000 pas conduction + séchage, gain C++ / Python | × 20.7 (0.017 s contre 0.352 s) |
 | durée des tests complets (local, 2 cœurs) | ≈ 2 min |
 
 ## Blocages
