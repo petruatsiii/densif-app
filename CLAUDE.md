@@ -37,8 +37,8 @@ dépasse la tolérance et que la cause n'est pas trouvée après une recherche s
 dans `ETAT.md` (section « Blocages ») et ne pas passer à l'étape suivante.
 
 ## Quand s'arrêter et demander à l'utilisateur
-- Revues prévues : fin de J5 (première interface utilisable) et fin de J7 (grand schéma). Publier une version
-  (tag `v0.x.0`) pour qu'il puisse installer et essayer, écrire « EN ATTENTE DE REVUE » dans `ETAT.md`. Pendant la
+- Revues prévues : fin de J5 (première interface utilisable) et fin de J7 (grand schéma). Lancer une construction
+  d'essai des installateurs (voir Git) et demander à l'utilisateur de publier la version v0.x.0 (voir Git), écrire « EN ATTENTE DE REVUE » dans `ETAT.md`. Pendant la
   revue, on peut avancer sur une étape qui n'en dépend pas (indiquée dans PLAN.md).
 - Toute décision physique, toute question de données ou de calibration, tout écart inexpliqué.
 - Toute action irréversible (suppression de l'historique git, publication publique, changement de visibilité du
@@ -47,8 +47,12 @@ dans `ETAT.md` (section « Blocages ») et ne pas passer à l'étape suivante.
 ## Git
 - Une branche `main`. Commits petits, messages en français (« J1 : thermique en C++, croisement 1e-10 »).
 - Pousser : `git -c push.negotiate=true push origin main`.
-- Publication d'une version : `git tag v0.N.0 && git push origin v0.N.0` → `.github/workflows/publication.yml`
-  construit les trois installateurs (les minutes macOS coûtent 10 fois plus : seulement pour les versions).
+- Les sessions ne peuvent pas pousser d'étiquette git (refusé par le réseau) : ne pas chercher à contourner.
+- Construction d'essai des trois installateurs : `gh workflow run publication.yml -R petruatsiii/densif-app --ref main`
+  (installateurs téléchargeables dans les « artifacts » du run). Minutes macOS 10 fois plus chères : seulement aux
+  revues et à la fin d'une étape importante.
+- Publication d'une version : par l'UTILISATEUR, sur github.com → Releases → « Draft a new release » → étiquette
+  v0.N.0 (créée sur main) → « Publish ». L'étiquette déclenche `publication.yml`, qui joint les installateurs.
 
 ## Livraisons à l'utilisateur
 - Application : installateurs sur la page « Releases » du dépôt.

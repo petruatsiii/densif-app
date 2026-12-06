@@ -21,7 +21,7 @@ de `config/modele.json`). Puis thermique, puis séchage.
 - PyInstaller : exécutable Linux construit et vérifié (385 Mo décompressé ; référence Python et données embarquées).
 - CI : `integration.yml` (Linux + Windows à chaque envoi) verte ; `publication.yml` : les 3 installateurs construits
   et l'exécutable contrôlé (`--verifier`) sur Windows, macOS (macos-latest, Apple Silicon) et Linux (ubuntu-22.04).
-  Tailles : Windows 81 Mo, Linux 143 Mo. Version v0.1.0 publiée (squelette).
+  Tailles : Windows 81 Mo, Linux 143 Mo. Publication d'une version : par l'utilisateur (CLAUDE.md, Git).
 - Porte J0 franchie : `python outils/tests.py` complet (130 tests de la référence dont les lents, croisement,
   application, C++) vert en local ; CI verte.
 - Paquet pour le projet Python de l'utilisateur : `maj_densif_5.0-E14b_vers_5.0-E14c` (figure 15 des maintiens
