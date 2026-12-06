@@ -1,5 +1,7 @@
 # État d'avancement
 
+Session en cours : 2026-12-06 21:15 (Europe/Brussels)
+
 **Étape en cours : J1 — moteur C++ : matériau, thermique, séchage** (voir PLAN.md).
 Dernière mise à jour : 06/12/2026, fin de J0.
 
