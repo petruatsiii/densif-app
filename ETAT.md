@@ -1,30 +1,33 @@
 # État d'avancement
 
-Session en cours : 2026-12-07 00:03 (Europe/Brussels)
 
 
 
 **Étape en cours : J3 — calibration et validation croisée en C++ parallèle** (voir PLAN.md).
-Dernière mise à jour : 07/12/2026, J3 en cours (résidus, Levenberg-Marquardt et validation des courbes en C++ faits).
+Dernière mise à jour : 07/12/2026, J3 : parties 1 à 5 faites (reste la validation croisée complète).
 
 ## Prochaine action
-Finir J3. Faits : résidus (1), Levenberg-Marquardt maison (2), `courbes.evaluer` (3). Reste, dans cet ordre :
-4. **Maintiens** : `calibration/maintien.py` (`evaluer` : RMS de r(t) des pièces test) → C++ via `Simulation`
-   (comme `ecarts_piece`, la relaxation mesurée restant préparée en Python), croisé à 1e-9.
-5. **Ouverture** : `ouverture.calibrer` (λ en forme fermée, et M_c balayé si forme M_plus_Mc : `calibrer_M_c`)
-   sur les états d'ouverture C++ (`densif_core.etat_ouverture`, `parts` déjà portés) ; `calibrer_complete`
-   (φ, τ, β, p ajustés sur les courbes MESURÉES, sans simulation) peut rester l'appel de la référence ;
-   `ouverture.evaluer`.
-6. **Validation croisée par réplicat** (`cmd_valider`, `reference_python/main.py` l. 194) : `decoupage.plis_replicats`,
-   par pli : `Calibration(...).calibrer` sur les pièces de calibration → `evaluer` sur les pièces test →
-   maintiens → ouverture → protocole standard (`simuler_cycles`). Plis en parallèle (ou pièces en parallèle dans
-   chaque pli, déjà le cas) ; série = parallèle au bit près. Orchestration Python à placer hors de `application/`
-   (par ex. un module `densif_app.calcul` qui n'appelle que densif_core et les lecteurs de données de densif5) :
-   à trancher en lisant l'architecture du PLAN.
+Finir J3 : parties 6 à 8 (tout ce qui simule est déjà en C++ : résidus, Levenberg-Marquardt, `evaluer`, relaxations,
+états d'ouverture, λ et M_c).
+6. **Validation croisée par réplicat** (`cmd_valider`, `reference_python/main.py` l. 194). Décision d'architecture
+   prise le 07/12 : l'orchestration (plis, assemblage des résultats, statistiques sur les mesures) va dans une
+   partie Python du paquet du moteur, pas dans `application/`. Faire de `densif_core` un paquet : extension
+   renommée `densif_core._noyau` (pybind11), `moteur/python/densif_core/__init__.py` qui réexporte tout
+   (`from ._noyau import *`, `import densif_core` inchangé pour les tests et l'interface) et
+   `densif_core/validation.py` ; scikit-build-core : `wheel.packages = ["python/densif_core"]`, `install(TARGETS
+   densif_core DESTINATION densif_core)`. Vérifier PyInstaller (`packaging/`) et la CI publication (construction
+   d'essai) après ce changement.
+   `validation.valider(config, lignes)` : `decoupage.plis_replicats` (sélection des pièces, densif5) ; par pli :
+   `Calibration(cal).calibrer()` → `Calibration(test).evaluer(params)` (RMS et biais) → maintiens
+   (`relaxations` contre `maintien.relaxation_mesuree`) → ouverture : constantes `ouverture.calibrer_complete(cal)`
+   (ajustement sur les courbes MESURÉES, sans simulation : appel de la référence acceptable, ou portage sur le LM
+   C++), `calibrer_ouverture(..., constantes=k_o)`, puis `ouverture_complete` des pièces test → protocole standard
+   (`simuler_cycles`). Pas de figures ici (J6). Avancement affiché (journal).
 7. Comparaison avec `reference_python/references_app/validation_E14/validation_croisee_courbes_E14.json` (tolérance
-   « calibration » : ± 0.002 en log10, constantes dans les intervalles à 95 %) ; relancer une fois le `valider`
-   Python en arrière-plan (`nohup`, ≈ 1 h ; les appels au premier plan sont coupés à 10 min) pour comparer.
-8. Porte J3 : tests complets, CI, ETAT (temps de la validation croisée C++ contre Python).
+   « calibration » : ± 0.002 en log10 sur les erreurs de validation, constantes de chaque pli dans les intervalles à
+   95 % de Python) ; si le JSON ne suffit pas, relancer le `valider` Python en arrière-plan (`nohup`, ≈ 1 h ;
+   les appels au premier plan sont coupés à 10 min).
+8. Porte J3 : tests complets, CI, ETAT (durée de la validation croisée C++ contre Python).
 Piste de vitesse : le bloc « modules » (`etats_couches`) prend 60 % du temps C++ ; Tg (Kwei) y est recalculée deux
 fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
@@ -48,6 +51,11 @@ Non porté : profil d'humidité initial E7 (option désactivée) et calibration 
   Première version (pas projeté sans ensemble actif) : non convergée en 1200 évaluations à cause de Tg_sec_C sur
   sa borne ; corrigé. Tests : 3 tests C++ (`test_levenberg_marquardt.cpp`), 1 croisement court contre scipy.
 - Partie 3 : `courbes.evaluer` en C++ parallèle (`Calibration.evaluer(params, eps)`), croisé à 1e-9.
+- Parties 4 et 5 : `Calibration.relaxations(params)` (r(t) prévu sur la grille des maintiens = `maintien.evaluer`),
+  `Calibration.etats_ouverture(params, config)` (= `etat_ouverture_complet`), `Calibration.calibrer_ouverture(params,
+  config, e_apres, constantes)` (= `ouverture.calibrer` : λ en forme fermée, M_c balayé de 0 à 30 % si forme
+  M_plus_Mc, constantes du pli remplaçables). Croisés à 1e-9 (formes M_plus_Mc et aucune). Correction : la liaison
+  Python lisait des objets Python après avoir relâché le GIL (plantage) — corrigé partout.
 
 
 ### J2 — mécanique et intégrateur (06/12/2026, porte franchie)
