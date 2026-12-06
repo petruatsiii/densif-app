@@ -19,7 +19,11 @@ de `config/modele.json`). Puis thermique, puis séchage.
   option `--verifier` (contrôle sans fenêtre). 3 tests d'application OK.
 - `outils/tests.py` : lanceur unique (familles cpp, croisement, application, reference) → RAPPORT_TESTS.md.
 - PyInstaller : exécutable Linux construit et vérifié (385 Mo décompressé ; référence Python et données embarquées).
-- CI : `integration.yml` (Linux + Windows à chaque envoi), `publication.yml` (3 installateurs sur tag `v*`).
+- CI : `integration.yml` (Linux + Windows à chaque envoi) verte ; `publication.yml` : les 3 installateurs construits
+  et l'exécutable contrôlé (`--verifier`) sur Windows, macOS (macos-latest, Apple Silicon) et Linux (ubuntu-22.04).
+  Tailles : Windows 81 Mo, Linux 143 Mo. Version v0.1.0 publiée (squelette).
+- Porte J0 franchie : `python outils/tests.py` complet (130 tests de la référence dont les lents, croisement,
+  application, C++) vert en local ; CI verte.
 - Paquet pour le projet Python de l'utilisateur : `maj_densif_5.0-E14b_vers_5.0-E14c` (figure 15 des maintiens
   en validation croisée produite par `valider` ; `appliquer_maj.py` trouve seul le projet, `--annuler`). Testé :
   paquet dans le projet, à côté du projet, déjà appliqué, annulation (retour identique à l'original).
@@ -30,6 +34,7 @@ de `config/modele.json`). Puis thermique, puis séchage.
 | quoi | valeur |
 |---|---|
 | tridiagonal 41 couches, C++ / scipy | × 8 à 10, écart 2.2e-16 |
+| durée des tests complets (local, 2 cœurs) | ≈ 2 min |
 
 ## Blocages
 Aucun.
