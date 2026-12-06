@@ -1,0 +1,150 @@
+{
+  "_aide": "Configuration du projet v5. Chemins relatifs au dossier du projet. Voir LISEZMOI.md.",
+  "chemins": {
+    "excel": "donnees/labo1_echantillons_peuplier_resultats_final.xlsx",
+    "courbes": "donnees/courbes_txt",
+    "resultats": "resultats"
+  },
+  "protocole": {
+    "_aide": "Ce que l'Excel ne dit pas, ou corrige. Toutes les températures en °C.",
+    "temperature_plateaux_C": {
+      "T1": 130.0,
+      "T2": 170.0,
+      "_note": "T1 = 130 °C : valeur réelle de l'enceinte et des plateaux, confirmée par l'utilisateur le 2026-11-17. L'Excel indique 140 °C : il n'est PAS modifié, la correction est faite ici."
+    },
+    "temperature_initiale_piece_C": {
+      "H0": 20.0,
+      "H1": 95.0,
+      "H2": 95.0
+    },
+    "_note_temperature_initiale": "H1/H2 sortent de l'enceinte de conditionnement à 95 °C (environ 10 s de transfert, refroidissement négligé). H0 : ambiante.",
+    "enceinte_chauffee": true,
+    "_note_enceinte": "Toute l'enceinte de la presse est chauffée ; les deux plateaux sont à la température de consigne (problème thermique symétrique).",
+    "mise_en_place_s": 35.0,
+    "_note_mise_en_place": "Durée pendant laquelle la pièce repose sur le plateau INFÉRIEUR chaud, face supérieure à l'air de l'enceinte, avant que le plateau supérieur (seul mobile) ne la touche. Utilisateur, 2026-11-17 : 30 à 40 s.",
+    "h_air_W_m2K": 20.0,
+    "_note_h_air": "HYP/DER : rayonnement linéarisé (~12 W/m2K) + convection naturelle. Sensibilité 5 à 50 (enceinte ventilée ?).",
+    "resistance_contact_m2K_W": 0.0,
+    "_note_contact": "HYP : contact parfait plateau-bois.",
+    "vitesse_ouverture_mm_min": 20.0,
+    "delai_pied_a_coulisse_s": 10.0,
+    "maintien_minimal_s": 1.0
+  },
+  "machine": {
+    "raideur_kN_mm": 100.0,
+    "_statut": "HYP",
+    "_note": "VALEUR À REMPLACER PAR LA DONNÉE DU LABO. Ordre de grandeur théorique pour un bâti de presse de laboratoire, compatible avec la borne déduite des pentes d'ouverture (voir RAPPORT_E0). Analyse de sensibilité : facteurs 0.5 et 2.",
+    "facteurs_sensibilite": [
+      0.5,
+      1.0,
+      2.0
+    ]
+  },
+  "mesure": {
+    "contrainte": "nominale",
+    "_aide_contrainte": "nominale = F / (L0 W0). corrigee = F / (L0 W(ε)), W interpolée linéairement entre W0 et la largeur mesurée après essai.",
+    "deformation": "nominale",
+    "_aide_deformation": "nominale = course bois / e0. vraie = -ln(1 - course/e0).",
+    "compensation_pied": true,
+    "_aide_compensation_pied": "E4g : zéro de déformation recalé au pied de la droite élastique (mise en contact : planéité, parallélisme, jeu ; pratique des normes ASTM D695, annexe « toe compensation »). Pied mesuré 0.0015 à 0.003. false = courbe brute."
+  },
+  "entrees": {
+    "bilan_masse_H0": true,
+    "humidite_residuelle_pct": 0.25,
+    "_note": "Correction des humidités H0 estimées (9 % dans l'Excel) par bilan de masse sur les pièces H0 très séchées (170 °C, 10 min) : acquis v4, hypothèse d'humidité résiduelle 0.25 %.",
+    "humidite_par_echantillon": true,
+    "bilan_masse_H1H2": false,
+    "_aide_E4b": "humidite_par_echantillon : humidité H1/H2 = moyenne de l'échantillon (bruit de mesure pièce par pièce, E0/E4b). bilan_masse_H1H2 : masse sèche réelle après conditionnement (testé E4b, effet faible, désactivé).",
+    "masses_anhydres_etuve": "masses_anhydres_etuve.csv"
+  },
+  "selections": {
+    "_aide": "Filtres sur les champs des essais. Liste vide = pas de filtre.",
+    "tous": {},
+    "phase_A": {
+      "phase": [
+        "A"
+      ]
+    },
+    "phase_B": {
+      "phase": [
+        "B"
+      ]
+    },
+    "calibration": {
+      "phase": [
+        "A"
+      ],
+      "replicat": [
+        1
+      ]
+    },
+    "mini": {
+      "code": [
+        "D8a.2",
+        "C1a.2",
+        "B5a.2",
+        "D3a.3"
+      ]
+    }
+  },
+  "numerique": {
+    "_aide": "Discrétisation du solveur thermique (E1). Vérifier la convergence avec python test.py --niveau numerique.",
+    "n_couches": 60,
+    "dt_s": 0.1,
+    "dt_maintien_max_s": 2.0
+  },
+  "indicateurs": {
+    "_aide": "Définitions figées des indicateurs mesurés (voir MODELE_PHYSIQUE.md, section Mesure).",
+    "fenetre_module_eps": 0.01,
+    "eps_max_module": 0.08,
+    "plateau_eps": [
+      0.1,
+      0.3
+    ],
+    "temps_relaxation_s": [
+      1.0,
+      10.0,
+      100.0
+    ],
+    "duree_pente_ouverture_s": 1.0
+  },
+  "calibration": {
+    "_aide": "Calibration E2b : sur les courbes de presse UNIQUEMENT (indicateurs E_app et σ_plateau). Les pièces de la sélection de calibration et toutes les pièces de leurs échantillons sont exclues de la validation.",
+    "selection": "phase_A",
+    "indicateurs": [
+      "E_app_MPa",
+      "sigma_pl_MPa"
+    ],
+    "vitesse_mm_min": 20.0,
+    "selection_reference": "calibration",
+    "_aide_E4b": "selection : pièces de calibration des CHARGEMENTS (E4b : phase A, 3 réplicats, 54 pièces). Les échantillons « divisés en 3 humidités » (B3a, C9a, D11b, B11a) ont été humidifiés ou séchés en 1 à 2 jours : humidité non uniforme dans l'épaisseur, exclus de la calibration (cas test). selection_reference : phase A réplicat 1 (maintiens, modèle minimal, E2b). Erreur de prédiction : python main.py valider (validation croisée par réplicat)."
+  },
+  "calibration_courbes": {
+    "_aide": "E3 : calibration sur les courbes de chargement complètes (courbes de presse uniquement). Mêmes pièces que « calibration ». Écarts log10(σ_modèle/σ_mesuré) pour ε du bois dans [eps].",
+    "eps": [
+      0.005,
+      0.55
+    ],
+    "parametres": [
+      "Es_v_MPa",
+      "kappa",
+      "alpha",
+      "s_r",
+      "k_lig",
+      "n_rho",
+      "s_v",
+      "C_visc",
+      "Tg_sec_C",
+      "mu_ms",
+      "s_rE"
+    ],
+    "_note_eps": "0.005 : inclut la partie élastique (le seuil est vers ε ≈ 0.02), sinon seul le produit κ·Es_v est contraint (corrélation −1).",
+    "_note_parametres": "E3 : α ajouté (biais de fin de courbe +17 % → 0 %, validation 0.166 → 0.160). α et m ne sont pas séparables (corrélation −0.99) : m reste à 1 (littérature).",
+    "_note_s_v": "E4f : pente vitreuse de la paroi en place (−d ln Es/dT* sous Tg) calibrée : la valeur de la lignine isolée (0.0129) rendait les surfaces chaudes trop molles (coude bas, plateau qui monte). Validation croisée 0.082 → 0.074, toutes les formes meilleures.",
+    "poids_maintiens": 1.0,
+    "_note_conjointe": "E4g : calibration CONJOINTE des chargements (log10 σ, 28 points) et des maintiens (log10 r(t), 15 instants de 1 à 250 s) des pièces de la phase A ; la viscosité C est calibrée avec le reste (« calibrer --methode maintien » n'est plus nécessaire). poids_maintiens = 0 : chargements seuls.",
+    "t_max_maintien_s": 600.0,
+    "_note_E6": "E6 : fluage mécanosorptif μ calibré avec le reste ; maintiens sur toute leur durée (1 à 600 s) : la relaxation après 250 s porte l'information sur μ (avec 250 s, μ = 0.3 sans effet).",
+    "_note_E14": "E14 : s_rE (transition du module élastique) calibré avec le reste ; s_E fixé à 0 (butée basse en calibration)."
+  }
+}

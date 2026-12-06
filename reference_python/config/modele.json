@@ -1,0 +1,58 @@
+{
+  "_aide": "Choix des lois par module. Changer une valeur ici remplace la loi sans toucher au code. En E0, seuls les modèles de Tg et l'estimation thermique sont utilisés.",
+  "tg": {
+    "lignine": "kwei",
+    "hemicelluloses": "kwei",
+    "_choix_possibles": [
+      "kwei",
+      "gordon_taylor_v4"
+    ]
+  },
+  "eau_constituants": "bois",
+  "_choix_eau_constituants": [
+    "bois (chaque constituant voit l'humidité du bois)",
+    "partage (option PROP, voir materiau_peuplier.json)"
+  ],
+  "thermique": "volumes_finis",
+  "_choix_thermique": [
+    "volumes_finis (E1, avec mise en place)",
+    "analytique_plaque (E0, sans mise en place)"
+  ],
+  "paroi": {
+    "matrice": "reuss",
+    "_choix_matrice": [
+      "reuss (hémicelluloses et lignine en série : le constituant le plus mou domine, cf. Bergander & Salmén 2002)",
+      "voigt (en parallèle)"
+    ],
+    "fibrilles": "halpin_tsai",
+    "loi": "en_place",
+    "_choix_loi": [
+      "en_place (E2b : paroi décrite telle qu'elle est dans le bois, 3 paramètres calibrés)",
+      "constituants (E2 : depuis les polymères isolés, aucun paramètre calibré)"
+    ]
+  },
+  "effondrement": "proportionnel",
+  "_choix_effondrement": [
+    "proportionnel (E2b : σ_c = κ E*, κ calibré)",
+    "flambement (Gibson-Ashby, Wolcott et al.)",
+    "plastique (rotules plastiques, σys = ε_ys Es)",
+    "minimum (le premier des deux)"
+  ],
+  "hydrique": "sechage_surface",
+  "_choix_hydrique": [
+    "constante (humidité initiale dans toutes les couches, E1-E3)",
+    "sechage_surface (E3b : les couches > 100 °C sèchent vers l'équilibre à p_atm, limité par la chaleur)"
+  ],
+  "densification": "additive",
+  "_choix_densification": [
+    "gibson_ashby : plateau σc(1±δ) jusqu'à ε1 puis (σc/D)(εD/(εD−ε))^m (🔵 Gibson & Ashby 1997)",
+    "additive : plateau + contact progressif des parois (σc/D)(ε−εy)/(εD−ε), sans saut de pente (🟠 E3b)"
+  ],
+  "viscosite": "eyring_log",
+  "_choix_viscosite": [
+    "aucune : loi indépendante du temps (E3b)",
+    "eyring_log : écoulement logarithmique, un paramètre C (E4)"
+  ],
+  "gonflement_paroi": true,
+  "_note_gonflement_paroi": "E4g : l'eau liée gonfle la paroi (volume de l'eau ≈ gain de volume de la paroi, Stamm) ; fraction de paroi ρr(1 + M ρs/ρw) dans chaque couche, à SON humidité (les surfaces qui sèchent regonflent leurs lumens) : densification plus précoce du bois humide. Aucun paramètre. Rejetée en E4b/E4f (chargements seuls), retenue en E4g avec la calibration conjointe : début et raideur de la densification au plancher."
+}

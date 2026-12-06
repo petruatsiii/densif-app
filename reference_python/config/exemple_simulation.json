@@ -1,0 +1,44 @@
+{
+  "_aide": "Données initiales libres pour « python main.py simuler » (copier ce fichier et le modifier). Une entrée par pièce. Domaine des essais : humidité 8.5–19 %, pièce 20–95 °C, plateaux 130–170 °C, 2–200 mm/min, ρ0 330–445 kg/m³ ; au-delà : extrapolation.",
+  "cas": [
+    {
+      "nom": "H0 130",
+      "humidite_pct": 9.0,
+      "masse_volumique_anhydre_kg_m3": 365,
+      "epaisseur_mm": 20,
+      "largeur_mm": 31,
+      "longueur_mm": 83,
+      "T_piece_C": 20,
+      "T_plateaux_C": 130,
+      "vitesse_mm_min": 20,
+      "maintien_min": 5,
+      "taux_compression": 0.6
+    },
+    {
+      "nom": "14 pct 150",
+      "humidite_pct": 14.0,
+      "masse_volumique_anhydre_kg_m3": 365,
+      "epaisseur_mm": 20,
+      "largeur_mm": 31,
+      "longueur_mm": 83,
+      "T_piece_C": 95,
+      "T_plateaux_C": 150,
+      "vitesse_mm_min": 20,
+      "maintien_min": 5,
+      "taux_compression": 0.6
+    },
+    {
+      "nom": "H2 170",
+      "humidite_pct": 17.5,
+      "masse_volumique_anhydre_kg_m3": 365,
+      "epaisseur_mm": 20,
+      "largeur_mm": 31,
+      "longueur_mm": 83,
+      "T_piece_C": 95,
+      "T_plateaux_C": 170,
+      "vitesse_mm_min": 20,
+      "maintien_min": 5,
+      "taux_compression": 0.6
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Masses anhydres mesurées à l'étuve (103 °C, masse constante) APRÈS densification.
+# Copier ce fichier dans donnees/masses_anhydres_etuve.csv et le compléter. Séparateur ; et décimale point.
+code;masse_anhydre_g
+# B11a.3;17.62

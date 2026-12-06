@@ -1,0 +1,30 @@
+{
+ "version_modele": "5.0-E14b",
+ "date": "2026-11-29T15:30:12",
+ "calibration": "calibrer_20261128_190910",
+ "n_pieces": 54,
+ "empreinte_donnees": "7e5ef8fcf41e6655",
+ "parametres": {
+  "tg_gordon_taylor_v4.k": 2.373,
+  "solide_cellulaire.alpha_densification": 1.038733,
+  "solide_cellulaire.kappa": 0.030652,
+  "solide_cellulaire.exposant_densite": 0.911358,
+  "solide_cellulaire.recouvrance_contacts": 0.449988,
+  "solide_cellulaire.fraction_recouvrance_instantanee": 0.611069,
+  "solide_cellulaire.temps_recouvrance_differee_s": 7.793996,
+  "solide_cellulaire.exposant_recouvrance_differee": 0.684739,
+  "solide_cellulaire.exposant_forme_remontee": 1.310738,
+  "solide_cellulaire.recouvrance_instantanee_loi_contact": 1.0,
+  "solide_cellulaire.exposant_recouvrance_differee_r": 0.84,
+  "solide_cellulaire.recouvrance_humidite.M_c_pct": 8.5,
+  "paroi_en_place.Es_v_MPa": 9255.492324,
+  "paroi_en_place.ramollissement_vitreux_par_C": 0.009008,
+  "paroi_en_place.Tg_sec_C": 235.0,
+  "paroi_en_place.pente_transition_par_C": 0.031647,
+  "paroi_en_place.k_lignine_en_place": 8.959352,
+  "paroi_en_place.pente_transition_elastique_par_C": 0.067923,
+  "viscosite.C": 0.075169,
+  "viscosite.mecanosorption": 10.80751
+ },
+ "_aide": "Calibration de référence GELÉE : les prédictions (predire, simuler, aveugle) l'utilisent. Ne la refaire que si le MODÈLE change (nouvelle version) ; de nouveaux essais servent à VALIDER (comparer), pas à recalibrer."
+}

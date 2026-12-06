@@ -1,0 +1,843 @@
+{
+  "_aide": "Paramètres matériau du peuplier. Chaque entrée : valeur, unité, étiquette (LIT, DER, PROP, HYP, MES, CAL), source, page, note. 'verifie' : 'oui' = source vérifiée par recherche (existence et contenu général), 'page' = page exacte encore à relever dans le texte.",
+  "rho_paroi": {
+    "valeur": 1500.0,
+    "unite": "kg/m3",
+    "etiquette": "LIT",
+    "source": "Kellogg & Wangaard (1969), Wood Fiber 1:180-204",
+    "verifie": "page",
+    "note": "Masse volumique de la substance ligneuse (paroi). Valeur usuelle 1450-1530 kg/m3."
+  },
+  "composition": {
+    "cellulose": {
+      "valeur": 0.45,
+      "unite": "-",
+      "etiquette": "LIT"
+    },
+    "hemicelluloses": {
+      "valeur": 0.2,
+      "unite": "-",
+      "etiquette": "LIT"
+    },
+    "lignine": {
+      "valeur": 0.25,
+      "unite": "-",
+      "etiquette": "LIT"
+    },
+    "source": "Populus : ~45 % cellulose, 20 % hémicelluloses, 25 % lignine (Frontiers in Plant Science 2022, 10.3389/fpls.2022.757810, citant Mellerowicz et al.) ; recoupement P. x euramericana juvénile 48.9 / 18.8 / 25.4 % (Holzforschung, De Gruyter)",
+    "verifie": "oui",
+    "note": "Fractions massiques de la paroi anhydre. Pas encore utilisées en E0 (servent au mélange des modules en E2)."
+  },
+  "eau": {
+    "Tg_C": {
+      "valeur": -137.0,
+      "unite": "°C",
+      "etiquette": "LIT",
+      "source": "Johari, Hallbrucker & Mayer (1987), Nature 330:552 ; Morsing (2000) utilise -136 °C d'après Back & Salmén",
+      "verifie": "page"
+    }
+  },
+  "tg_lignine": {
+    "modele": "kwei",
+    "Tg_sec_C": {
+      "valeur": 205.0,
+      "unite": "°C",
+      "etiquette": "LIT",
+      "source": "Back & Salmén (1982), Tappi 65(7):107-110 (lignine in situ, bois sec) ; Goring (1963) : lignines isolées sèches 134-235 °C",
+      "verifie": "page",
+      "note": "Morsing (2000, p. 36) souligne qu'aucune valeur sèche de lignine IN SITU n'est vraiment mesurée : incertitude forte, candidat de catégorie A."
+    },
+    "k": {
+      "valeur": 10.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Kelley, Rials & Glasser (1987), J. Mater. Sci. 22:617-624, lu via Morsing (2000), DTU, Tab. 3.3 p. 36",
+      "verifie": "oui",
+      "note": "lignine ISOLÉE (loi par constituants, E2). La lignine en place a son propre k : paroi_en_place.k_lignine_en_place (E4b)."
+    },
+    "q": {
+      "valeur": 585.0,
+      "unite": "K",
+      "etiquette": "LIT",
+      "source": "idem (Tab. 3.3 p. 36)",
+      "verifie": "oui",
+      "note": "Forme de Kwei (1984) : Tg = (w1 Tg1 + k w2 Tg2)/(w1 + k w2) + q w1 w2. Placement de q à confirmer dans l'article original."
+    },
+    "facteur_eau": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "note": "Teneur en eau de la lignine = facteur x humidité du bois. 1.0 = la lignine voit l'humidité du bois (hypothèse de Kelley). Option PROP testée en E0 : partage de l'eau selon l'hygroscopicité des constituants."
+    }
+  },
+  "tg_hemicelluloses": {
+    "modele": "kwei",
+    "Tg_sec_C": {
+      "valeur": 180.0,
+      "unite": "°C",
+      "etiquette": "LIT",
+      "source": "Irvine (1984), Tappi J. 67(5):118, lu via Morsing (2000) p. 36-38 : environ 160 °C, peut-être plus proche de 180 °C ; Goring (1963) : 167-217 °C",
+      "verifie": "oui"
+    },
+    "k": {
+      "valeur": 13.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Kelley, Rials & Glasser (1987), via Morsing (2000), Tab. 3.3 p. 36",
+      "verifie": "oui"
+    },
+    "q": {
+      "valeur": 355.0,
+      "unite": "K",
+      "etiquette": "LIT",
+      "source": "idem",
+      "verifie": "oui"
+    },
+    "facteur_eau": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "note": "voir tg_lignine.facteur_eau"
+    }
+  },
+  "tg_gordon_taylor_v4": {
+    "_note": "Modèle de la v4 (lignine seule), gardé UNIQUEMENT pour comparaison en E0.",
+    "Tg_sec_C": {
+      "valeur": 200.0,
+      "unite": "°C",
+      "etiquette": "LIT",
+      "source": "v4 : moyenne Back & Salmén 1982 / Goring 1963"
+    },
+    "k": {
+      "valeur": 2.373,
+      "unite": "-",
+      "etiquette": "CAL",
+      "source": "v4 : ajusté sur la compilation de Börcsök & Pásztory (2021)"
+    }
+  },
+  "partage_eau": {
+    "_aide": "Option PROP (E0) : humidité vue par chaque constituant amorphe, rapportée à l'humidité du bois. Les hémicelluloses sont les plus hygroscopiques, la lignine la moins.",
+    "lignine": {
+      "valeur": 0.5,
+      "unite": "-",
+      "etiquette": "PROP",
+      "note": "Ordre de grandeur : la lignine absorbe environ deux fois moins d'eau que le bois. À sourcer (isothermes de constituants isolés, Cousins 1976, 1978) avant toute utilisation hors E0."
+    },
+    "hemicelluloses": {
+      "valeur": 2.0,
+      "unite": "-",
+      "etiquette": "PROP",
+      "note": "Ordre de grandeur : environ deux fois plus d'eau que le bois. À sourcer."
+    }
+  },
+  "thermique": {
+    "_source": "Wood Handbook 2010 (FPL-GTR-190), ch. 4 : conductivité éq. 4-15, chaleur massique éq. 4-16a, 4-17, 4-18 (repris de la v4, pages 4-10 et 4-11)",
+    "verifie": "page",
+    "conductivite_A": {
+      "valeur": 0.01864,
+      "unite": "W/(m K)",
+      "etiquette": "LIT"
+    },
+    "conductivite_B": {
+      "valeur": 0.1941,
+      "unite": "W/(m K)",
+      "etiquette": "LIT"
+    },
+    "conductivite_C": {
+      "valeur": 0.004064,
+      "unite": "W/(m K %)",
+      "etiquette": "LIT"
+    },
+    "c0_a": {
+      "valeur": 0.1031,
+      "unite": "kJ/(kg K)",
+      "etiquette": "LIT"
+    },
+    "c0_b": {
+      "valeur": 0.003867,
+      "unite": "kJ/(kg K2)",
+      "etiquette": "LIT"
+    },
+    "c_eau": {
+      "valeur": 4.18,
+      "unite": "kJ/(kg K)",
+      "etiquette": "LIT"
+    },
+    "Ac_b1": {
+      "valeur": -0.06191,
+      "unite": "-",
+      "etiquette": "LIT"
+    },
+    "Ac_b2": {
+      "valeur": 0.000236,
+      "unite": "1/K",
+      "etiquette": "LIT"
+    },
+    "Ac_b3": {
+      "valeur": -0.000133,
+      "unite": "1/%",
+      "etiquette": "LIT"
+    }
+  },
+  "constituants": {
+    "_aide": "Modules d'Young des constituants de la paroi et leur ramollissement. Loi (materiau/paroi.py) : log E = log E_r + (log E_g(T*) - log E_r) S(T*), S = 1/(1+exp(T*/w)) ; E_g(T*) = E_g0 exp(s T*) (plastification à l'état vitreux). T* = T - Tg(M) de chaque constituant (Kwei).",
+    "cellulose_E_transverse_MPa": {
+      "valeur": 27200.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "Constante transverse de la cellulose cristalline (Mark 1967 / Sakurada et al. 1962), utilisée dans les modèles de paroi (Bergander & Salmén 2002) ; lue dans un modèle de paroi de résineux reprenant ces constantes (Wood Sci. Technol.)",
+      "verifie": "oui",
+      "note": "⚪ la cellulose ne ramollit pas dans le domaine d'essai (Tg sèche > 230 °C, Goring 1963)."
+    },
+    "hemicelluloses_E_sec_MPa": {
+      "valeur": 8000.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "Cousins (1978), Wood Sci. Technol. 12:161-167 : 8.0 GPa quasi sèches",
+      "verifie": "oui"
+    },
+    "hemicelluloses_E_caoutchouc_MPa": {
+      "valeur": 10.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "Cousins (1978) : 10 MPa quasi saturées (état caoutchoutique à 20 °C : T* ≈ +30 °C avec Kwei)",
+      "verifie": "oui"
+    },
+    "lignine_E_sec_MPa": {
+      "valeur": 6700.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "Cousins (1976), Wood Sci. Technol. 10:9-17 : lignine periodate, 6.7 GPa à 3.6 % et 3.1 GPa à 12 % ; recoupement AFM (lignine) 9.0 / 4.3 / 2.4 GPa à 0 / 9 / 17 % (NSF PAR 10100509)",
+      "verifie": "oui"
+    },
+    "lignine_E_humide_MPa": {
+      "valeur": 3100.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "Cousins (1976) : 3.1 GPa à 12 %",
+      "verifie": "oui"
+    },
+    "lignine_E_caoutchouc_MPa": {
+      "valeur": 50.0,
+      "unite": "MPa",
+      "etiquette": "PROP",
+      "note": "Aucune valeur in situ trouvée. Ordre de grandeur d'un réseau polymère réticulé au-dessus de Tg (10-100 MPa). Candidat de catégorie A (mesurable par DMA du bois saturé). Sensibilité testée."
+    },
+    "largeur_transition_C": {
+      "valeur": 10.0,
+      "unite": "°C",
+      "etiquette": "PROP",
+      "note": "w de la sigmoïde : transition étalée sur ~4w ≈ 40 °C, ordre de grandeur de la largeur des transitions in situ (Salmén 1984, repris en v4). Catégorie A (DMA)."
+    },
+    "pente_vitreuse_par_C": {
+      "valeur": -0.0129,
+      "unite": "1/°C",
+      "etiquette": "DER",
+      "note": "d ln E / d T* à l'état vitreux, déduite des deux points de Cousins 1976 (lignine 6.7 GPa à 3.6 %, 3.1 GPa à 12 %, mesurés à ~20 °C) convertis en T* par Kwei : T* = -114 et -54 °C. 🟠 appliquée aussi aux hémicelluloses faute de données."
+    },
+    "fraction_volumique_depuis_masse": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "note": "Fractions volumiques = fractions massiques renormalisées (cellulose, hémicelluloses, lignine ont des masses volumiques voisines, 1.4-1.6 g/cm3)."
+    },
+    "halpin_tsai_xi": {
+      "valeur": 2.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Halpin & Kardos (1976), Polym. Eng. Sci. 16:344 : ξ = 2 pour le module transverse de fibres circulaires",
+      "verifie": "page"
+    },
+    "reference_mesures": {
+      "T_C": 20.0,
+      "M_lignine_pct": 3.6,
+      "M_hemicelluloses_pct": 0.5,
+      "etiquette": "LIT",
+      "note": "Conditions des valeurs « sèches » de Cousins (mesures à température ambiante ; hémicelluloses séchées à l'étuve, humidité résiduelle supposée 0.5 % ⚪)."
+    }
+  },
+  "solide_cellulaire": {
+    "_aide": "Constantes de Gibson & Ashby pour un nid d'abeille hexagonal régulier chargé dans son plan, exprimées en densité relative ρr = ρ/ρs (ρr = (2/√3) t/l).",
+    "C_module": {
+      "valeur": 1.5,
+      "unite": "-",
+      "etiquette": "DER",
+      "source": "Gibson & Ashby 1997 : E* = 2.31 Es (t/l)^3 (hexagones réguliers ; notes de cours MIT 3.054, L4) -> 1.50 Es ρr^3",
+      "verifie": "oui"
+    },
+    "C_flambement": {
+      "valeur": 0.143,
+      "unite": "-",
+      "etiquette": "DER",
+      "source": "Gibson & Ashby 1997 : σ_el* = 0.22 Es (t/l)^3 (hexagones réguliers ; MIT 3.054, L4) -> 0.143 Es ρr^3",
+      "verifie": "oui"
+    },
+    "C_plastique": {
+      "valeur": 0.5,
+      "unite": "-",
+      "etiquette": "DER",
+      "source": "Gibson & Ashby 1997 : σ_pl* = (2/3) σys (t/l)^2 (hexagones réguliers) -> 0.50 σys ρr^2",
+      "verifie": "page"
+    },
+    "deformation_ecoulement_paroi": {
+      "valeur": 0.03,
+      "unite": "-",
+      "etiquette": "PROP",
+      "note": "σys = ε_ys Es : les polymères amorphes vitreux s'écoulent vers 2-5 % de déformation. Sert seulement au mécanisme « plastique »."
+    },
+    "alpha_densification": {
+      "valeur": 1.0405735671840584,
+      "unite": "-",
+      "etiquette": "CAL",
+      "source": "Gibson & Ashby 1997 : ε_D = 1 - 1.4 ρr",
+      "verifie": "page",
+      "plage_litterature": [
+        0.8,
+        2.0
+      ],
+      "essai": "compression jusqu'à densification complète (déformation où la contrainte diverge)",
+      "note": "ε_D = 1 − α ρr. Gibson & Ashby : α ≈ 1.4. Calibré en E3 sur les courbes de presse (le terme de densification avec α = 1.4 montait trop tôt et trop fort en fin de charge).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)",
+      "valeur_litterature": 1.4
+    },
+    "exposant_densification": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Gibson & Ashby 1997 : σ = σ_c (ε_D/(ε_D - ε))^m, m ≈ 1 (mousses)",
+      "verifie": "page",
+      "note": "Exposant de la loi de densification de Gibson-Ashby (au-delà du plateau).",
+      "plage_litterature": [
+        0.3,
+        3.0
+      ],
+      "essai": "forme de la montée finale d'une compression à forte déformation"
+    },
+    "kappa": {
+      "valeur": 0.030749963507394496,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        0.005,
+        0.1
+      ],
+      "essai": "micro-compression (déformation au seuil d'effondrement)",
+      "note": "Effondrement proportionnel σ_c = κ E* (E2b). Gibson-Ashby, flambement d'hexagones réguliers : κ = 0.095 ; mesuré (E2) σ_pl/E_app ≈ 0.016-0.026, indépendant de l'état.",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "D_densification": {
+      "valeur": 2.3,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Gibson & Ashby 1997 (mousses élastomères) : σ = σ_c (1/D) (ε_D/(ε_D − ε))^m au-delà du plateau, D ≈ 2.3, m ≈ 1",
+      "verifie": "page",
+      "note": "La densification commence en ε1 = ε_D (1 − D^(-1/m)) ≈ 0.57 ε_D ; avant, plateau.",
+      "plage_litterature": [
+        1.2,
+        6.0
+      ]
+    },
+    "dispersion_effondrement": {
+      "valeur": 0.02,
+      "unite": "-",
+      "etiquette": "HYP",
+      "note": "δ quasi nul (valeur minimale qui rend la répartition entre couches identiques unique). Résultat E3 : calibré librement avec les couches, il tombe à la borne basse (0.02 ± 145 %) — la pente du plateau est entièrement expliquée par le gradient thermique entre couches. Le modèle à une seule température moyenne, lui, a besoin de δ ≈ 0.26 (paramètre empirique) pour la reproduire.",
+      "plage_litterature": [
+        0.02,
+        0.6
+      ],
+      "essai": "densitométrie / distribution des épaisseurs de paroi (microscopie)"
+    },
+    "dispersion_densite": {
+      "valeur": 0.0,
+      "unite": "-",
+      "etiquette": "PROP",
+      "plage_litterature": [
+        0.01,
+        0.4
+      ],
+      "essai": "densitométrie X (profil de densité à l'échelle des cernes / des cellules)",
+      "note": "Δ : dans une couche, la densité relative des cellules varie de ±Δ (répartition uniforme, 7 sous-populations en série). Chaque sous-population entre en densification à sa propre déformation ε_D = 1 − α ρr (1 + ξ Δ) : l'entrée en densification devient progressive au lieu d'un coude. Δ = 0 : comportement E3."
+    },
+    "exposant_densite": {
+      "valeur": 0.8446746177515561,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        0.1,
+        3.0
+      ],
+      "essai": "série de pièces de densités différentes dans les mêmes conditions (pente de log σ contre log ρ0)",
+      "note": "E4b : exposant de densité ENTRE pièces, calibré sur la phase A (54 pièces) : 0.63 ; selon le réplicat retiré : 0.16 à 0.94 (mal déterminé). Mesuré dans les groupes : 0.24 (courbe entière) à 1.1 (σ_pl, E0). Gibson & Ashby (hexagones homothétiques) : 3. La densité d'une planche de peuplier change peu le niveau de contrainte.",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "rho_rel_reference": {
+      "valeur": 0.245,
+      "unite": "-",
+      "etiquette": "HYP",
+      "note": "normalisation (≈ 365 kg/m³ / 1500, densité moyenne des pièces) ; sans effet si exposant = 3"
+    },
+    "M_saturation_parois_pct": {
+      "valeur": 30.0,
+      "unite": "%",
+      "etiquette": "LIT",
+      "source": "Wood Handbook 2010, ch. 4 (point de saturation des fibres ≈ 30 %)",
+      "note": "au-delà, l'eau est libre (lumens) et ne gonfle plus la paroi"
+    },
+    "effondrement_progressif_beta": {
+      "valeur": 0.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.02,
+        0.9
+      ],
+      "essai": "micro-compression / tomographie : contrainte de premier effondrement (vaisseaux) / contrainte de plateau",
+      "note": "E4e : seuil initial (1 − β) σ_c, saturation vers le plateau (Voce). 0 = seuil net."
+    },
+    "effondrement_progressif_eps": {
+      "valeur": 0.02,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.002,
+        0.2
+      ],
+      "essai": "déformation sur laquelle l'effondrement s'étend des cellules faibles aux fibres",
+      "note": "E4e"
+    },
+    "longueur_bande_mm": {
+      "valeur": 2.0,
+      "unite": "mm",
+      "etiquette": "PROP",
+      "plage_litterature": [
+        0.2,
+        6.0
+      ],
+      "essai": "micrographie / tomographie d'un bois partiellement compressé : épaisseur des bandes de cellules effondrées",
+      "note": "E4g 🟠 seuil d'effondrement non local sur une épaisseur ℓ = 2 mm (fixée, non calibrée) : une couche plus mince ne s'effondre pas seule. Sans ℓ, le coude dépend du nombre de couches (la couche de surface, de plus en plus mince et chaude, cède seule : marches sur la courbe). ℓ = 1 mm laisse de petites marches ; calibré librement, ℓ monte à 4.2 mm en corrigeant surtout le niveau de H1. À mesurer : épaisseur des bandes effondrées (micrographie, corrélation d'images)."
+    },
+    "exposant_contact_paroi": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.02,
+        1.0
+      ],
+      "essai": "compression de paroi pleine (bois densifié à saturation) à plusieurs T et M : sensibilité du module de compression volumique de la paroi",
+      "note": "E4f : b = (σc/D)(Es_v/Es)^(1−χ). 1 = contact des parois aussi sensible à T et M que l'effondrement (E3b)."
+    },
+    "pic_effondrement": {
+      "valeur": 0.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.01,
+        0.6
+      ],
+      "essai": "rapport (pic − plateau)/plateau au début de l'effondrement, sur une pièce à température uniforme",
+      "note": "E4f : limite haute (1 + β_pic) σ_c à l'amorçage d'une bande, puis chute vers σ_c sur ε_t (crochet de Lüders d'un acier doux). 0 = pas de pic."
+    },
+    "expansion_laterale": {
+      "valeur": 0.0,
+      "valeur_mesuree": 0.14,
+      "unite": "-",
+      "etiquette": "MES",
+      "plage_litterature": [
+        0.05,
+        0.3
+      ],
+      "source": "phase A, 54 pièces : largeur après pressage +8.1 % (W), longueur +0.1 % (L), pour ε_bois ≈ 0.59 → ν_A = ΔA/A0/ε = 0.140 ± 0.027",
+      "note": "E4f : aire porteuse A0 (1 + ν_A ε) ; la presse mesure F/A0. 0 = aire constante (E4e)."
+    },
+    "fermeture_lumens": {
+      "valeur": 0.0,
+      "unite": "-",
+      "etiquette": "PROP",
+      "plage_litterature": [
+        0.02,
+        0.95
+      ],
+      "essai": "coupes transverses de pièces comprimées à 20, 30, 40 % : fraction de lumens fermés (fibres, vaisseaux) en fonction de la déformation",
+      "note": "E4h 🟠 fermeture progressive des lumens : déformations de fermeture réparties uniformément sur θ (ε_D − ε_y) après l'effondrement ; le contact des parois ne démarre que pour les lumens déjà fermés. 0 = contact dès l'effondrement (E3b)."
+    },
+    "temps_fixation_s": {
+      "valeur": 0.0,
+      "unite": "s",
+      "etiquette": "PROP",
+      "plage_litterature": [
+        5.0,
+        20000.0
+      ],
+      "essai": "recouvrance (épaisseur après sortie / épaisseur mini) de pièces ouvertes après 0, 1, 5, 10 min de maintien",
+      "note": "E5 🟠 temps de fixation : l'état naturel du réseau de contacts rejoint la forme comprimée par fluage de la matrice, ds/dt = (ε − ε_y − s)/τ_f. 0 = pas de fixation (contacts élastiques si modele.contacts_elastiques)."
+    },
+    "recouvrance_contacts": {
+      "valeur": 0.452496,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        0.0,
+        1.0
+      ],
+      "essai": "épaisseur au pied à coulisse 10 s après la sortie, pièces ouvertes après 0, 5, 10 min de maintien",
+      "note": "E5/E9 🟠 recouvrance TOTALE à l'ouverture R = λ u_bois σ_ouv/σ_max (raideur de décharge du réseau de contacts ∝ σ_max, Bowden et Tabor), dont la part φ est instantanée et (1 − φ) différée. Calibré en forme fermée sur les e_après (python main.py calibrer).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "fraction_recouvrance_instantanee": {
+      "valeur": 0.611069,
+      "unite": "-",
+      "plage_litterature": [
+        0.2,
+        0.95
+      ],
+      "etiquette": "CAL",
+      "essai": "courbes d'ouverture de la presse (remontée du plateau et suivi à 200 N) des pièces ouvertes sans maintien",
+      "note": "E9 : part de la recouvrance libérée pendant la remontée du plateau (élastique, réseau de contacts) ; le reste est différé (viscoélastique). Mesuré : 0.54–0.66 selon le groupe, sans tendance en T ou M.",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "temps_recouvrance_differee_s": {
+      "valeur": 7.793996,
+      "unite": "s",
+      "plage_litterature": [
+        0.5,
+        300.0
+      ],
+      "etiquette": "CAL",
+      "essai": "courbes d'ouverture de la presse (remontée du plateau et suivi à 200 N) des pièces ouvertes sans maintien",
+      "note": "E9 🔵 recouvrance différée en exponentielle étirée (Kohlrausch–Williams–Watts) f(t) = 1 − exp(−(t/τ)^β), comme la relaxation des maintiens. τ par groupe 5–12 s, sans tendance.",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "exposant_recouvrance_differee": {
+      "valeur": 0.684739,
+      "unite": "-",
+      "plage_litterature": [
+        0.2,
+        1.5
+      ],
+      "etiquette": "CAL",
+      "essai": "courbes d'ouverture de la presse (remontée du plateau et suivi à 200 N) des pièces ouvertes sans maintien",
+      "note": "E9 : β de la recouvrance différée (KWW).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "exposant_forme_remontee": {
+      "valeur": 1.310738,
+      "unite": "-",
+      "plage_litterature": [
+        0.5,
+        3.0
+      ],
+      "etiquette": "CAL",
+      "essai": "courbes d'ouverture de la presse (remontée du plateau et suivi à 200 N) des pièces ouvertes sans maintien",
+      "note": "E9 🔵/🟠 forme de la remontée : Δ/Δ_fin = [ln(F_ouv/F)/ln(F_ouv/F_suivi)]^p. p = 1 : contact rugueux à aspérités exponentielles (Greenwood & Williamson 1966, raideur ∝ charge) ; mesuré p ≈ 1.3 (chute de force plus rapide au début).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "recouvrance_instantanee_loi_contact": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "CAL",
+      "source": "Greenwood & Williamson 1966 (même loi que la remontée)",
+      "note": "E10 🔵 la part instantanée suit la loi de contact de la remontée : amplitude ∝ r ln(F_ouv/F_suivi)/ln(F_max/F_suivi). Après un maintien, elle baisse plus vite que r (mesuré ∝ r^1.34). Aucun paramètre de plus. 0 = proportionnelle à r (E9).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "exposant_recouvrance_differee_r": {
+      "valeur": 0.84,
+      "unite": "-",
+      "etiquette": "DER",
+      "note": "E13 : part différée ∝ r^q, q = 0.84 mesuré en E10 (parts différées des pièces maintenues, corrélation avec r) ; non calibré sur les courbes. Hors références 🟠 (lecture physique : la part différée puise dans des mécanismes plus lents que la contrainte totale).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "recouvrance_humidite": {
+      "forme": "M_plus_Mc",
+      "M_ref_pct": 10.0,
+      "M_c_pct": {
+        "valeur": 7.5,
+        "unite": "%",
+        "etiquette": "CAL",
+        "source": "E11 : ajusté avec λ sur les épaisseurs après sortie (54 pièces de la phase A) ; plis de validation croisée : 6.0 / 6.5 / 8.0 %",
+        "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+      },
+      "note": "E11 🟠 (base 🔵 Navi & Heger 2004 ; Navi & Sandberg 2012 : fixation de la déformation par séchage sous charge) : chaque couche écrasée rend λ r h0 ε (M + M_c)/(M_ref + M_c), M = humidité de la couche à l'ouverture. « aucune » = E10."
+    },
+    "ramollissement_densification": {
+      "valeur": 0.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.001,
+        0.3
+      ],
+      "note": "E13 (option 🟠, désactivée en E13b) : α_eff = α (Es_v/Es)^χ_D. Calibré : 0.031–0.074 selon le pli (36 %), mal déterminé, sans gain sur les pièces jamais vues : retiré."
+    }
+  },
+  "paroi_en_place": {
+    "_aide": "Loi de paroi EN PLACE (E2b) : ln Es = ln(r Es_g(T*)) + ln(1/r) S(T*), S = 1/(1+exp(T*/w)), Es_g(T*) = Es_v exp(s (T* - T*_ref)), T* = T - Tg_lignine(M) (Kwei). Résultat E2b : les courbes de presse ne montrent AUCUN plateau caoutchoutique dans le domaine d'essai (T* de -65 à +45 °C) : r = 1, la loi se réduit à Es = Es_v exp(s (T* - T*_ref)). Seuls Es_v et kappa sont calibrés (courbes de presse uniquement).",
+    "transition": "lignine",
+    "_note_transition": "⚪ Les données ne départagent pas lignine / hémicelluloses (E0). Lignine : transition observée en DMA sur le bois (Kelley et al. 1987, Salmén 1984).",
+    "Es_v_MPa": {
+      "valeur": 9299.697702507028,
+      "unite": "MPa",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        1000.0,
+        30000.0
+      ],
+      "essai": "nano-indentation ou micro-compression transverse de paroi",
+      "note": "Module transverse de la paroi vitreuse, défini à T* = T*_ref (bois sec à l'ambiante). Valeur initiale = module impliqué par E_app des pièces H0 (E2).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "r": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.05,
+        1.0
+      ],
+      "essai": "DMA du bois humide à travers la transition (rapport des plateaux)",
+      "note": "Fixé à 1 (pas de plateau caoutchoutique) : calibré librement, il va en butée à 1 et est corrélé à -0.99 avec Es_v (non identifiable). Le ramollissement observé est entièrement décrit par la pente vitreuse s. Une rigidité résiduelle r < 1 pourra être réintroduite si des essais plus chauds ou plus humides montrent un plancher."
+    },
+    "w_C": {
+      "valeur": 10.0,
+      "unite": "°C",
+      "etiquette": "PROP",
+      "plage_litterature": [
+        2.0,
+        40.0
+      ],
+      "essai": "DMA (largeur du pic de tan δ)",
+      "note": "Sans effet tant que r = 1. Largeur de transition ~10 °C (transition totale ~40 °C, Salmén 1984)."
+    },
+    "T_star_ref_C": {
+      "valeur": -100.0,
+      "unite": "°C",
+      "etiquette": "HYP",
+      "note": "Référence de Es_v : T* = -100 °C (bois sec à l'ambiante : 20 °C - Tg(4 %) ≈ -100 °C)."
+    },
+    "pente_vitreuse_par_C": {
+      "valeur": -0.0129,
+      "unite": "1/°C",
+      "etiquette": "DER",
+      "note": "Plastification de la paroi : d ln Es / d T*. 🟣 Déduite de la lignine isolée (Cousins 1976 : 6.7 GPa à 3.6 %, 3.1 GPa à 12 %, convertis en T* par Kwei) : -0.0129 /°C. ✅ CONFIRMÉE par les courbes de presse : laissée libre en E2b, elle vaut -0.0119 ± 0.0017 /°C (écart 0.6 écart-type). Gardée à la valeur de littérature (non calibrée)."
+    },
+    "ramollissement_vitreux_par_C": {
+      "valeur": 0.009070119504596347,
+      "unite": "1/°C",
+      "etiquette": "CAL",
+      "valeur_litterature": 0.0129,
+      "plage_litterature": [
+        0.003,
+        0.03
+      ],
+      "source": "🟣 lignine isolée (Cousins 1976) convertie en T* par Kwei : 0.0129 /°C",
+      "essai": "DMA transverse d'une lamelle de peuplier sèche, 20–120 °C (pente de ln E sous Tg)",
+      "note": "E4f : −d ln Es/dT* sous Tg ; remplace pente_vitreuse_par_C pour la paroi en place (même signification, signe positif pour la calibration).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "Tg_sec_C": {
+      "valeur": 234.99999987785654,
+      "unite": "°C",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        134.0,
+        235.0
+      ],
+      "essai": "DMA du bois sec in situ (pic de tan δ de la lignine)",
+      "note": "Tg sèche de la lignine en place dans Kwei. E4g : calibrée avec les chargements ET les maintiens, elle va en butée haute (235 °C) : la paroi sèche et chaude des surfaces est plus raide que ne le dit 205 °C (coude net et plateau plat de H1/H2 à 170 °C). En E2b elle était non identifiable (corrélée à Es_v). Plage : 134-235 °C (Goring 1963, via Morsing 2000). À mesurer : DMA du bois sec in situ.",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "pente_transition_par_C": {
+      "valeur": 0.03118249121488577,
+      "unite": "1/°C",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        0.001,
+        0.2
+      ],
+      "essai": "DMA du bois humide en température (pente de ln E au-dessus du pic de tan δ de la lignine)",
+      "note": "E4b : pente supplémentaire de ln Es au-dessus de Tg (zone de transition, WLF). 0 = loi vitreuse seule (E2b–E4).",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "largeur_transition_C": {
+      "valeur": 5.0,
+      "unite": "°C",
+      "etiquette": "HYP",
+      "note": "raccord lisse entre pente vitreuse et pente de transition (softplus)"
+    },
+    "k_lignine_en_place": {
+      "valeur": 8.962694271377037,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        2.0,
+        20.0
+      ],
+      "essai": "DMA du bois à plusieurs humidités (Tg de la lignine en place en fonction de M)",
+      "note": "E4b : k de Kwei de la lignine EN PLACE (intensité de la plastification par l'eau). Lignine isolée (Kelley 1987) : 10. Calibré sur les courbes de presse.",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "fraction_ramollissement_instantane": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "PROP",
+      "plage_litterature": [
+        0.05,
+        1.0
+      ],
+      "essai": "DMA en fréquence (1 Hz) d'une lamelle à 20, 95 et 170 °C, sèche et humide : pente de ln E' comparée à celle du module de plateau",
+      "note": "E4g 🟠 module INSTANTANÉ de la paroi (partie élastique, 1 à 3 s) : ln Es_inst = ln Es_v + ψ (ln Es − ln Es_v). Le module relaxé Es pilote l'effondrement et la densification. ψ = 1 : un seul module (E4f)."
+    },
+    "fraction_transition_instantanee": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "PROP",
+      "plage_litterature": [
+        0.02,
+        1.0
+      ],
+      "essai": "DMA à 1 Hz (module de conservation E') et essai de relaxation de 60 s sur une lamelle de peuplier à 95 °C, 10 % d'humidité : rapport des chutes de ln E au-dessus de Tg",
+      "note": "E6 🔵/🟠 module instantané de la paroi au-dessus de Tg : ln Es_inst = ln Es_vitreux − ψ_r × (chute de transition). Sur la partie élastique (≈ 1 s) la paroi n'a pas relaxé (équivalence temps-température, Ferry 1980) ; l'effondrement voit le module relaxé. 1 = un seul module (E5)."
+    },
+    "ramollissement_vitreux_elastique_par_C": {
+      "valeur": 0.0,
+      "unite": "1/°C",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.0003,
+        0.02
+      ],
+      "essai": "DMA transverse (1 Hz) d'une lamelle sèche de 20 à 120 °C : pente de ln E' sous Tg",
+      "note": "E14 : pente vitreuse du module ÉLASTIQUE de la paroi (sous Tg). Calibrée, elle va en butée basse (≈ 0, incertitude > 300 %) : fixée à 0, le module élastique vitreux ne dépend que de T − Tg par la transition. null : même pente que l'effondrement (E13b)."
+    },
+    "pente_transition_elastique_par_C": {
+      "valeur": 0.06801141926635913,
+      "unite": "1/°C",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        0.003,
+        0.2
+      ],
+      "essai": "DMA transverse (1 Hz) d'une lamelle humide de 60 à 150 °C : pente de ln E' au-dessus de Tg",
+      "note": "E14 : pente supplémentaire du module ÉLASTIQUE au-dessus de Tg (même raccord lisse w que pente_transition_par_C). Calibrée : 0.064–0.073 selon le pli (7 %). null : celle de l'effondrement (E13b)."
+    },
+    "module_effondre": "relaxe",
+    "_note_module_effondre": "E14 🟠 : « relaxe » : le module de décharge des parois passe du module élastique (cellules intactes) au module de l'effondrement Es (parois effondrées) sur la déformation élastique au seuil ε_y ; « elastique » : un seul module (E13b)."
+  },
+  "hydrique": {
+    "_aide": "Séchage des couches chaudes (config/modele.json → hydrique = sechage_surface). Paramètre INTRINSÈQUE du bois : le temps d'échappement de chaque pièce est calculé depuis SES dimensions (aucune constante propre à une taille de pièce).",
+    "diffusivite_vapeur_m2_s": {
+      "valeur": 1e-05,
+      "unite": "m2/s",
+      "etiquette": "DER",
+      "plage_litterature": [
+        2e-07,
+        2e-05
+      ],
+      "essai": "perte de masse au cours du temps d'éprouvettes de tailles différentes chauffées entre plateaux étanches",
+      "note": "D_v : diffusivité effective de la vapeur dans le bois NON comprimé, dans le plan perpendiculaire à la compression (plateaux étanches : la vapeur sort par les côtés). 🟣 Ordre de grandeur : diffusivité de la vapeur dans l'air vers 100 °C (≈ 3.5·10⁻⁵ m²/s) × porosité / tortuosité (≈ 0.7 / 2.5) → 1·10⁻⁵ m²/s (E4 ; 2·10⁻⁶ en E3b, quand la fermeture des pores n'était pas modélisée). La compression réduit ensuite D_v couche par couche : facteur ((ε_D − ε)/ε_D)² (hydrique/sechage.py). Temps d'échappement d'une pièce W × L : τ_v = 1 / (π² D_v (1/W² + 1/L²)) ≈ 9 s pour 31 × 83 mm non comprimée. Contrôle (masses, jamais calibré) : perte supplémentaire 2 → 200 mm/min prévue 6.6 points, mesurée 7.6 (borne basse). ⚪ isotrope dans le plan."
+    },
+    "diffusivite_vapeur_transverse_m2_s": {
+      "valeur": 0.0,
+      "unite": "m2/s",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        1e-08,
+        1e-05
+      ],
+      "essai": "coupelle de diffusion de vapeur à travers l'épaisseur (méthode de la coupelle, ISO 12572), ou gradient thermique sur bois humide",
+      "note": "E4b : diffusivité effective de la vapeur dans l'épaisseur (transport de chaleur par la vapeur, effet caloduc). 0 = désactivé."
+    },
+    "coefficient_biot": {
+      "valeur": 0.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "valeur_litterature": 1.0,
+      "source": "Biot / Terzaghi : b = 1 − K_squelette/K_solide ≈ 1 pour un solide très poreux (Coussy 2004)",
+      "plage_litterature": [
+        0.5,
+        1.0
+      ],
+      "note": "E4f : surpression de vapeur piégée dans les lumens fermés, σ = σ' + b (a_w p_sat − p_atm)(1 − f_ouvert). 0 = désactivée."
+    },
+    "retrait_par_pct": {
+      "valeur": 0.0,
+      "valeur_litterature": 0.0014,
+      "unite": "1/%",
+      "etiquette": "LIT",
+      "source": "Wood Handbook 2010 (FPL-GTR-190), ch. 4, tab. 4-3 : Populus deltoides, retrait radial vert → anhydre 3.9 % sur ≈ 28 points d'humidité (0.14 %/%) ; tangentiel 9.2 % (0.33 %/%)",
+      "plage_litterature": [
+        0.0005,
+        0.0035
+      ],
+      "essai": "retrait radial d'une éprouvette de la même planche entre deux humidités",
+      "note": "E6 🔵 retrait hydrique dans l'épaisseur : dε_libre = β (M_avant − M_après), M en %. Direction de compression supposée radiale ⚪. 0 = désactivé."
+    },
+    "diffusion_transverse_m2_s": {
+      "valeur": 0.0,
+      "unite": "m2/s",
+      "etiquette": "LIT",
+      "plage_litterature": [
+        1e-10,
+        5e-09
+      ],
+      "essai": "cinétique de sorption d'une lamelle de 20 mm à 95 °C (prise de masse au cours du temps, enceinte à humidité fixée)",
+      "note": "E7 🔵 diffusion de l'eau dans l'épaisseur (Fick) pendant le conditionnement et l'attente avant l'essai : profil d'humidité initial reconstruit depuis les pesées datées (hydrique/historique.py). Ordre de grandeur à 95 °C : 1e-10 à 1e-9 m²/s (eau liée, Stamm, Siau) ; 0 = humidité uniforme (E6)."
+    }
+  },
+  "viscosite": {
+    "_aide": "Viscosité des couches (config/modele.json → viscosite = eyring_log) : σ = σ_b(p)(1 + C ln(ṗ/ε̇_ref)), terme de vitesse de Johnson–Cook (aciers) / écoulement d'Eyring. ε̇_ref = 1/60 s⁻¹ (vitesse nominale de la phase A, convention : le squelette est calibré à cette vitesse).",
+    "C": {
+      "valeur": 0.0752330254886113,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        0.01,
+        0.3
+      ],
+      "essai": "relaxation à déformation imposée (maintien) : perte ≈ 2.3 C σ par décade de temps",
+      "note": "valeur de départ estimée sur les maintiens (perte ≈ 0.2 par décade) et la phase B ; calibrée sur les maintiens (E4)",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "mecanosorption": {
+      "valeur": 10.856027355662425,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage_litterature": [
+        0.1,
+        50.0
+      ],
+      "essai": "fluage en compression transverse sous séchage (éprouvette chargée, humidité qui varie), comparé au fluage à humidité constante",
+      "note": "E13 : avec « mecanosorption_module » = « vitreux », μ = m_p Es_v (complaisance mécanosorptive de la paroi, constante). Calibré, bien déterminé (5 % d'un pli à l'autre). Aucune mesure pour le peuplier en compression radiale.",
+      "calibration": "calibrer_20261125_221231 : courbes de 54 pièces (λ : e_après)"
+    },
+    "mecanosorption_module": "vitreux",
+    "_mecanosorption_module_aide": "E13 : « vitreux » = complaisance mécanosorptive de la paroi constante (E* de la paroi vitreuse Es_v) ; « couche » = E6–E12 (proportionnelle à la souplesse de la couche)."
+  },
+  "contact": {
+    "_aide": "E4e : contact thermique plateau-bois pendant la charge et le maintien.",
+    "resistance_m2K_W": {
+      "valeur": 0.0,
+      "unite": "m2K/W",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.0001,
+        0.05
+      ],
+      "essai": "thermocouple en surface de la pièce pendant la mise en charge (montée de température)",
+      "note": "0 = contact parfait (E1–E4d). Ordre de grandeur bois-acier sous pression : 1e-3 à 1e-2 m²K/W."
+    },
+    "resistance_pose_m2K_W": {
+      "valeur": 0.0,
+      "unite": "m2K/W",
+      "etiquette": "HYP",
+      "plage_litterature": [
+        0.0001,
+        0.2
+      ],
+      "source": "🔵 conductance de contact croissante avec la pression de contact (Yovanovich 2005, IEEE Trans. Compon. Packag. Technol. 28:182) : sous le seul poids de la pièce (≈ 50 Pa), contact surtout par la lame d'air",
+      "essai": "thermocouple en face inférieure pendant les 35 s de pose",
+      "note": "E4f/E4g : contact pendant la POSE seulement (sans pression) ; 0 = contact parfait. Sous charge : contact.resistance_m2K_W."
+    }
+  }
+}

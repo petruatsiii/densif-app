@@ -1,0 +1,541 @@
+% =====================================================================================
+%  Synthèse du modèle physique (densif5 5.0-E14)
+%  Compilation : pdflatex synthese_modele_physique.tex (deux passes)
+% =====================================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage[expansion=false]{microtype}
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={.},group-separator={\,},range-phrase={--},per-mode=symbol}
+\usepackage{booktabs,longtable,array,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathmorphing,patterns,fit,backgrounds,shapes.geometric}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+
+% ---- textes en français (pas de babel-french sur cette installation) ----
+\renewcommand{\contentsname}{Table des matières}
+\renewcommand{\figurename}{Figure}
+\renewcommand{\tablename}{Tableau}
+\renewcommand{\refname}{Références}
+\captionsetup{labelsep=period,font=small}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\setlist{itemsep=0.15em,topsep=0.3em}
+\numberwithin{equation}{section}
+
+% ---- étiquettes de statut des constantes ----
+\definecolor{cLIT}{HTML}{1F6FB2}  % littérature
+\definecolor{cDER}{HTML}{7A3FA0}  % dérivé
+\definecolor{cCAL}{HTML}{2E8B3A}  % calibré
+\definecolor{cPROP}{HTML}{E07B00} % proposition hors références
+\definecolor{cHYP}{HTML}{6E6E6E}  % hypothèse
+\definecolor{cMES}{HTML}{8B5A2B}  % mesuré / utilisateur
+\newcommand{\tagbox}[2]{\tikz[baseline=(t.base)]\node[fill=#1,text=white,rounded corners=1.5pt,inner xsep=2pt,inner ysep=1pt,font=\sffamily\scriptsize\bfseries](t){#2};}
+\newcommand{\LIT}{\tagbox{cLIT}{LIT}}
+\newcommand{\DER}{\tagbox{cDER}{DER}}
+\newcommand{\CAL}{\tagbox{cCAL}{CAL}}
+\newcommand{\PROP}{\tagbox{cPROP}{PROP}}
+\newcommand{\HYP}{\tagbox{cHYP}{HYP}}
+\newcommand{\MES}{\tagbox{cMES}{MES}}
+
+% accolade explicative sous un terme, sans élargir l'équation
+\definecolor{accol}{HTML}{1F5FA8}
+\newcommand{\ub}[2]{\underbrace{#1}_{\text{\color{accol}\footnotesize\begin{tabular}{@{}c@{}}#2\end{tabular}}}}
+\definecolor{sourcefond}{HTML}{EEF3F8}
+\definecolor{retenir}{HTML}{1F5FA8}
+\definecolor{retenirfond}{HTML}{EEF3F9}
+% tableau « terme par terme »
+\newcommand{\tabparam}[2]{\par\smallskip\noindent{\small\textbf{#1}}\par\nobreak\noindent{\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}X}
+\toprule Terme & Unité & Valeur et origine & Signification physique ; effet s'il augmente \\ \midrule
+#2
+\bottomrule\end{tabularx}}\par\medskip}
+\newcommand{\source}[1]{\par\noindent\colorbox{sourcefond}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{Source.} #1}}\par\medskip}
+\newcommand{\aretenir}[1]{\par\medskip\noindent{\color{retenir}\vrule width 3pt}\hspace{-3pt}\colorbox{retenirfond}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{\color{retenir}À retenir.} #1}}\par\medskip}
+
+% boîte « Hors références » (règle du projet : tout ce qui sort des références est signalé en orange)
+\newtcolorbox{horsrefbox}{colback=cPROP!8,colframe=cPROP,boxrule=0.6pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt,
+  fonttitle=\sffamily\small\bfseries,title={Hors références}}
+\newtcolorbox{constantes}[1][]{colback=black!3,colframe=black!35,boxrule=0.4pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt,
+  fonttitle=\sffamily\small\bfseries,title={Constantes #1}}
+
+\newcommand{\dd}{\mathrm{d}}
+% amortisseur : \dashpot{x0}{xc}{x1}{y}
+\newcommand{\dashpot}[4]{%
+  \draw[thick] (#1,#4)--({#2-0.08},#4);
+  \draw[thick] ({#2-0.08},{#4-0.17})--({#2-0.08},{#4+0.17});
+  \draw[thick] ({#2-0.32},{#4+0.25})--({#2+0.3},{#4+0.25})--({#2+0.3},{#4-0.25})--({#2-0.32},{#4-0.25});
+  \draw[thick] ({#2+0.3},#4)--(#3,#4);}
+\newcommand{\horsref}[1]{\begin{horsrefbox}\small #1 \PROP\end{horsrefbox}}
+\newcommand{\doc}[1]{{\color{accol}\small[doc.~#1]}}
+\usepackage{lastpage}
+
+\title{\textbf{Synthèse du modèle physique}\\[2pt]
+\large Densification du peuplier : modèle 1D en couches, thermique -- séchage -- mécanique couplés\\
+\normalsize version du code \texttt{densif5} 5.0-E14}
+\author{}
+\date{29 novembre 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+
+\noindent\colorbox{retenirfond}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
+\textbf{Comment lire ce document.} Page \pageref{p:schema} : le grand schéma (format A3) qui résume tout le modèle.
+Puis : l'idée en une page (§1), les résultats en images (§2), le rôle de chaque bloc (§3), la calibration et la validation (§4), le chemin parcouru
+de E0 à E14 (§5), les limites (§6) et les mesures à faire (§7). Les renvois \doc{5.3} pointent vers les équations et
+sections du document complet \emph{Physique du modèle de densification du peuplier}, qui donne chaque terme, chaque
+constante et chaque source.\\[3pt]
+Couleurs des constantes : \LIT~littérature \quad \DER~dérivée \quad \CAL~calibrée sur les presses \quad
+\PROP~proposition hors références \quad \HYP~hypothèse \quad \MES~mesurée.}}
+
+\section{Le modèle en une page}
+
+\aretenir{Le bois est traité comme un \textbf{polymère cellulaire} (Gibson--Ashby) dont la paroi ramollit selon
+l'écart à sa transition vitreuse, $T^* = T - T_g(M)$, \textbf{couche par couche}. La chaleur et la vapeur entrent et
+sortent par les faces : elles fixent quelle couche s'écrase, quand, et ce qu'elle rendra à l'ouverture.}
+
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Pourquoi des couches.} Pendant les \SI{36}{s} de charge, le cœur ne gagne qu'environ \SI{10}{\celsius}
+      alors que les faces touchent des plateaux à 130--\SI{170}{\celsius}. La contrainte est celle de la couche qui
+      s'effondre à ce moment-là, pas celle d'une température moyenne (modèle à une température : biais H0 +20 à +28\,\%,
+      contre +2 à +7\,\% avec les couches).
+\item \textbf{Une seule variable d'état pour la paroi : $T^*$.} L'eau abaisse $T_g$ (loi de Kwei), la chaleur rapproche
+      $T$ de $T_g$ : les deux ramollissent la paroi par le même mécanisme. Sous $T_g$ la paroi est vitreuse, au-dessus
+      elle entre dans sa transition et ramollit vite.
+\item \textbf{Trois mécanismes dans le temps.} Écoulement visqueux (Eyring, comme le terme de vitesse de Johnson--Cook
+      des aciers) ; fluage mécanosorptif (sécher sous charge accélère le fluage) ; séchage des couches au-dessus de
+      \SI{100}{\celsius}, qui fait remonter $T_g$ et raidit la couche.
+\item \textbf{Ouverture.} La recouvrance d'une couche est proportionnelle à la contrainte encore stockée ($r$), à son
+      écrasement et à l'eau qu'elle contient encore. Une partie revient pendant la remontée du plateau (loi de contact
+      rugueux), le reste ensuite (exponentielle étirée).
+\item \textbf{Tout part des conditions initiales.} Humidité, densité, dimensions, températures, vitesse, maintien : rien
+      d'autre n'est donné au modèle. 11 constantes sont calibrées sur les courbes de presse de la phase A, et toutes,
+      sauf une, gardent la même valeur d'une planche à l'autre.
+\end{enumerate}
+
+\textbf{Résultat (E14, pièces jamais vues).} Courbe de chargement : erreur 0.058 en $\log_{10}\sigma$ (environ
+14\,\%), égale à l'écart naturel entre deux planches (0.060). Maintien : 0.024 sur la fraction de force. Épaisseur
+après sortie : \SI{0.40}{mm} (écart entre planches : \SI{0.30}{mm}).
+
+% =====================================================================================
+%  GRAND SCHÉMA (page A3 paysage)
+% =====================================================================================
+\clearpage
+\begingroup
+\pdfpagewidth=420mm \pdfpageheight=297mm
+\paperwidth=420mm \paperheight=297mm
+\thispagestyle{empty}
+\label{p:schema}
+\tikzset{
+ bloc/.style={draw=#1!75!black, fill=#1!7, rounded corners=3pt, line width=0.8pt, align=left, inner sep=5pt,
+              text width=100mm, font=\large},
+ titre/.style={font=\sffamily\bfseries\large},
+ fl/.style={-{Latex[length=3mm]}, line width=1.1pt, black!70},
+ retro/.style={-{Latex[length=2.6mm]}, line width=0.9pt, cPROP!85!black, dashed},
+}
+\newcommand{\bt}[2]{{\color{#1!75!black}\sffamily\bfseries\Large #2}\par\smallskip}
+\begin{tikzpicture}[remember picture, overlay]
+\coordinate (O) at (current page.north west);
+% ---- titre
+\node[anchor=north west, font=\sffamily\bfseries\LARGE] at ($(O)+(12mm,-9mm)$)
+  {Modèle de densification du peuplier : ordre des calculs et physique de chaque bloc};
+\node[anchor=north west, font=\sffamily\small, text=black!65] at ($(O)+(12mm,-19mm)$)
+  {densif5 5.0-E14 \;·\; une pièce = $N$ couches dans l'épaisseur, en série \;·\; tout part des conditions initiales
+   \;·\; [5.3] = équation ou section du document complet};
+% ---- légende
+\node[anchor=north east, font=\sffamily\small, align=left] at ($(O)+(408mm,-9mm)$)
+ {Bloc :\; \tikz\node[fill=cLIT!15,draw=cLIT,minimum width=5mm,minimum height=3mm]{};\,littérature \;
+  \tikz\node[fill=cCAL!15,draw=cCAL,minimum width=5mm,minimum height=3mm]{};\,calibré \;
+  \tikz\node[fill=cDER!15,draw=cDER,minimum width=5mm,minimum height=3mm]{};\,dérivé \;
+  \tikz\node[fill=cPROP!15,draw=cPROP,minimum width=5mm,minimum height=3mm]{};\,proposition\\[2pt]
+  Flèches :\; \tikz\draw[fl](0,0)--(8mm,0); ordre des calculs \;\;
+  \tikz\draw[retro](0,0)--(8mm,0); rétroaction (couplage)};
+
+% ---- colonne gauche : entrées
+\node[bloc=black, text width=62mm, font=\normalsize, anchor=north west] (entrees) at ($(O)+(10mm,-34mm)$) {%
+\bt{black}{1. Entrées (mesurées) \hfill [2]}
+$\rho_0$, $M_0$, $e_0$, $L_0$, $W_0$ ;\; $T_\text{pièce}$ (20 ou \SI{95}{\celsius}) ;\\
+$T_\text{plateaux}$ (130 ou \SI{170}{\celsius}) ; vitesse ; maintien ; taux visé.\\[2pt]
+$\rho_r = \rho_0/\rho_s$ (\,$\rho_s = 1500$ \LIT) : part de paroi.};
+\node[bloc=cDER, text width=62mm, font=\normalsize, anchor=north west, below=9mm of entrees] (init) {%
+\bt{cDER}{2. Couches et pose \hfill [2.3]}
+$N$ couches $h_{0,i} = e_0/N$, toutes à $T_\text{pièce}$, $M_0$.\\
+\textbf{Pose 35\,s} sur le plateau inférieur (\MES) : la face du bas chauffe et sèche avant la charge.\\
+Puis charge à vitesse constante, maintien (traverse bloquée).};
+\node[bloc=black, text width=62mm, font=\normalsize, anchor=north west, below=9mm of init] (presse) {%
+\bt{black}{Presse \hfill [2.4]}
+$u = \sum_i h_{0,i}\,\varepsilon_i + \sigma A / k_m$\\
+course imposée $u(t)$ ;\; $k_m = 100$ kN/mm \HYP\\
+compensation du pied de courbe (mise en contact).};
+
+% ---- boucle centrale
+\node[bloc=cLIT, anchor=north west] (therm) at ($(O)+(89mm,-37mm)$) {%
+\bt{cLIT}{3. Thermique de chaque couche \hfill [3.1--3.5]}
+$C_i\,\dfrac{dT_i}{dt} = \underbrace{\text{conduction}}_{k(\rho,M)} \;-\; \underbrace{m_0\,\dot w\,L_v}_{\text{eau évaporée}}$\\[2pt]
+volumes finis, Euler implicite ;\; $k$, $c$ : Wood Handbook \LIT\\
+plateaux : contact parfait ;\; air : $h = 20$ W/m²K \HYP\\
+\textit{Rôle :} faces chaudes, cœur froid ;\; gradient qui fixe la pente du plateau.};
+\node[bloc=cDER, anchor=north west] (sech) at ($(therm.north east)+(8mm,0)$) {%
+\bt{cDER}{4. Séchage au-dessus de 100\,°C \hfill [4.1--4.5]}
+$\Delta M_i = \min\bigl(M_i - M_\text{éq}(T_i),\ \text{chaleur dispo.}\bigr)$\\ \hspace*{14mm}$\times\,(1-e^{-\Delta t/\tau_v})$\\[1pt]
+$\tau_v = 1/\bigl[\pi^2 D_v (W^{-2}+L^{-2})\bigr]$ ;\; pores : $D_v\!\times\!\bigl(\tfrac{\varepsilon_D-\varepsilon}{\varepsilon_D}\bigr)^2$\\
+isotherme Hailwood--Horrobin \LIT ;\; $D_v = 10^{-5}$ m²/s \DER\\
+\textit{Rôle :} les faces sèchent ; pores fermés : l'eau reste piégée.};
+\path let \p1=(therm.south), \p2=(sech.south) in coordinate (y2) at (0,{min(\y1,\y2)-6mm});
+\node[bloc=cLIT, anchor=north west] (tg) at (therm.west |- y2) {%
+\bt{cLIT}{5. Transition vitreuse \hfill [5.1--5.2]}
+$T_g(M) = \dfrac{w_1 T_{g1} + k_w w_2 T_{g2}}{w_1 + k_w w_2} + q\,w_1 w_2$ \quad (Kwei)\\[2pt]
+$T^*_i = T_i - T_g(M_i)$ \quad \textit{une seule variable d'état}\\
+$k_w = 8.96$ \CAL, $T_{g1} = 235$\,°C \CAL\ (butée), $T_{g2}$, $q$ \LIT};
+\node[bloc=cCAL, anchor=north west] (paroi) at (sech.west |- y2) {%
+\bt{cCAL}{6. Deux modules de paroi \hfill [5.3--5.4]}
+effondrement :\\ \hspace*{4mm}$E_s = E_{s,v}\,e^{-s(T^*-T^*_\text{réf})}\,e^{-s_r w\ln(1+e^{T^*/w})}$\\
+élastique : $E_{s,el}$, même forme avec $s_E = 0$ et $s_{rE}$\\
+$E_{s,v} = 9.3$ GPa, $s = 0.0090$, $s_r = 0.032$, $s_{rE} = 0.068$ /°C \CAL\\
+\textit{Rôle :} chaleur et eau ramollissent ; l'élastique ne bouge presque pas sous $T_g$, chute au-dessus (E14).\\
+{\color{cPROP!85!black}$\circlearrowleft$ séchage (bloc 4) : $M_i\downarrow$ $\Rightarrow$ $T_g\uparrow$ $\Rightarrow$ couche plus raide.}};
+\path let \p1=(tg.south), \p2=(paroi.south) in coordinate (y3) at (0,{min(\y1,\y2)-6mm});
+\node[bloc=cLIT, anchor=north west] (cell) at (therm.west |- y3) {%
+\bt{cLIT}{7. Cellules (Gibson--Ashby) \hfill [6.1--6.4]}
+$E^* = 1.5\,E_s\,\rho_r^3\,(\rho_r/\rho_\text{réf})^{n_\rho-3}$\\
+$\sigma_c = \kappa E^*$, moyenné sur $\ell = 2$ mm \PROP\\
+$\varepsilon_D = 1 - \alpha\rho_r(1 + M\rho_s/\rho_w)$ \quad (paroi gonflée par l'eau)\\
+$\sigma_b = \sigma_c(1-\delta) + a(\varepsilon-\varepsilon_y) + \tfrac{\sigma_c}{D}\tfrac{\varepsilon-\varepsilon_y}{\varepsilon_D-\varepsilon}$ \PROP\\
+$\kappa = 0.031$, $\alpha = 1.04$, $n_\rho = 0.91$ \CAL ;\; $D = 2.3$ \LIT};
+\node[bloc=cCAL, anchor=north west] (visco) at (sech.west |- y3) {%
+\bt{cCAL}{8. Écoulement dans le temps \hfill [7.1--7.5]}
+$\varepsilon = \varepsilon_e + \varepsilon_p + \varepsilon_{ms}$ ;\quad $d\sigma = E_u\,d\varepsilon_e$\\
+$\dot\varepsilon_p = \dot\varepsilon_\text{réf}\exp\!\bigl[(\sigma/\sigma_y - 1)/C\bigr]$ \quad (Eyring)\\
+$d\varepsilon_{ms} = \mu\,(\sigma/E^*_v)\,|dM|$ \quad (mécanosorption)\\
+$C = 0.075$, $\mu = 10.8$ \CAL\\
+\textit{Rôle :} relaxation au maintien, effet de vitesse.\\
+{\color{cPROP!85!black}$\circlearrowleft$ $|dM|$ vient du séchage (bloc 4).}};
+\path let \p1=(cell.south), \p2=(visco.south) in coordinate (y4) at (0,{min(\y1,\y2)-6mm});
+\node[bloc=black, anchor=north west, text width=208mm] (serie) at ($(cell.west |- y4)$) {%
+\bt{black}{9. Couches en série avec la presse \hfill [7.6]}
+même contrainte $\sigma$ dans toutes les couches ;\; Newton implicite sur $\sigma$ et les $\Delta\varepsilon_{p,i}$ ;\;
+épaisseurs $h_i = h_{0,i}(1-\varepsilon_i)$ \;$\Rightarrow$ densité locale, conductivité, fermeture des pores.\\
+\textit{Rôle :} la couche la plus molle s'écrase d'abord ; le front d'effondrement avance des faces vers le cœur.};
+% cadre de la boucle
+\begin{scope}[on background layer]
+\node[draw=black!55, dashed, line width=0.9pt, rounded corners=6pt, fill=black!2, inner sep=5mm,
+      fit=(therm)(sech)(tg)(paroi)(cell)(visco)(serie)] (boucle) {};
+\end{scope}
+\node[anchor=south west, font=\sffamily\bfseries, fill=white, inner sep=2pt] at ($(boucle.north west)+(6mm,-2.5mm)$)
+  {Boucle sur le temps ($\Delta t = 0.1$ s, jusqu'à 2 s au maintien), pour chaque couche $i$};
+
+% ---- colonne droite : ouverture, cycles, sorties
+\node[bloc=cPROP, text width=81mm, font=\normalsize, anchor=north west] (ouv) at ($(O)+(318mm,-40mm)$) {%
+\bt{cPROP}{10. Ouverture \hfill [8.1--8.6]}
+$r = \sigma_\text{ouv}/\sigma_\text{max}$ \;(force encore stockée)\\
+$R_k = \lambda\,r\,h_{0,k}\varepsilon_k\,\dfrac{M_k + M_c}{M_\text{réf}+M_c}$\\[2pt]
+instantanée : $\varphi R\, g$ \;(contact rugueux, loi log, $p$)\\
+différée : $(1-\varphi)R\,r^{q-1}\,\bigl[1-e^{-(t/\tau)^\beta}\bigr]$ (KWW)\\
+$\lambda = 0.45$, $M_c = 8.5\,\%$ \CAL ;\; $\varphi, p, \tau, \beta, q$ \CAL\ (courbes d'ouverture)\\
+\textit{Rôle :} le maintien efface la recouvrance ; une couche séchée sous charge reste fixée.};
+\node[bloc=cDER, text width=81mm, font=\normalsize, anchor=north west, below=9mm of ouv] (cycles) {%
+\bt{cDER}{11. Protocoles libres \hfill [9]}
+paliers, décharges partielles, recharges, fluage à force constante :\\
+mêmes lois, contacts en série au rechargement.\\
+\textit{Prédictions non validées (pas d'essais).}};
+\node[bloc=black, text width=81mm, font=\normalsize, anchor=north west, below=9mm of cycles] (sorties) {%
+\bt{black}{12. Sorties \hfill [10.2]}
+$\sigma(\varepsilon)$, $r(t)$ au maintien, remontée, suivi, $e_\text{après}$ ;\\
+profils $T$, $M$, $\rho$ dans l'épaisseur (fin de charge, après sortie) ;\\
+intervalle à 95\,\% : $u^2 = u_\text{VC}^2 + u_\text{param}^2$.};
+
+% ---- flèches d'ordre
+\draw[fl] (entrees) -- (init);
+\draw[fl] (init.east) -- ++(4mm,0) |- (therm.west);
+\draw[fl] (presse.south) |- ($(serie.west)+(-5mm,-6mm)$) -- ++(5mm,0);
+\draw[fl] (therm) -- (sech);
+\draw[fl] (sech.south) -- ++(0,-3mm) -| ($(tg.north)+(10mm,0)$);
+\draw[fl] (tg) -- (paroi);
+\draw[fl] (paroi.south) -- ++(0,-3mm) -| ($(cell.north)+(10mm,0)$);
+\draw[fl] (cell) -- (visco);
+\draw[fl] (visco.south) -- (visco.south |- serie.north);
+\draw[fl] (boucle.east |- ouv.west) -- (ouv.west);
+\draw[fl] (ouv) -- (cycles);
+\draw[fl] (cycles) -- (sorties);
+% ---- rétroactions
+\draw[retro] (serie.west) -- ++(-5mm,0) coordinate (ra) -- (ra |- therm.west)
+   node[midway, sloped, above, font=\sffamily\normalsize, text=cPROP!85!black] {densité de la couche $\to$ conduction} -- (therm.west);
+\draw[retro] (serie.east) -- ++(5mm,0) coordinate (rb) -- (rb |- sech.east)
+   node[midway, sloped, below, font=\sffamily\normalsize, text=cPROP!85!black] {fermeture des pores $\to$ séchage} -- (sech.east);
+% ---- bande du bas : calibration et validation
+\node[bloc=cCAL, anchor=south west, text width=393mm, font=\small] (calib) at ($(O)+(10mm,-286mm)$) {%
+\bt{cCAL}{Calibration et validation \hfill [10]}
+\begin{minipage}[t]{150mm}
+\textbf{Calibration} sur les seules courbes de presse de la \textbf{phase A} (54 pièces, 3 réplicats) :
+11 constantes ensemble (courbes de chargement + maintiens 1--600 s), puis $\lambda$ et $M_c$ sur les épaisseurs après sortie.
+Aucune constante propre à un groupe ni aux dimensions de la pièce.
+\end{minipage}\hfill
+\begin{minipage}[t]{110mm}
+\textbf{Validation croisée par réplicat} : calibré sans une planche, prévu sur cette planche.\\
+\textbf{Plancher} = écart entre deux planches dans les mêmes conditions.\\
+\textbf{Anti-surajustement} : chaque constante doit garder sa valeur d'un pli à l'autre.
+\end{minipage}\hfill
+\begin{minipage}[t]{118mm}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lll@{}}
+\textbf{Pièces jamais vues (E14)} & \textbf{erreur} & \textbf{plancher}\\
+courbe de chargement & 0.058 log & 0.060\\
+maintien 1--600 s & 0.024 & $\approx$0.03\\
+épaisseur après sortie & 0.40 mm & 0.30 mm\\
+\end{tabular}
+\end{minipage}};
+\end{tikzpicture}
+\null
+\clearpage
+\endgroup
+
+% =====================================================================================
+\section{Résultats : pièces prévues sans avoir été vues}\label{sec:resultats}
+
+Chaque pièce de la phase A est prévue par un modèle calibré \textbf{sans sa planche} (validation croisée par
+réplicat), à partir de ses seules conditions initiales.
+
+\begin{center}
+\includegraphics[width=\linewidth]{fig_courbes.png}
+\end{center}
+\vspace{-0.6em}
+{\small\textbf{Courbes contrainte--déformation.} Couleur : mesuré (9 pièces, 3 planches) ; noir : prévu. Erreur
+0.058 en $\log_{10}\sigma$ (environ 14\,\%), égale à l'écart entre planches (0.060). Les courbes prévues d'une même
+condition se superposent (mêmes conditions initiales) : elles doivent passer au milieu du faisceau mesuré.}
+
+\begin{center}
+\includegraphics[width=\linewidth]{fig_recouvrance.png}
+\end{center}
+\vspace{-0.6em}
+{\small\textbf{Recouvrance à l'ouverture.} Épaisseur pendant la remontée du plateau et le suivi de 60 s, puis
+après la sortie (carrés : mesuré ; ronds : prévu). Le maintien efface la recouvrance : sans maintien, la pièce
+reprend 3 à 6 mm ; après 10 min, presque rien. Erreur sur l'épaisseur après sortie : \SI{0.40}{mm} (écart entre
+planches \SI{0.30}{mm}). La remontée prévue est plus rapide que la mesure (le plateau remonte à vitesse finie).}
+
+\clearpage
+% =====================================================================================
+\section{Chaque bloc : ce qu'il représente, pourquoi il est là}
+
+Le chiffre entre crochets renvoie au document complet. « Prouvé par » : ce qui montre que le bloc est nécessaire
+(sans lui, le modèle se trompait de façon mesurable).
+
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{6.6cm}l@{}}
+\toprule
+Bloc & Ce qu'il représente & Pourquoi il est nécessaire (prouvé par) & Doc. \\ \midrule \endhead
+Couches & le bois n'a pas la même température ni la même humidité dans l'épaisseur &
+  cœur à $\approx$\SI{30}{\celsius} en fin de charge pour H0 ; modèle à une température : biais +20 à +28\,\% (couches : +2 à +7\,\%) & [2.3] \\
+Pose de 35 s & la pièce chauffe par le bas avant la charge &
+  explique l'effet 130 $\to$ \SI{170}{\celsius} (rapport prévu 0.86--0.88, mesuré 0.83--0.84 ; sans la pose : 0.96) & [3] \\
+Thermique & bilan d'énergie par couche, eau évaporée comprise &
+  fixe quelle couche s'effondre et quand ; donne la pente du plateau (gradient thermique) & [3.1] \\
+Séchage & les couches au-dessus de \SI{100}{\celsius} perdent leur eau, sauf si les pores sont fermés &
+  sans la fermeture des pores, la relaxation se bloquait à \SI{170}{\celsius} (0.33 au lieu de 0.18) ; contrôlé par les masses (prévu 6.6, mesuré 7.6 points) & [4] \\
+$T^*$ (Kwei) & l'eau abaisse $T_g$ ; ce qui compte est l'écart $T - T_g$ &
+  H0 et H1 ont presque la même humidité mais un plateau 5.4 contre 3.1 MPa : la température compte autant que l'eau & [5.1] \\
+Paroi en place & module de la paroi dans le bois, pas celui des polymères isolés &
+  avec les constituants isolés : erreur d'un facteur 5 à 30 ; la paroi en place garde un tiers de sa raideur à chaud & [5.3] \\
+Module élastique (E14) & flexion des cellules intactes, peu sensible à $T$ sous $T_g$ &
+  pente élastique 0.125 $\to$ 0.107 (plancher 0.100) ; H1 \SI{130}{\celsius} : $-31$\,\% $\to$ $-12$\,\% & [5.4] \\
+Gibson--Ashby & raideur, effondrement et densification d'un solide cellulaire &
+  donne le début de densification sans ajustement (0.41--0.42 contre 0.44--0.53 mesuré) & [6] \\
+Loi additive & le contact des parois commence dès l'effondrement &
+  supprime le coude et le creux avant la densification (loi par morceaux) & [6.4] \\
+Seuil non local $\ell$ & une couche plus mince que \SI{2}{mm} ne s'effondre pas seule &
+  sans lui, le résultat dépendait du nombre de couches (coude 2.55 $\to$ 0.96 MPa de 20 à 240 couches) & [6.2] \\
+Gonflement de paroi & l'eau liée occupe du volume : le bois humide se densifie plus tôt &
+  ramène $\alpha$ à $\approx 1$ (compaction totale à la densité de paroi) & [6.3] \\
+Eyring & écoulement activé par la contrainte, comme les aciers (Johnson--Cook) &
+  la thermique seule ne prévoit aucune relaxation ; 1 constante pour maintien \emph{et} vitesse & [7.3] \\
+Mécanosorption & sécher sous charge accélère le fluage &
+  sans elle, la relaxation s'arrêtait après 100 s (0.27 prévu à 600 s, 0.10 mesuré) & [7.5] \\
+Ouverture & recouvrance $\propto$ force encore stockée et eau restante &
+  e\_après : \SI{2.77}{mm} sans recouvrance $\to$ \SI{0.40}{mm} ; corrélation 0.96 avec $r$ & [8] \\
+\bottomrule
+\end{longtable}}
+
+\section{Calibration et validation}
+
+\subsection{Le processus}
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Données de calibration} : uniquement les résultats de presse de la phase A (54 pièces : 3 humidités
+      $\times$ 2 températures de plateaux $\times$ 3 réplicats $\times$ 3 pièces). Les pièces humidifiées en 1 à 2 jours
+      (humidité non uniforme) sont exclues et gardées comme cas test.
+\item \textbf{Ce qui est ajusté} : 11 constantes ensemble, sur $\log_{10}\sigma$ des courbes de chargement et sur la
+      fraction de force $r(t)$ des maintiens de 1 à 600 s ; puis $\lambda$ et $M_c$ sur les épaisseurs après sortie.
+      Toutes les autres constantes viennent de la littérature ou sont dérivées.
+\item \textbf{Validation croisée par réplicat} : on calibre sur deux réplicats et on prévoit le troisième (d'autres
+      planches), trois fois. C'est l'erreur de \emph{prédiction}, pas d'ajustement.
+\item \textbf{Plancher} : une pièce prévue par la moyenne des pièces des autres planches de sa condition, sans modèle.
+      Aucun modèle piloté par les conditions ne peut faire mieux.
+\item \textbf{Règle d'acceptation d'une brique} : elle n'est gardée que si la courbe ne se dégrade pas (au plus
+      +0.002), si la forme s'améliore, et si ses constantes restent stables d'un pli à l'autre.
+\end{enumerate}
+
+\subsection{Les constantes calibrées}
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xlll@{}}
+\toprule
+Constante & Sens physique & Valeur & Écart entre plis & Mesurable par \\ \midrule
+$E_{s,v}$ & module de la paroi vitreuse de référence & 9.3 GPa & 6--9\,\% & nano-indentation \\
+$\kappa$ & seuil d'effondrement / module & 0.031 & 6--9\,\% & micro-compression \\
+$\alpha$ & compacité en fin de densification & 1.04 & 1--3\,\% & compression jusqu'à $\rho_s$ \\
+$n_\rho$ & effet de la densité entre pièces & 0.91 & \textbf{33\,\%} & série de densités \\
+$s$ & ramollissement sous $T_g$ (effondrement) & 0.0090 /°C & 6--9\,\% & DMA transverse sèche \\
+$s_r$ & ramollissement au-dessus de $T_g$ & 0.032 /°C & 6--9\,\% & DMA transverse humide \\
+$s_{rE}$ & chute du module élastique au-dessus de $T_g$ & 0.068 /°C & 6\,\% & DMA transverse humide \\
+$k_w$ & plastification de la lignine par l'eau (Kwei) & 8.96 & 1--3\,\% & DMA à plusieurs humidités \\
+$T_{g1}$ & $T_g$ de la lignine sèche en place & \SI{235}{\celsius} & en butée & DMA du bois sec \\
+$C$ & sensibilité à la vitesse (Eyring) & 0.075 & 1--3\,\% & essais à plusieurs vitesses \\
+$\mu$ & amplitude de la mécanosorption & 10.8 & 5\,\% & fluage pendant un séchage \\
+$\lambda$, $M_c$ & recouvrance de référence, part sans eau & 0.45 ; 8.5\,\% & -- & (épaisseurs après sortie) \\
+\bottomrule
+\end{tabularx}}
+
+\aretenir{L'argument contre « c'est de l'ajustement » : les constantes gardent la même valeur quand on retire une
+planche (1 à 9\,\%), donc ce sont les données qui les fixent, pas le hasard du jeu de calibration. La seule exception
+est $n_\rho$ : un bois plus ou moins dense que ces planches sera moins bien prévu. Une brique dont la constante
+variait d'un pli à l'autre ($\chi_D$, en E13) a été retirée pour cette raison.}
+
+\subsection{Résultats sur des pièces jamais vues (E14)}
+{\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Grandeur & Erreur & Plancher \\ \midrule
+Courbe de chargement ($\log_{10}\sigma$) & 0.058 & 0.060 \\
+Maintien 1--600 s (sur $r$) & 0.024 & $\approx$ 0.03 \\
+Pente élastique ($\log_{10}$) & 0.107 & 0.100 \\
+Force pendant la remontée ($\log_{10}F$) & 0.19 & -- \\
+Recouvrance pendant la remontée / le suivi & 0.27 / 0.36 mm & 0.29 / 0.26 mm \\
+Épaisseur après sortie & 0.40 mm & 0.30 mm \\
+\bottomrule
+\end{tabular}}
+
+\section{Le chemin parcouru (E0 \texorpdfstring{$\to$}{->} E14)}
+
+Erreur sur la courbe de chargement de pièces jamais vues. Jusqu'à E4b, la validation était plus sévère (calibré sur
+un réplicat, prévu sur 45 pièces) ; depuis E4c, validation croisée par réplicat.
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Étape & Ce que les données ont montré & Ce qui a été ajouté & Résultat \\ \midrule \endhead
+E0 & cœur froid en fin de charge ; forme commune $\sigma/\sigma_\text{pl}$ ; relaxation en exponentielle étirée & exploration, sans modèle & -- \\
+E1 & effet 130 $\to$ \SI{170}{\celsius} trop fort pour la conduction seule & thermique sur toute l'épaisseur + pose de 35 s & effet expliqué \\
+E2 & les polymères isolés donnent un bois bien trop mou & niveau 0 (littérature seule) & facteur 5 à 30 \\
+E2b & la paroi en place garde sa raideur & loi de paroi en place, 2 constantes & 0.13 (plateau) \\
+E3 & la pente du plateau vient du gradient thermique & couches couplées, courbes entières & 0.160 \\
+E3b & coude et creux avant la densification & séchage, loi additive & 0.159 \\
+E4 & relaxation linéaire en $\log t$ & viscosité d'Eyring, fermeture des pores & maintiens 0.031 \\
+E4b & le bois humide ne ramollit pas assez & transition vitreuse en place & 0.141 \\
+E4c & la densité entre planches agit peu & exposant $n_\rho$, validation croisée & 0.082 \\
+E4f & pente vitreuse de la lignine isolée trop forte & pente vitreuse en place & 0.074 \\
+E4g & marches selon le nombre de couches ; pied de courbe & gonflement de paroi, seuil non local, compensation du pied & 0.060 \\
+E5--E6 & recouvrance $\propto r$ ; relaxation bloquée après 100 s & ouverture, mécanosorption & e\_après 0.77 mm \\
+E9--E10 & 60\,\% de la recouvrance revient pendant la remontée & ouverture complète, loi de contact, intervalles à 95\,\% & 0.69 mm \\
+E11 & résidus corrélés à l'humidité des couches écrasées & recouvrance couche par couche & 0.37 mm \\
+E12 & -- & protocoles libres (paliers, cycles) & non validé \\
+E13b & maintiens et remontée à améliorer & mécanosorption révisée, exposant $q$ & 0.0605 \\
+E14 & pente élastique : la température du cœur compte peu & module élastique propre & \textbf{0.058} \\
+\bottomrule
+\end{longtable}}
+
+\textbf{Briques testées et rejetées} (elles ne prouvaient pas leur utilité en validation croisée) : dispersion de
+densité entre couches, effondrement progressif (Voce), résistance de contact plateau--bois, transport de chaleur par
+la vapeur (caloduc), surpression de vapeur (Biot), élargissement mesuré de la pièce, retrait hydrique libre, contacts
+élastiques en parallèle, fixation des contacts, ramollissement de la densification ($\chi_D$), paroi composite à
+part de cellulose non ramollie, séchage plus rapide. Le détail est dans \texttt{JOURNAL\_V5.md}.
+
+\section{Les limites (à dire avant qu'on les demande)}
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Extrapolation en humidité} : H0 et H1 ont presque la même humidité, donc les essais ne fixent pas bien
+      les constantes de l'eau ($k_w$, $T_{g1}$, $s_r$). En température, le modèle extrapole (tests faits avec E9--E10,
+      à refaire avec E14).
+\item \textbf{Densité entre pièces} : $n_\rho$ varie de 0.51 à 1.24 selon la planche retirée.
+\item \textbf{Début de densification à \SI{170}{\celsius}} : environ deux fois le plancher ; probablement la raideur
+      des faces séchées pendant la pose. Seul un profil de densité mesuré tranchera.
+\item \textbf{Effet des plateaux sur la pente élastique} : mesuré $-18$ à $-29$\,\% de 130 à \SI{170}{\celsius},
+      prévu $-3$ à $-11$\,\%.
+\item \textbf{Historique de conditionnement} (H2 : 12 jours à \SI{95}{\celsius} et 98\,\% HR) et \textbf{humidité non
+      uniforme} des pièces conditionnées en 1--2 jours : non modélisés.
+\item \textbf{Protocoles libres} (paliers, décharges, recharges) : prédictions sans essai de validation.
+\item \textbf{Une seule essence, un seul lot} : la paroi « en place » est propre à ce peuplier ; un autre arbre de la
+      même espèce devrait être proche (constantes stables entre planches), une autre essence demande de revérifier les
+      constantes de paroi.
+\end{enumerate}
+
+\section{Les mesures à faire}
+
+Classées par ce qu'elles apportent. « Fixe » : la constante cesse d'être calibrée et devient mesurée (étiquette
+\MES), ce qui réduit l'ajustement et améliore l'extrapolation. « Valide » : la mesure n'entre pas dans le modèle, elle
+vérifie une prédiction.
+
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}c>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Prio. & Mesure & Protocole & Fixe / valide & Ce que ça apporte \\ \midrule \endhead
+1 & \textbf{DMA transverse du bois} (module en température) & lamelles radiales, sèches et à 3--4 humidités
+  (9 à 18\,\%), 20--\SI{170}{\celsius}, 1 Hz &
+  fixe $s$, $s_r$, $s_{rE}$, $k_w$, $T_{g1}$ [5.1--5.4] &
+  la priorité : rend le modèle extrapolable en humidité ; supprime 5 constantes calibrées \\
+1 & \textbf{Profil de densité} après densification & densitométrie X (ou découpe en tranches et pesée) sur une pièce
+  par condition &
+  valide le profil prévu (\texttt{simuler}) [6.3] &
+  tranche le début de densification à \SI{170}{\celsius} (faces séchées raides ou non) \\
+1 & \textbf{Essais sur un autre arbre} (même espèce) & quelques conditions de la phase A, prédites à l'aveugle
+  (\texttt{aveugle}, puis \texttt{comparer}) &
+  valide tout le modèle &
+  la vraie preuve contre le surajustement ; vérifie les intervalles à 95\,\% \\
+2 & \textbf{Série de densités} & pièces de densités variées (300--480 kg/m³), mêmes conditions &
+  fixe $n_\rho$ [6.1] &
+  la constante la moins bien déterminée \\
+2 & \textbf{Déformation locale de l'éprouvette} & extensomètre ou corrélation d'images sur la face latérale &
+  valide la pente élastique ; mesure le pied de courbe et $k_m$ [2.4] &
+  dit si l'effet des plateaux sur l'élastique vient du bois ou du contact \\
+2 & \textbf{Thermocouples} pendant l'essai & surface et cœur (fil fin, perçage latéral), pose + charge + maintien &
+  valide la thermique et la pose de 35 s [3] &
+  vérifie le gradient qui pilote le plateau ; tranche la résistance de contact \\
+2 & \textbf{Humidité intermédiaire} & pièces conditionnées à 13--14\,\%, conditionnement long &
+  valide l'extrapolation en humidité &
+  comble le trou entre H1 (10\,\%) et H2 (17\,\%) \\
+3 & \textbf{Fluage pendant un séchage} & lamelle chargée en flexion ou compression pendant un séchage contrôlé &
+  fixe $\mu$ [7.5] &
+  mécanosorption mesurée sur peuplier (aucune valeur publiée trouvée) \\
+3 & \textbf{Nano-indentation, micro-compression} & paroi en coupe transverse ; cellules isolées &
+  fixe $E_{s,v}$, $\kappa$ [5.3, 6.2] &
+  sépare raideur de paroi et seuil d'effondrement \\
+3 & \textbf{Micrographie des bandes effondrées} & coupes de pièces arrêtées à $\varepsilon$ = 0.1 et 0.3 &
+  fixe $\ell$ (2 mm) [6.2] &
+  justifie la longueur interne \\
+3 & \textbf{Masses anhydres à l'étuve} & toutes les pièces après essai, à reporter dans le fichier des masses anhydres &
+  corrige $M_0$ et $\rho_0$ [2.1] &
+  réduit le bruit sur l'humidité (H2 : $\pm$2 points) \\
+3 & \textbf{Raideur de la machine} & essai sans éprouvette (plateaux en contact) ou donnée du constructeur &
+  fixe $k_m$ (100 kN/mm supposé) [2.4] &
+  pente élastique : $\pm$13\,\% selon la valeur \\
+3 & \textbf{Essais à paliers et cycles} & paliers, décharge partielle, recharge (fichier \texttt{exemple\_cycles.json}) &
+  valide les protocoles libres [9] &
+  aujourd'hui prédits sans aucun essai \\
+\bottomrule
+\end{longtable}}
+
+\aretenir{Si tu ne peux faire qu'une chose : la DMA transverse à plusieurs humidités. Elle remplace cinq constantes
+calibrées par des mesures et c'est ce qui manque pour extrapoler en humidité. Si tu peux en faire deux : ajoute des
+essais à l'aveugle sur un autre arbre, qui sont la seule vraie preuve que le modèle généralise.}
+
+\end{document}

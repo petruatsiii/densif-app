@@ -1,0 +1,14 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "densif-core"
+version = "0.1.0"
+description = "Moteur de calcul C++ du modèle de densification du peuplier"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[tool.scikit-build]
+cmake.build-type = "Release"
+cmake.define = { DENSIF_PYTHON = "ON", DENSIF_TESTS = "OFF" }

@@ -1,0 +1,33 @@
+{
+  "_aide": "Plan d'essais pour « python main.py aveugle -f ce_fichier.json » : mêmes clés que exemple_simulation.json. Après l'essai, ajouter « code_essai » (code de la pièce dans l'Excel) puis lancer « python main.py comparer -f resultats/aveugle_... ».",
+  "cas": [
+    {
+      "nom": "150 °C, 13 %, 45 %, 5 min",
+      "code_essai": "",
+      "humidite_pct": 13.0,
+      "masse_volumique_anhydre_kg_m3": 365,
+      "epaisseur_mm": 20,
+      "largeur_mm": 31,
+      "longueur_mm": 83,
+      "T_piece_C": 95,
+      "T_plateaux_C": 150,
+      "vitesse_mm_min": 20,
+      "maintien_min": 5,
+      "taux_compression": 0.45
+    },
+    {
+      "nom": "150 °C, 13 %, 60 %, 0 min",
+      "code_essai": "",
+      "humidite_pct": 13.0,
+      "masse_volumique_anhydre_kg_m3": 365,
+      "epaisseur_mm": 20,
+      "largeur_mm": 31,
+      "longueur_mm": 83,
+      "T_piece_C": 95,
+      "T_plateaux_C": 150,
+      "vitesse_mm_min": 20,
+      "maintien_min": 0,
+      "taux_compression": 0.6
+    }
+  ]
+}

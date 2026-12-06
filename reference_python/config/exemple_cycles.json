@@ -1,0 +1,165 @@
+{
+ "_aide": "Protocoles libres pour « python main.py cycles » (E12). Chaque cas : les données initiales de la pièce (comme « simuler ») et la suite de segments. Types : charge {taux, vitesse_mm_min} (course de la traverse jusqu'à taux × e0 ; charge ou recharge), maintien {duree_s} (course bloquée), decharge {force_N} (remontée du plateau jusqu'à cette force), maintien_force {duree_s} (force constante), sortie {delai_s} (épaisseur après ce délai). La mise en place (35 s) précède toujours le premier segment. Sans « segments » : protocole des essais (charge, maintien_min, 200 N 60 s, sortie 10 s). Seul le protocole des essais est validé.",
+ "cas": [
+  {
+   "humidite_pct": 9.0,
+   "masse_volumique_anhydre_kg_m3": 365,
+   "epaisseur_mm": 20,
+   "largeur_mm": 31,
+   "longueur_mm": 83,
+   "T_piece_C": 20,
+   "T_plateaux_C": 170,
+   "vitesse_mm_min": 20,
+   "nom": "continu 60 % + 3 min",
+   "segments": [
+    {
+     "type": "charge",
+     "taux": 0.6
+    },
+    {
+     "type": "maintien",
+     "duree_s": 180
+    },
+    {
+     "type": "decharge",
+     "force_N": 200
+    },
+    {
+     "type": "maintien_force",
+     "duree_s": 60
+    },
+    {
+     "type": "sortie",
+     "delai_s": 10
+    }
+   ]
+  },
+  {
+   "humidite_pct": 9.0,
+   "masse_volumique_anhydre_kg_m3": 365,
+   "epaisseur_mm": 20,
+   "largeur_mm": 31,
+   "longueur_mm": 83,
+   "T_piece_C": 20,
+   "T_plateaux_C": 170,
+   "vitesse_mm_min": 20,
+   "nom": "3 paliers de 20 % (1 min)",
+   "segments": [
+    {
+     "type": "charge",
+     "taux": 0.2
+    },
+    {
+     "type": "maintien",
+     "duree_s": 60
+    },
+    {
+     "type": "charge",
+     "taux": 0.4
+    },
+    {
+     "type": "maintien",
+     "duree_s": 60
+    },
+    {
+     "type": "charge",
+     "taux": 0.6
+    },
+    {
+     "type": "maintien",
+     "duree_s": 60
+    },
+    {
+     "type": "decharge",
+     "force_N": 200
+    },
+    {
+     "type": "maintien_force",
+     "duree_s": 60
+    },
+    {
+     "type": "sortie",
+     "delai_s": 10
+    }
+   ]
+  },
+  {
+   "humidite_pct": 9.0,
+   "masse_volumique_anhydre_kg_m3": 365,
+   "epaisseur_mm": 20,
+   "largeur_mm": 31,
+   "longueur_mm": 83,
+   "T_piece_C": 20,
+   "T_plateaux_C": 170,
+   "vitesse_mm_min": 20,
+   "nom": "décharge 30 s puis recharge",
+   "segments": [
+    {
+     "type": "charge",
+     "taux": 0.6
+    },
+    {
+     "type": "decharge",
+     "force_N": 200
+    },
+    {
+     "type": "maintien_force",
+     "duree_s": 30
+    },
+    {
+     "type": "charge",
+     "taux": 0.6
+    },
+    {
+     "type": "maintien",
+     "duree_s": 150
+    },
+    {
+     "type": "decharge",
+     "force_N": 200
+    },
+    {
+     "type": "maintien_force",
+     "duree_s": 60
+    },
+    {
+     "type": "sortie",
+     "delai_s": 10
+    }
+   ]
+  },
+  {
+   "humidite_pct": 9.0,
+   "masse_volumique_anhydre_kg_m3": 365,
+   "epaisseur_mm": 20,
+   "largeur_mm": 31,
+   "longueur_mm": 83,
+   "T_piece_C": 20,
+   "T_plateaux_C": 170,
+   "vitesse_mm_min": 20,
+   "nom": "taux 45 %",
+   "segments": [
+    {
+     "type": "charge",
+     "taux": 0.45
+    },
+    {
+     "type": "maintien",
+     "duree_s": 180
+    },
+    {
+     "type": "decharge",
+     "force_N": 200
+    },
+    {
+     "type": "maintien_force",
+     "duree_s": 60
+    },
+    {
+     "type": "sortie",
+     "delai_s": 10
+    }
+   ]
+  }
+ ]
+}
