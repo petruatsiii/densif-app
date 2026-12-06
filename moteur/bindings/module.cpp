@@ -7,8 +7,10 @@
 #include <algorithm>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 #include "configuration.hpp"
+#include "densif/calibration/residus.hpp"
 #include "densif/hydrique/sechage.hpp"
 #include "densif/materiau/paroi.hpp"
 #include "densif/mecanique/couches_serie.hpp"
@@ -662,6 +664,78 @@ void lier_resolution(py::module_& m) {
         "Charge, maintien et ouverture d'une pièce, comme integrateur.simuler_charge : dictionnaire.");
 }
 
+namespace ca = densif::calibration;
+
+struct CalibrationPy {
+  ca::Modele modele;
+  std::vector<ca::DonneesPiece> pieces;
+};
+
+int fils(int n) {
+  if (n > 0) return n;
+  const unsigned h = std::thread::hardware_concurrency();
+  return h ? static_cast<int>(h) : 1;
+}
+
+void lier_calibration(py::module_& m) {
+  py::class_<CalibrationPy>(m, "Calibration",
+                            "Résidus de la calibration sur les courbes (courbes.ecarts_piece), pièces en parallèle. "
+                            "pieces : liste de dictionnaires {essai, u, eps_mes, sig_mes, maintien, grille_maintien, "
+                            "r_mes} préparés en Python (mesures).")
+      .def(py::init([](const py::dict& config, const py::list& pieces) {
+             CalibrationPy c;
+             const py::dict mat = config["materiau"].cast<py::dict>(), mod = config["modele"].cast<py::dict>(),
+                            projet = config["projet"].cast<py::dict>();
+             if (pieces.empty()) throw std::invalid_argument("Calibration : aucune pièce");
+             const py::object e0 = pieces[0].cast<py::dict>()["essai"];
+             c.modele.p = bi::parametres_depuis_config(mat, mod, py::none());
+             c.modele.o = bi::options_integrateur(config, py::none(), "couches", py::none(), py::none(), e0);
+             c.modele.reglages = bi::reglages_protocole(projet, mat);
+             const py::dict cc = projet["calibration_courbes"].cast<py::dict>();
+             c.modele.poids_maintiens = cc.contains("poids_maintiens") ? cc["poids_maintiens"].cast<double>() : 0.0;
+             for (const auto& h : pieces) {
+               const py::dict d = py::reinterpret_borrow<py::dict>(h);
+               ca::DonneesPiece p;
+               p.piece = bi::piece(d["essai"]);
+               p.conditions = bi::conditions_essai(d["essai"]);
+               p.u_mm = vecteur(d["u"]);
+               p.eps_mes = vecteur(d["eps_mes"]);
+               p.sig_mes = vecteur(d["sig_mes"]);
+               p.maintien = d.contains("maintien") && d["maintien"].cast<bool>();
+               if (p.maintien) {
+                 p.grille_maintien_s = vecteur(d["grille_maintien"]);
+                 p.r_mes = vecteur(d["r_mes"]);
+               }
+               c.pieces.push_back(std::move(p));
+             }
+             return c;
+           }),
+           py::arg("config"), py::arg("pieces"))
+      .def_property_readonly("n_pieces", [](const CalibrationPy& c) { return c.pieces.size(); })
+      .def("residus", [](const CalibrationPy& c, const std::vector<std::string>& noms, const py::object& x, int n) {
+             const auto xv = vecteur(x);
+             std::vector<double> r;
+             {
+               py::gil_scoped_release libre;
+               r = ca::residus(c.pieces, c.modele, noms, xv, fils(n));
+             }
+             return vers_tableau(r);
+           }, py::arg("noms"), py::arg("x"), py::arg("n_fils") = 0,
+           "Résidus de toutes les pièces, x = ln(valeurs) ; n_fils = 0 : tous les cœurs, 1 : en série.")
+      .def("ecarts_piece", [](const CalibrationPy& c, std::size_t i, const py::dict& params) {
+             if (i >= c.pieces.size()) throw py::index_error("pièce hors liste");
+             ca::Modele md = c.modele;
+             for (const auto& kv : params) ca::appliquer(md, kv.first.cast<std::string>(), kv.second.cast<double>());
+             std::vector<double> r;
+             {
+               py::gil_scoped_release libre;
+               r = ca::ecarts_piece(c.pieces[i], md);
+             }
+             return vers_tableau(r);
+           }, py::arg("i"), py::arg("params"), "Écarts d'une pièce avec des paramètres (valeurs, pas logarithmes).");
+  m.def("noms_parametres_calibration", &ca::noms_parametres, "Paramètres de calibration applicables en C++.");
+}
+
 }  // namespace
 
 PYBIND11_MODULE(densif_core, m) {
@@ -676,4 +750,5 @@ PYBIND11_MODULE(densif_core, m) {
   lier_hydrique(m);
   lier_mecanique(m);
   lier_resolution(m);
+  lier_calibration(m);
 }

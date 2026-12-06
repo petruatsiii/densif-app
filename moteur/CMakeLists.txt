@@ -25,8 +25,11 @@ add_library(densif STATIC
   src/resolution/integrateur.cpp
   src/resolution/ouverture.cpp
   src/resolution/cycles.cpp
+  src/calibration/residus.cpp
 )
 target_include_directories(densif PUBLIC include)
+find_package(Threads REQUIRED)
+target_link_libraries(densif PUBLIC Threads::Threads)
 target_compile_definitions(densif PRIVATE DENSIF_VERSION="${PROJECT_VERSION}")
 set_target_properties(densif PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(MSVC)

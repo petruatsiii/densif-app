@@ -1,0 +1,181 @@
+#include "densif/calibration/residus.hpp"
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <exception>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <stdexcept>
+#include <thread>
+
+namespace densif::calibration {
+namespace {
+
+using Fixer = std::function<void(Modele&, double)>;
+
+const std::map<std::string, Fixer>& table() {
+  static const std::map<std::string, Fixer> t = {
+      {"Es_v_MPa", [](Modele& m, double v) { m.p.en_place.Es_v_MPa = v; }},
+      {"kappa", [](Modele& m, double v) { m.p.kappa = v; }},
+      {"delta", [](Modele& m, double v) { m.p.dispersion_effondrement = v; }},
+      {"alpha", [](Modele& m, double v) { m.p.alpha_densification = v; }},
+      {"r", [](Modele& m, double v) { m.p.en_place.r = v; }},
+      {"w_C", [](Modele& m, double v) { m.p.en_place.w_C = v; }},
+      {"Tg_sec_C", [](Modele& m, double v) { m.p.en_place.Tg_sec_C = v; }},
+      {"dispersion", [](Modele& m, double v) { m.p.dispersion_densite = v; }},
+      {"D_v", [](Modele& m, double v) { m.p.diffusivite_vapeur_m2_s = v; }},
+      {"m", [](Modele& m, double v) { m.p.exposant_densification = v; }},
+      {"C_visc", [](Modele& m, double v) { m.o.C_visc = v; }},
+      {"s_r", [](Modele& m, double v) { m.p.en_place.s_r = v; }},
+      {"k_lig", [](Modele& m, double v) { m.p.en_place.k = v; }},
+      {"D_vt", [](Modele& m, double v) { m.p.diffusivite_vapeur_transverse_m2_s = v; }},
+      {"n_rho",
+       [](Modele& m, double v) {
+         m.p.exposant_densite = v;
+         m.p.exposant_densite_actif = v != 3.0;
+       }},
+      {"beta", [](Modele& m, double v) { m.p.beta_effondrement = v; }},
+      {"eps_t", [](Modele& m, double v) { m.p.eps_t_effondrement = v; }},
+      {"R_c", [](Modele& m, double v) { m.reglages.resistance_contact_m2K_W = v; }},
+      {"R_pose",
+       [](Modele& m, double v) {
+         m.reglages.contact_pose_resistance = true;
+         m.reglages.resistance_pose_m2K_W = v;
+       }},
+      {"D_dens", [](Modele& m, double v) { m.p.D_densification = v; }},
+      {"l_bande", [](Modele& m, double v) { m.p.longueur_bande_mm = v; }},
+      {"chi", [](Modele& m, double v) { m.p.exposant_contact_paroi = v; }},
+      {"pic", [](Modele& m, double v) { m.p.pic_effondrement = v; }},
+      {"biot",
+       [](Modele& m, double v) {
+         m.p.coefficient_biot = v;
+         if (m.o.visqueux) m.o.biot = v;
+       }},
+      {"nu_A", [](Modele& m, double v) { m.o.expansion_laterale = v; }},
+      {"s_v",
+       [](Modele& m, double v) {
+         if (!m.p.en_place.s_calibree) throw std::invalid_argument("s_v : paroi_en_place.ramollissement_vitreux_par_C absent");
+         m.p.en_place.s = -v;
+       }},
+      {"psi", [](Modele& m, double v) { m.p.psi = v; }},
+      {"theta_cl", [](Modele& m, double v) { m.p.fermeture_lumens = v; }},
+      {"tau_f", [](Modele& m, double v) { if (m.o.visqueux) m.o.temps_fixation_s = v; }},
+      {"mu_ms", [](Modele& m, double v) { if (m.o.visqueux) m.o.mecanosorption = v; }},
+      {"beta_sh", [](Modele& m, double v) { if (m.o.visqueux) m.o.retrait_par_pct = v; }},
+      {"psi_r", [](Modele& m, double v) { m.p.psi_r = v; }},
+      {"chi_D", [](Modele& m, double v) { m.p.chi_D = v; }},
+      {"s_E",
+       [](Modele& m, double v) {
+         m.p.s_E = v;
+         m.p.s_E_present = true;
+       }},
+      {"s_rE",
+       [](Modele& m, double v) {
+         m.p.s_rE = v;
+         m.p.s_rE_present = true;
+       }},
+  };
+  return t;
+}
+
+std::vector<double> ecarts_log(const std::vector<double>& u, const resolution::Resultat& r, const DonneesPiece& d) {
+  std::vector<double> eps_b(r.course_bois_mm.size());
+  for (std::size_t i = 0; i < eps_b.size(); ++i) eps_b[i] = r.course_bois_mm[i] / d.piece.e0_mm;
+  std::vector<double> out(u.size());
+  for (std::size_t i = 0; i < u.size(); ++i) {
+    const double e = interp(u[i], r.course_mm, eps_b);
+    const double s = interp(u[i], r.course_mm, r.sigma_MPa);
+    out[i] = std::log10(std::max(s, 1e-6) / interp(e, d.eps_mes, d.sig_mes));
+  }
+  return out;
+}
+
+}  // namespace
+
+void appliquer(Modele& m, const std::string& nom, double valeur) {
+  const auto it = table().find(nom);
+  if (it == table().end())
+    throw std::invalid_argument("paramètre de calibration inconnu ou non porté en C++ : " + nom);
+  it->second(m, valeur);
+}
+
+const std::vector<std::string>& noms_parametres() {
+  static const std::vector<std::string> n = [] {
+    std::vector<std::string> v;
+    for (const auto& [k, f] : table()) v.push_back(k);
+    return v;
+  }();
+  return n;
+}
+
+double interp(double x, const std::vector<double>& xp, const std::vector<double>& fp) {
+  const std::size_t n = xp.size();
+  if (n == 0) throw std::invalid_argument("interp : tableau vide");
+  if (x == xp[n - 1]) return fp[n - 1];
+  if (x > xp[n - 1]) return fp[n - 1];
+  if (x < xp[0]) return fp[0];
+  const std::size_t j = static_cast<std::size_t>(std::upper_bound(xp.begin(), xp.end(), x) - xp.begin()) - 1;
+  if (j >= n - 1) return fp[n - 1];
+  if (xp[j] == x) return fp[j];
+  const double pente = (fp[j + 1] - fp[j]) / (xp[j + 1] - xp[j]);
+  double r = pente * (x - xp[j]) + fp[j];
+  if (std::isnan(r)) {
+    r = pente * (x - xp[j + 1]) + fp[j + 1];
+    if (std::isnan(r) && fp[j] == fp[j + 1]) r = fp[j];
+  }
+  return r;
+}
+
+std::vector<double> ecarts_piece(const DonneesPiece& d, const Modele& m) {
+  if (!m.o.visqueux) throw std::invalid_argument("calibration sans viscosité (températures figées) : non portée en C++");
+  resolution::Simulation s(d.piece, resolution::phases(d.conditions, m.reglages, d.maintien), m.p, m.o);
+  s.simuler();
+  const resolution::Resultat& r = s.resultat();
+  std::vector<double> out = ecarts_log(d.u_mm, r, d);
+  if (!d.maintien) return out;
+  const double s_fin = r.sigma_MPa.back();
+  std::vector<double> rp(r.sigma_maintien_MPa.size());
+  for (std::size_t i = 0; i < rp.size(); ++i) rp[i] = r.sigma_maintien_MPa[i] / s_fin;
+  for (std::size_t i = 0; i < d.grille_maintien_s.size(); ++i) {
+    const double x = interp(d.grille_maintien_s[i], r.t_maintien_s, rp);
+    out.push_back(m.poids_maintiens * std::log10(std::max(x, 1e-6) / std::max(d.r_mes[i], 1e-6)));
+  }
+  return out;
+}
+
+std::vector<double> residus(const std::vector<DonneesPiece>& pieces, const Modele& base,
+                            const std::vector<std::string>& noms, const std::vector<double>& x, int n_fils) {
+  if (noms.size() != x.size()) throw std::invalid_argument("residus : un nom par paramètre");
+  Modele m = base;
+  for (std::size_t i = 0; i < noms.size(); ++i) appliquer(m, noms[i], std::exp(x[i]));
+  std::vector<std::vector<double>> parts(pieces.size());
+  std::atomic<std::size_t> suivant{0};
+  std::exception_ptr erreur;
+  std::mutex verrou;
+  auto travail = [&]() {
+    for (std::size_t i = suivant++; i < pieces.size(); i = suivant++) {
+      try {
+        parts[i] = ecarts_piece(pieces[i], m);
+      } catch (...) {
+        std::lock_guard<std::mutex> g(verrou);
+        if (!erreur) erreur = std::current_exception();
+      }
+    }
+  };
+  const int n = std::max(1, std::min<int>(n_fils, static_cast<int>(pieces.size())));
+  if (n == 1) {
+    travail();
+  } else {
+    std::vector<std::thread> fils;
+    for (int k = 0; k < n; ++k) fils.emplace_back(travail);
+    for (auto& f : fils) f.join();
+  }
+  if (erreur) std::rethrow_exception(erreur);
+  std::vector<double> out;
+  for (const auto& p : parts) out.insert(out.end(), p.begin(), p.end());
+  return out;
+}
+
+}  // namespace densif::calibration
