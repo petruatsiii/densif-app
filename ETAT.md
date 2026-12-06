@@ -1,16 +1,40 @@
 # État d'avancement
 
-Session en cours : 2026-12-06 21:15 (Europe/Brussels)
-
 **Étape en cours : J2 — moteur C++ : mécanique et intégrateur** (voir PLAN.md).
-Dernière mise à jour : 06/12/2026, fin de J1.
+Dernière mise à jour : 06/12/2026, J2 aux deux tiers (mécanique et charge + maintien faits ; ouverture et cycles à faire).
 
 ## Prochaine action
-Commencer J2 : lire `reference_python/densif5/mecanique/` (loi_couche.etats_couches, couches_serie, densification,
-viscosite, recouvrance) puis `resolution/` (integrateur, protocole, cycles), porter dans `moteur/.../mecanique/` et
-`resolution/`, croiser chaque bloc isolé à 1e-9 avant l'intégrateur complet (tolérance « courbe complète »).
+Finir J2 (partie 3/3), dans cet ordre :
+1. **Ouverture par couches (E11, chemin par défaut)** : lire `reference_python/densif5/calibration/ouverture.py`
+   (`constantes` l. 170, `_g_contact` l. 244, `CHEMIN_LAMBDA`), `mecanique/recouvrance.py` et
+   `resolution/integrateur.py` (`ouverture_couches` l. 232). Porter dans `moteur/.../mecanique/recouvrance` et
+   `resolution/ouverture` ; lire les constantes dans `bindings/configuration.cpp` ; ajouter `avec_ouverture` à
+   `Simulation` et à `densif_core.simuler_charge` (aujourd'hui l'ouverture n'est pas calculée). Puis
+   `_ouverture_deux` (option `contacts_elastiques`, l. 161 : remontée, suivi, sortie avec `pas_force_deux`, déjà
+   porté). Test : `tests_croisement/test_croisement_ouverture.py` (54 pièces, épaisseur après ≤ 1e-3 mm).
+2. **Cycles libres** : `resolution/cycles.py` (366 l. : segments charge/décharge/recharge/fluage/paliers),
+   `test_croisement_cycles.py` contre `cycles.simuler` (exemple `config/exemple_cycles.json`).
+3. Reprendre les tests physiques de la référence (cycles, recouvrance, ouverture, dimensions) sur le moteur C++.
+4. Porte J2 : `python outils/tests.py` complet, CI verte, ETAT (gain par pièce et phase A avec ouverture).
+Piste de vitesse (après la porte) : le bloc « modules » (`etats_couches`) prend 60 % du temps C++ ; Tg (Kwei)
+est recalculée deux fois par couche et par pas (module relaxé et module élastique E14) — la partager donne le même
+résultat au bit près.
+Non porté pour l'instant : profil d'humidité initial E7 (`hydrique/historique.py`, option
+`modele.profil_humidite_initial`, désactivée) → `densif_core` lève une erreur claire si l'option est activée.
 
 ## Fait
+### J2 — mécanique et intégrateur (en cours, 06/12/2026)
+- Mécanique C++ (`moteur/.../mecanique/`) : `etats_couches` (ψ, ψ_r, s_E/s_rE et module relaxé E_r, χ du contact,
+  seuil non local, gonflement de la paroi dont « initiale », χ_D), densification, couches en série (dispersion de
+  densité, loi additive, dichotomie sur la course), viscosité (squelette, limite avec β et pic, module de décharge,
+  contact, fixation, pas implicite à une branche, à deux branches, pas à force imposée).
+- Intégrateur C++ (`resolution/protocole`, `resolution/integrateur`) : charge + maintien, objet `Simulation`
+  reprenable (`pas()`, `simuler()`, `etat()`, `chronos()` par bloc : modules, mécanique, thermique, séchage ;
+  pas et itérations de Newton). Exposé : `densif_core.Simulation`, `densif_core.simuler_charge`, `densif_core.phases`.
+- Croisement : `test_croisement_mecanique.py` (45 tests, pas isolés jusqu'à 48 % de déformation, chaque option),
+  `test_croisement_pieces.py` (54 pièces de la phase A, 6 variantes de l'intégrateur, pas à pas = calcul d'un coup).
+  Total croisement : 200 tests.
+
 ### J1 — matériau, thermique, séchage (06/12/2026)
 - C++ : `materiau/` (Tg Kwei / Gordon-Taylor v4 / partage de l'eau ; paroi en place avec plancher et pente de
   transition, paroi « constituants » Reuss/Voigt + Halpin-Tsai ; propriétés thermiques ; module E* et contrainte
@@ -51,7 +75,11 @@ viscosite, recouvrance) puis `resolution/` (integrateur, protocole, cycles), por
 | J1 : écart max lois (Tg, Es, c, a_w), C++ / Python | 2.2e-16 relatif |
 | J1 : 3000 pas conduction + séchage (41 couches), écart T / M | 1.0e-13 / 1.0e-14 relatif |
 | J1 : 3000 pas conduction + séchage, gain C++ / Python | × 20.7 (0.017 s contre 0.352 s) |
-| durée des tests complets (local, 2 cœurs) | ≈ 2 min |
+| J2 : pas à deux branches (21 couches), gain C++ / Python | × 22 (0.0096 ms contre 0.208 ms) |
+| J2 : 54 pièces phase A, charge + maintien, écart max \|Δσ\| / σ max | 6.7e-14 (tolérance 1e-3) |
+| J2 : 54 pièces phase A, charge + maintien, durée | Python 16.3 s, C++ 1.64 s : × 9.9 |
+| J2 : répartition du temps C++ (phase A) | modules 0.97 s, mécanique 0.48 s, séchage 0.09 s, thermique 0.07 s ; 48 225 pas, 102 605 itérations de Newton |
+| durée des tests complets (local, 2 cœurs) | ≈ 2.5 min |
 
 ## Blocages
 Aucun.
