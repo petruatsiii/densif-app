@@ -56,6 +56,8 @@ jobs:
           else EXE=dist/DensifApp/DensifApp; fi
           "$EXE" --verifier verif.json
           cat verif.json
+          "$EXE" --non-regression installe non_regression.json
+          cat non_regression.json
       - name: Installateur Windows (Inno Setup)
         if: runner.os == 'Windows'
         shell: pwsh

@@ -2,6 +2,8 @@
 (Découvrir, Comprendre, Approfondir), pages à droite. L'application s'ouvre sur l'Accueil."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
@@ -68,6 +70,7 @@ class FenetrePrincipale(QMainWindow):
             f"Moteur C++ {v.moteur_cpp or 'absent'} · modèle {v.modele_cpp or '—'} · référence Python "
             f"{v.reference_python or 'absente'}")
         self._relier()
+        self.setAcceptDrops(True)                      # paquet de mise à jour glissé dans la fenêtre
         self.afficher("accueil")
 
     # -- en-tête et pièce active ---------------------------------------------------------------------------------
@@ -210,10 +213,12 @@ class FenetrePrincipale(QMainWindow):
         q.triggered.connect(self.close)
         m.addAction(q)
         maj = self.menuBar().addMenu("&Mises à jour")
-        inst = QAction("Installer une mise à jour…", self)
-        inst.setEnabled(False)          # J11
-        inst.setToolTip("Disponible à l'étape J11")
-        maj.addAction(inst)
+        for texte, action in (("Installer une mise à jour…", self.choisir_mise_a_jour),
+                              ("Mises à jour du contenu, retour arrière…", self.historique_maj),
+                              ("Nouvelle version de l'application…", self.nouvelle_version)):
+            a = QAction(texte, self)
+            a.triggered.connect(lambda _=False, f=action: f())
+            maj.addAction(a)
         aide = self.menuBar().addMenu("&Aide")
         acc = QAction("Accueil", self)
         acc.triggered.connect(lambda: self.afficher("accueil"))
@@ -224,6 +229,66 @@ class FenetrePrincipale(QMainWindow):
         ap = QAction("À propos", self)
         ap.triggered.connect(lambda: self.afficher("a_propos"))
         aide.addAction(ap)
+
+    # -- mises à jour (J11) : paquet choisi, glissé dans la fenêtre ou déposé dans le dossier mises_a_jour/
+    def choisir_mise_a_jour(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+        f, _ = QFileDialog.getOpenFileName(self, "Paquet de mise à jour (.zip, ou MANIFESTE.json d'un dossier)", "",
+                                           "Paquet de mise à jour (*.zip MANIFESTE.json)")
+        if f:
+            p = Path(f)
+            self.installer_mise_a_jour(p.parent if p.name == "MANIFESTE.json" else p)
+
+    def installer_mise_a_jour(self, source):
+        """Reconnaît le paquet et ouvre l'aperçu (non bloquant). Renvoie le dialogue, ou None si ce n'est pas un paquet."""
+        from . import mises_a_jour
+        from .maj_interface import DialogueInstallation
+        try:
+            paquet = mises_a_jour.examiner(source)
+        except Exception as exc:
+            self.erreur(f"Ce n'est pas un paquet de mise à jour utilisable : {exc}")
+            return None
+        d = DialogueInstallation(paquet, self)
+        d.open()
+        return d
+
+    def examiner_depot(self):
+        """Au démarrage : un paquet applicable déposé dans mises_a_jour/ ouvre son aperçu."""
+        from . import mises_a_jour
+        try:
+            ps = mises_a_jour.paquets_deposes()
+        except OSError:
+            return None
+        if not ps:
+            return None
+        from .maj_interface import DialogueInstallation
+        d = DialogueInstallation(ps[0], self)
+        d.open()
+        return d
+
+    def historique_maj(self):
+        from .maj_interface import DialogueHistorique
+        d = DialogueHistorique(self)
+        d.open()
+        return d
+
+    def nouvelle_version(self):
+        from .maj_interface import DialogueNouvelleVersion
+        d = DialogueNouvelleVersion(self)
+        d.open()
+        return d
+
+    def dragEnterEvent(self, ev):
+        if ev.mimeData().hasUrls():
+            ev.acceptProposedAction()
+
+    def dropEvent(self, ev):
+        for u in ev.mimeData().urls():
+            p = Path(u.toLocalFile())
+            if p.is_dir() or p.suffix.lower() == ".zip":
+                self.installer_mise_a_jour(p)
+                ev.acceptProposedAction()
+                return
 
     def erreur(self, texte: str) -> None:
         QMessageBox.critical(self, "Erreur", texte)

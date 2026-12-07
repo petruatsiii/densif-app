@@ -1,10 +1,32 @@
 """Accès aux deux moteurs : C++ (calcul) et Python de référence (comparaison). L'interface passe par ici."""
 from __future__ import annotations
 
+import copy
+import csv
+import dataclasses
+import datetime
+import hashlib
+import json
+import os
+import pickle
+import re
 import time
 from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
 
 from . import chemins
+
+# Bibliothèques importées ici une fois pour toutes, et non dans les fonctions : ces fonctions tournent aussi dans des
+# fils de calcul (QThread), et une instruction « import » exécutée dans un fil pendant que le fil principal dessine
+# peut bloquer les deux (crochet d'import de PySide6, observé avec PySide6 6.12.1 : test_interieur::test_page figé).
+try:
+    import densif_core
+    _ERREUR_CPP = None
+except ImportError as _e:                          # moteur non compilé : signalé par versions()
+    densif_core = None
+    _ERREUR_CPP = str(_e)
 
 
 @dataclass
@@ -19,11 +41,10 @@ class Versions:
 def versions() -> Versions:
     from . import VERSION
     erreur, v_cpp, m_cpp, v_py = None, None, None, None
-    try:
-        import densif_core
+    if densif_core is None:                        # moteur non compilé
+        erreur = f"moteur C++ introuvable : {_ERREUR_CPP}"
+    else:
         v_cpp, m_cpp = densif_core.version(), densif_core.version_modele()
-    except ImportError as e:                       # moteur non compilé
-        erreur = f"moteur C++ introuvable : {e}"
     try:
         chemins.activer_reference()
         import densif5
@@ -49,9 +70,7 @@ class Chrono:
 
 def comparer_tridiagonal(n: int = 41, repetitions: int = 2000) -> Chrono:
     """Même système (pas implicite de conduction) résolu par le C++ et par scipy (référence) ; temps et écart."""
-    import numpy as np
     from scipy.linalg import solve_banded
-    import densif_core
     rng = np.random.default_rng(0)
     G = rng.uniform(1e1, 1e3, n - 1)
     b = rng.uniform(1e3, 1e5, n)
@@ -102,14 +121,12 @@ def libelle_essai(e) -> str:
 
 def simulation(essai, avec_maintien: bool = True, config: dict | None = None):
     """Simulation C++ reprenable d'une pièce (charge + maintien) avec la configuration de référence (ou config)."""
-    import densif_core
     return densif_core.Simulation(essai, configuration() if config is None else config, avec_maintien=avec_maintien)
 
 
 def config_protocole(**reglages) -> dict:
     """Copie de la configuration de référence dont on change des réglages du protocole (config/projet.json,
     « protocole » : par exemple mise_en_place_s). La référence n'est jamais modifiée."""
-    import copy
     ref = configuration()["projet"]["protocole"]
     inconnus = set(reglages) - set(ref)
     if inconnus:
@@ -141,7 +158,6 @@ CONDITIONS = [("M0_pct", "humidité initiale M0", "%"), ("rho0", "masse volumiqu
 def essai_libre(base, **conditions):
     """Essai à conditions libres : copie d'une pièce réelle (base) dont on change des conditions (CONDITIONS).
     Sans courbe ni mesure d'épaisseur : c'est une prévision."""
-    import dataclasses
     inconnues = set(conditions) - {k for k, _, _ in CONDITIONS}
     if inconnues:
         raise ValueError(f"conditions inconnues : {sorted(inconnues)}")
@@ -165,7 +181,6 @@ def mesures(essai) -> dict | None:
     if essai.courbe is None:
         return None
     chemins.activer_reference()
-    import numpy as np
     from densif5.analyse import indicateurs
     from densif5.calibration import maintien
     cfg = configuration()
@@ -180,7 +195,6 @@ def mesures(essai) -> dict | None:
 def prediction(essai, config: dict | None = None) -> dict:
     """Prévision C++ depuis les seules conditions initiales (calibration de référence, ou config donnée) : charge,
     maintien, épaisseur après sortie (état à l'ouverture + courbes d'ouverture en forme fermée)."""
-    import densif_core
     cfg = config if config is not None else configuration()
     r = densif_core.simuler_charge(essai, cfg, avec_maintien=essai.t_maintien_min > 0)
     d = {"eps": r["course_bois_mm"] / r["e0_mm"], "sigma_MPa": r["sigma_MPa"], "t_maintien_s": None,
@@ -200,13 +214,11 @@ SEGMENTS = {"charge": [("taux", "taux visé (course / e0)", "—"), ("vitesse_mm
 
 def protocole_standard(essai) -> list[dict]:
     """Protocole des essais (charge, maintien, décharge à 200 N, suivi 60 s, sortie 10 s), par le moteur C++."""
-    import densif_core
     return densif_core.protocole_standard(essai, configuration()["projet"]["protocole"].get("maintien_minimal_s", 1.0))
 
 
 def simuler_protocole(essai, segments: list[dict]) -> dict:
     """Protocole libre par le moteur C++ (densif_core.simuler_cycles) ; erreurs du moteur en ValueError."""
-    import densif_core
     return densif_core.simuler_cycles(essai, configuration(), segments)
 
 
@@ -227,7 +239,6 @@ def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=N
     (Es_MPa : densif_core.module_paroi pour T et M de l'instant),
     et aussi Tg_C, sc_MPa, eD (n, N) ; NaN avant le premier bloc « modules »}.
     avancement(t_s, phase) est appelé de temps en temps ; arret() → True interrompt le calcul (None renvoyé)."""
-    import numpy as np
     sim = simulation(essai, avec_maintien, config)
     lignes, t, s, ph, tg = {k: [] for k, _, _ in GRANDEURS_COUCHES}, [], [], [], []
     extra = {"sc_MPa": [], "eD": []}             # contrainte d'effondrement et déformation de densification
@@ -251,7 +262,6 @@ def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=N
         if arret is not None and arret():
             return None
     d = {k: np.vstack(v) for k, v in lignes.items() if v}
-    import densif_core
     cfg = configuration() if config is None else config
     # raideur de la paroi (module d'effondrement, C++ module_paroi) pour T et M de chaque instant
     d["Es_MPa"] = np.asarray(densif_core.module_paroi(d["T_C"], d["M"], densif_core.parametres(cfg["materiau"],
@@ -291,7 +301,6 @@ def constantes() -> list[dict]:
 def config_modifiee(valeurs: dict, choix: dict | None = None) -> dict:
     """Copie de la configuration de référence avec {chemin: valeur} (constantes de materiau_peuplier.json) et
     {chemin: choix} (briques : « modele.… » ou « materiau.… », voir briques()). La référence n'est jamais modifiée."""
-    import copy
     cfg = copy.deepcopy(configuration())
     for chemin, v in valeurs.items():
         d = cfg["materiau"]
@@ -353,7 +362,6 @@ def briques() -> list[dict]:
     options [(valeur, description)], note, effet (sert à la simulation), sorte « choix » ou « coupure »}.
     Choix : chemin « modele.… » ou « materiau.… » (config_modifiee(…, choix)). Coupure : chemin d'une constante
     (config_modifiee(valeurs)) ; la couper = la mettre à 0."""
-    import re
     cfg = configuration()
     mod, mat = cfg["modele"], cfg["materiau"]
     out = []
@@ -431,8 +439,6 @@ def dossier_jeux():
 
 def sauver_jeu(nom: str, valeurs: dict, choix: dict | None = None) -> "Path":
     """Jeu de constantes modifiées (et de briques choisies), dans le dossier de l'utilisateur (JSON)."""
-    import json
-    import re
     propre = re.sub(r"[^\w .-]", "", nom, flags=re.UNICODE).strip() or "jeu"
     f = dossier_jeux() / f"{propre}.json"
     d = {"nom": nom, "valeurs": valeurs}
@@ -444,7 +450,6 @@ def sauver_jeu(nom: str, valeurs: dict, choix: dict | None = None) -> "Path":
 
 def jeux(complet: bool = False) -> dict:
     """{nom: valeurs} ; complet=True : {nom: {"valeurs": …, "choix": …}}."""
-    import json
     out = {}
     for f in sorted(dossier_jeux().glob("*.json")):
         try:
@@ -503,8 +508,6 @@ NOMS_FORME = {"E_app": "module apparent (log10)", "sigma_y": "limite élastique 
 
 def empreinte_configuration() -> str:
     """Empreinte de la configuration de référence (une mise à jour du modèle la change)."""
-    import hashlib
-    import json
     t = json.dumps(configuration(), sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(t.encode("utf-8")).hexdigest()[:16]
 
@@ -515,8 +518,6 @@ def fichier_validation():
 
 def sauver_validation(res: dict) -> "Path":
     """Garde le résultat de la dernière validation (dossier utilisateur) pour ne pas relancer le calcul."""
-    import datetime
-    import pickle
     f = fichier_validation()
     f.parent.mkdir(parents=True, exist_ok=True)
     d = {"resultat": res, "date": datetime.datetime.now().strftime("%d/%m/%Y %H:%M"),
@@ -531,7 +532,6 @@ def sauver_validation(res: dict) -> "Path":
 def derniere_validation() -> dict | None:
     """{"resultat", "date", "application", "modele", "configuration"} de la dernière validation sauvée, ou None
     (absente, illisible, ou calculée par un autre modèle C++ ou une autre configuration de référence)."""
-    import pickle
     f = fichier_validation()
     if not f.is_file():
         return None
@@ -573,7 +573,6 @@ def valider(journal=None, plis=None, max_evaluations=None, arret=None) -> dict:
 # documentation de la référence par « extrait »
 # ---------------------------------------------------------------------------------------------------------------
 def _json_contenu(*parties):
-    import json
     return json.loads((chemins.dossier_contenu().joinpath(*parties)).read_text(encoding="utf-8"))
 
 
@@ -646,7 +645,6 @@ def sensibilite(essai, chemins: list[str] | None = None, fraction: float = 0.10,
     """Effet mesuré (C++) de ±fraction sur chaque constante : σ en fin de charge et épaisseur après sortie.
     Calculs en parallèle (fils ; le moteur C++ relâche le GIL) ; résultat dans l'ordre de `chemins`, identique en
     série et en parallèle (calculs indépendants). Sensibilité s_σ = (σ+ − σ−)/(2 fraction σ0) ≈ d ln σ / d ln x."""
-    import os
     from concurrent.futures import ThreadPoolExecutor
     chemins = constantes_calibrees() if chemins is None else list(chemins)
     n = travailleurs or max(1, min(len(chemins), os.cpu_count() or 1))
@@ -669,9 +667,6 @@ def sensibilite(essai, chemins: list[str] | None = None, fraction: float = 0.10,
 
 def _ecrire_csv(chemin, entetes: list[str], colonnes: list) -> None:
     """CSV au format du projet : séparateur « ; », point décimal, UTF-8 avec BOM (lisible par Excel)."""
-    import csv
-    import numpy as np
-    from pathlib import Path
     cols = [np.asarray(c) for c in colonnes]
     n = max(len(c) for c in cols)
     with Path(chemin).open("w", newline="", encoding="utf-8-sig") as f:
@@ -691,8 +686,6 @@ def _ecrire_csv(chemin, entetes: list[str], colonnes: list) -> None:
 def exporter_csv(essai, dossier, releve: dict | None = None) -> list:
     """Résultats de la pièce en CSV : courbe prévue (protocole standard), courbe mesurée (s'il y en a une), état de
     chaque couche en fin de charge (relevé C++). Renvoie les fichiers écrits."""
-    import numpy as np
-    from pathlib import Path
     d = Path(dossier)
     d.mkdir(parents=True, exist_ok=True)
     nom = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in essai.code)
@@ -724,9 +717,7 @@ def exporter_pdf(essai, chemin, releve: dict | None = None) -> "Path":
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    import numpy as np
     from matplotlib.backends.backend_pdf import PdfPages
-    from pathlib import Path
     from . import theme
     p = prediction(essai)
     m = mesures(essai)
@@ -806,9 +797,6 @@ def predire_aveugle(chemin_plan, dossier, avancement=None, n_fils: int | None = 
     """Prédit tous les cas du plan (moteur C++, calibration de référence, intervalles à 95 % de
     config/incertitudes.json), écrit PREDICTIONS.json, PREDICTIONS.csv et le sceau SCELLE.json dans `dossier`.
     avancement(i, n, nom) après chaque cas. Renvoie {"predictions", "sceau", "fichiers", "incertitudes"}."""
-    import json
-    import os
-    import densif_core
     av = _aveugle()
     inc = av.incertitudes()
     P = av.predire_plan(chemin_plan, configuration(), inc, n_fils=n_fils or min(3, os.cpu_count() or 1),
@@ -820,8 +808,6 @@ def predire_aveugle(chemin_plan, dossier, avancement=None, n_fils: int | None = 
 
 
 def lire_predictions(dossier) -> dict:
-    import json
-    from pathlib import Path
     return json.loads((Path(dossier) / "PREDICTIONS.json").read_text(encoding="utf-8"))
 
 
