@@ -69,3 +69,10 @@ def test_protocole_libre_refuse(app, page):
     page.calculer()
     attendre_calcul(app, page)
     assert page.resultat is not None and page.resultat["epaisseur_finale_mm"] is not None
+
+
+def test_hors_domaine_signale(app, page):
+    page.champs["M0_pct"].setValue(30.0)                    # au-delà des humidités des essais
+    page.calculer()
+    attendre_calcul(app, page)
+    assert page.resultat is not None and page.hors and "hors du domaine" in page.message.text()

@@ -237,6 +237,10 @@ class PageSimulateur(QWidget):
                 lignes.append(f"Épaisseur après sortie mesurée : {m['e_apres_mm']:.2f} mm.")
         elif e.code == "libre":
             lignes.append("Conditions modifiées : prévision sans mesure correspondante.")
+        self.hors = moteurs.hors_domaine(e)
+        if self.hors:
+            lignes.append("<span style='color:#b00'>⚠ hors du domaine des essais (extrapolation) : "
+                          + " ; ".join(self.hors) + "</span>")
         self.message.setText("<br>".join(lignes))
 
     def fermer(self) -> None:

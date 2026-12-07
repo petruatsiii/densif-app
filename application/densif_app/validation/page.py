@@ -1,6 +1,8 @@
 """Validation croisée par réplicat : chaque pièce prévue par un modèle calibré SANS sa planche. Le calcul (calibration
 de chaque pli, prévisions) est fait par le moteur C++ (densif_core.validation) dans un fil séparé ; cette page affiche
-les erreurs de prédiction, la stabilité des constantes entre plis et les courbes. Affichage seulement."""
+les erreurs de prédiction, les critères de forme et leurs planchers, la stabilité des constantes entre plis, les
+courbes (entières et début de courbe) et les maintiens. Le dernier résultat est gardé dans le dossier utilisateur.
+Affichage seulement."""
 from __future__ import annotations
 
 import math
@@ -90,11 +92,53 @@ class PageValidation(QWidget):
         self.g.setLabel("bottom", "ε")
         self.g.setLabel("left", "σ (MPa)")
         self.g.getAxis("bottom").enableAutoSIPrefix(False)
-        sp.addWidget(self.g)
+        self.g_debut = pg.PlotWidget(title="Début de courbe (ε ≤ 0.12) : partie élastique et coude")
+        self.g_debut.setLabel("bottom", "ε")
+        self.g_debut.setLabel("left", "σ (MPa)")
+        self.g_debut.getAxis("bottom").enableAutoSIPrefix(False)
+        dr = QSplitter(Qt.Vertical)
+        dr.addWidget(self.g)
+        dr.addWidget(self.g_debut)
+        sp.addWidget(dr)
         sp.setSizes([380, 820])
         l3.addWidget(sp)
         self.onglets.addTab(w3, "Courbes")
+        self.t_forme = QTableWidget(0, 6)
+        self.t_forme.setHorizontalHeaderLabels(["critère", "RMS (pièces jamais vues)", "plancher (dispersion entre "
+                                                "planches)", "rapport", "biais (prévu − mesuré)", "n"])
+        wf = QWidget()
+        lf = QVBoxLayout(wf)
+        lf.addWidget(self.t_forme, 1)
+        nf = QLabel("Plancher : écart d'une pièce à la moyenne des pièces des autres planches de son groupe, sur les "
+                    "seules mesures (densif5.analyse.forme.plancher) ; aucun modèle piloté par les conditions "
+                    "initiales ne peut faire mieux. Plis « réplicat » seulement.")
+        nf.setWordWrap(True)
+        lf.addWidget(nf)
+        self.onglets.addTab(wf, "Forme")
+        w4 = QWidget()
+        l4 = QHBoxLayout(w4)
+        sp4 = QSplitter(Qt.Horizontal)
+        g4 = QWidget()
+        lg4 = QVBoxLayout(g4)
+        lg4.addWidget(QLabel("Maintien (pièce prévue sans sa planche) :"))
+        self.maintiens = QComboBox()
+        self.maintiens.currentIndexChanged.connect(self.maintien)
+        lg4.addWidget(self.maintiens)
+        self.info_maintien = QLabel("")
+        self.info_maintien.setWordWrap(True)
+        lg4.addWidget(self.info_maintien)
+        lg4.addStretch(1)
+        sp4.addWidget(g4)
+        self.g_maintien = pg.PlotWidget(title="Maintien : r(t) = σ(t)/σ(fin de charge), mesure (bleu) et prévision (noir)")
+        self.g_maintien.setLabel("bottom", "t depuis la fin de la charge (s)")
+        self.g_maintien.setLabel("left", "r")
+        self.g_maintien.setLogMode(x=True, y=False)
+        sp4.addWidget(self.g_maintien)
+        sp4.setSizes([380, 820])
+        l4.addWidget(sp4)
+        self.onglets.addTab(w4, "Maintiens")
         lay.addWidget(self.onglets, 1)
+        self.charger_derniere()
 
     # -- calcul -------------------------------------------------------------------------------------------------
     def lancer(self) -> None:
@@ -126,9 +170,26 @@ class PageValidation(QWidget):
     def _fini(self, r: dict) -> None:
         self._liberer()
         self.r = r
-        self.etat.setText(f"{len(r['plis'])} pli(s) calculé(s) en {r['duree_s']:.0f} s")
+        texte = f"{len(r['plis'])} pli(s) calculé(s) en {r['duree_s']:.0f} s"
+        if r["plis"]:
+            try:
+                moteurs.sauver_validation(r)
+                texte += " ; résultat gardé (dossier utilisateur)"
+            except OSError as exc:                           # pragma: no cover
+                texte += f" ; résultat non gardé : {exc}"
+        self.etat.setText(texte)
         self.afficher()
         self.onglets.setCurrentIndex(1)
+
+    def charger_derniere(self) -> None:
+        """Affiche la dernière validation sauvée (même modèle C++, même configuration), sans recalculer."""
+        d = moteurs.derniere_validation()
+        if d is None or not d["resultat"].get("plis"):
+            return
+        self.r = d["resultat"]
+        self.etat.setText(f"dernière validation du {d['date']} ({len(self.r['plis'])} pli(s), "
+                          f"{self.r['duree_s']:.0f} s de calcul) : relancer pour la refaire")
+        self.afficher()
 
     # -- affichage -------------------------------------------------------------------------------------------
     def afficher(self) -> None:
@@ -176,6 +237,23 @@ class PageValidation(QWidget):
             self.pieces.addItem(f"{o['conditions'].split(' — ')[0]} ({o['code']}) — pli {nom}")
         self.pieces.blockSignals(False)
         self.courbe(0)
+        # forme : RMS et planchers (plis « réplicat »)
+        fo = moteurs.forme_validation(self.r)
+        self.t_forme.setRowCount(len(fo))
+        for i, (k, d) in enumerate(fo.items()):
+            rap = d["rms"] / d["plancher"] if d["plancher"] and math.isfinite(d["plancher"]) else float("nan")
+            for j, x in enumerate((moteurs.NOMS_FORME.get(k, k), d["rms"], d["plancher"],
+                                   f"×{rap:.1f}" if math.isfinite(rap) else "—", f"{d['biais']:+.3f}", d["n"])):
+                self.t_forme.setItem(i, j, _item(x))
+        self.t_forme.resizeColumnsToContents()
+        # maintiens
+        self.lignes_maintien = [(nom, o) for nom, _, ev in plis for o in (ev.get("maintiens") or {}).get("lignes", [])]
+        self.maintiens.blockSignals(True)
+        self.maintiens.clear()
+        for nom, o in self.lignes_maintien:
+            self.maintiens.addItem(f"{o['conditions'].split(' — ')[0]} ({o['code']}) — pli {nom}")
+        self.maintiens.blockSignals(False)
+        self.maintien(0)
 
     def courbe(self, i: int) -> None:
         if not 0 <= i < len(getattr(self, "lignes", [])):
@@ -185,8 +263,38 @@ class PageValidation(QWidget):
         self.g.clear()
         self.g.plot(o["eps_mes"], o["sig_mes"], pen=pg.mkPen("#1f77b4", width=2))
         self.g.plot(o["eps_bois"], o["sigma_MPa"], pen=pg.mkPen("k", width=2, style=Qt.DashLine))
-        self.info_piece.setText(f"RMS log10 {o['rms_log']:.4f}, biais {o['biais_log']:+.4f} ; "
-                                f"modèle calibré sans la planche de cette pièce (pli {nom}).")
+        import numpy as np
+        self.g_debut.clear()
+        for e_, s_, pen in ((o["eps_mes"], o["sig_mes"], pg.mkPen("#1f77b4", width=2)),
+                            (o["eps_bois"], o["sigma_MPa"], pg.mkPen("k", width=2, style=Qt.DashLine))):
+            e_, s_ = np.asarray(e_), np.asarray(s_)
+            m = e_ <= 0.12
+            self.g_debut.plot(e_[m], s_[m], pen=pen)
+        f = o.get("forme") or {}
+        t = [f"RMS log10 {o['rms_log']:.4f}, biais {o['biais_log']:+.4f} ; modèle calibré sans la planche de cette "
+             f"pièce (pli {nom})."]
+        if f:
+            t.append("Forme (prévu − mesuré) : " + ", ".join(
+                f"{moteurs.NOMS_FORME.get(k, k)} {v:+.3f}" for k, v in f.items() if math.isfinite(v)) + ".")
+        essai = next((e for e in moteurs.essais() if e.code == o["code"]), None)
+        hors = moteurs.hors_domaine(essai) if essai is not None else []
+        if hors:
+            t.append("<span style='color:#b00'>⚠ hors du domaine des essais : " + " ; ".join(hors) + "</span>")
+        self.info_piece.setText("<br>".join(t))
+
+    def maintien(self, i: int) -> None:
+        if not 0 <= i < len(getattr(self, "lignes_maintien", [])):
+            return
+        import numpy as np
+        import pyqtgraph as pg
+        nom, o = self.lignes_maintien[i]
+        t = np.asarray(o["t"], float)
+        m = t > 0                                            # échelle logarithmique du temps
+        self.g_maintien.clear()
+        self.g_maintien.plot(t[m], np.asarray(o["r_mesure"])[m], pen=pg.mkPen("#1f77b4", width=2))
+        self.g_maintien.plot(t[m], np.asarray(o["r_prevu"])[m], pen=pg.mkPen("k", width=2, style=Qt.DashLine))
+        self.info_maintien.setText(f"RMS sur r {o['rms']:.4f}, biais {o['biais']:+.4f} ; modèle calibré sans la "
+                                   f"planche de cette pièce (pli {nom}).")
 
     def fermer(self) -> None:
         if self._calcul is not None:

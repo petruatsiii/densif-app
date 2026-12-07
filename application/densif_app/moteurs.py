@@ -429,6 +429,94 @@ def jeux(complet: bool = False) -> dict:
     return out
 
 
+# Domaine des essais (densif5.resolution.simulation_libre.DOMAINE) : clé de la référence → attribut de l'essai
+_ATTRIBUTS_DOMAINE = {"humidite_pct": ("M0_pct", "humidité initiale M0", "%"),
+                      "T_piece_C": ("T_initiale_C", "température initiale de la pièce", "°C"),
+                      "T_plateaux_C": ("T_plateaux_C", "température des plateaux", "°C"),
+                      "vitesse_mm_min": ("v_mm_min", "vitesse de la traverse", "mm/min"),
+                      "masse_volumique_anhydre_kg_m3": ("rho0", "masse volumique anhydre ρ0", "kg/m³"),
+                      "taux_compression": ("taux_compression", "taux de compression", "—")}
+
+
+def hors_domaine(essai) -> list[str]:
+    """Conditions de la pièce hors du domaine couvert par les essais (phases A, B, C), d'après le DOMAINE de la
+    référence (resolution/simulation_libre.py) : au-delà, la prévision est une extrapolation."""
+    chemins.activer_reference()
+    from densif5.resolution.simulation_libre import DOMAINE
+    out = []
+    for k, (a, b) in DOMAINE.items():
+        attr, nom, u = _ATTRIBUTS_DOMAINE[k]
+        v = getattr(essai, attr, None)
+        if attr == "taux_compression" and not v:
+            v = 0.60                                         # défaut du protocole (comme simulation_libre)
+        if v is not None and not a <= float(v) <= b:
+            u = "" if u == "—" else f" {u}"
+            out.append(f"{nom} = {float(v):g}{u} (essais : {a:g} à {b:g}{u})")
+    return out
+
+
+def forme_validation(res: dict) -> dict:
+    """Critères de forme des plis « réplicat » (densif5.analyse.forme.synthese : RMS, biais, n) et leurs planchers
+    (forme.plancher : dispersion entre planches, sur les seules mesures), comme le rapport de `valider`."""
+    chemins.activer_reference()
+    from densif5.analyse import forme
+    lig = [o for nom, _, ev in res["plis"] if nom.startswith("réplicat") for o in ev["lignes"]]
+    if not lig:
+        return {}
+    syn, pl = forme.synthese(lig), forme.plancher(lig, configuration()["projet"]["indicateurs"])
+    return {k: {**d, "plancher": pl.get(k, float("nan"))} for k, d in syn.items()}
+
+
+NOMS_FORME = {"E_app": "module apparent (log10)", "sigma_y": "limite élastique σ_y (log10)",
+              "sigma_pl": "contrainte de plateau (log10)", "pente_rel": "pente relative du plateau",
+              "eps_D": "début de densification ε_D", "remontee": "raideur de la densification (log10)",
+              "E_el": "pente élastique, fenêtre fine (log10)", "sigma_coude": "contrainte au coude (log10)",
+              "eps_coude": "déformation au coude", "larg_coude": "largeur du coude"}
+
+
+def empreinte_configuration() -> str:
+    """Empreinte de la configuration de référence (une mise à jour du modèle la change)."""
+    import hashlib
+    import json
+    t = json.dumps(configuration(), sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(t.encode("utf-8")).hexdigest()[:16]
+
+
+def fichier_validation():
+    return chemins.dossier_utilisateur() / "validation" / "derniere_validation.pickle"
+
+
+def sauver_validation(res: dict) -> "Path":
+    """Garde le résultat de la dernière validation (dossier utilisateur) pour ne pas relancer le calcul."""
+    import datetime
+    import pickle
+    f = fichier_validation()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    d = {"resultat": res, "date": datetime.datetime.now().strftime("%d/%m/%Y %H:%M"),
+         "application": versions().application, "modele": versions().modele_cpp,
+         "configuration": empreinte_configuration()}
+    tmp = f.with_suffix(".tmp")
+    tmp.write_bytes(pickle.dumps(d))
+    tmp.replace(f)
+    return f
+
+
+def derniere_validation() -> dict | None:
+    """{"resultat", "date", "application", "modele", "configuration"} de la dernière validation sauvée, ou None
+    (absente, illisible, ou calculée par un autre modèle C++ ou une autre configuration de référence)."""
+    import pickle
+    f = fichier_validation()
+    if not f.is_file():
+        return None
+    try:
+        d = pickle.loads(f.read_bytes())
+    except Exception:
+        return None
+    if d.get("modele") != versions().modele_cpp or d.get("configuration") != empreinte_configuration():
+        return None
+    return d
+
+
 def valider(journal=None, plis=None, max_evaluations=None, arret=None) -> dict:
     """Validation croisée par réplicat, toutes les simulations en C++ (densif_core.validation.valider).
     journal(texte) : avancement ; arret() → True : interruption entre deux plis (résultats partiels)."""
