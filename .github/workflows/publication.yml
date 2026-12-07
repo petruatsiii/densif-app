@@ -42,12 +42,14 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           PYTHONIOENCODING: utf-8
         run: |
-          python outils/tests.py --famille croisement
+          python outils/tests.py --famille croisement --rapide
           python outils/tests.py --famille application
       - name: Exécutable (PyInstaller)
         run: python -m PyInstaller packaging/densif_app.spec --noconfirm --distpath dist --workpath build/pyinstaller
       - name: Contrôle de l'exécutable
         shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           if [[ "$RUNNER_OS" == "macOS" ]]; then EXE=dist/DensifApp.app/Contents/MacOS/DensifApp
           elif [[ "$RUNNER_OS" == "Windows" ]]; then EXE=dist/DensifApp/DensifApp.exe

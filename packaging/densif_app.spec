@@ -40,4 +40,4 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="DensifApp", console=F
 coll = COLLECT(exe, a.binaries, a.datas, name="DensifApp")
 if sys.platform == "darwin":
     app = BUNDLE(coll, name="DensifApp.app", bundle_identifier="be.uclouvain.densif-app",
-                 info_plist={"CFBundleShortVersionString": "0.1.0", "NSHighResolutionCapable": True})
+                 info_plist={"CFBundleShortVersionString": "0.5.0", "NSHighResolutionCapable": True})

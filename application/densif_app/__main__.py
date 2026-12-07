@@ -1,7 +1,8 @@
 """Point d'entrée : python -m densif_app (ou l'exécutable installé).
 
   --verifier FICHIER.json   contrôle sans fenêtre (intégration continue, installateurs) : versions des deux
-                            moteurs et comparaison C++ / Python ; code de sortie 0 si tout est cohérent.
+                            moteurs, comparaison C++ / Python, lecture des essais, une pièce calculée par le C++,
+                            ouverture de chaque page ; code de sortie 0 si tout est cohérent.
 """
 import json
 import sys
@@ -21,10 +22,35 @@ def verifier(chemin: str) -> int:
         chemins.activer_reference()
         from densif5.configuration import charger_tout
         r["constantes_lues"] = len(charger_tout()["materiau"])
+        try:
+            r.update(verifier_pages())
+        except Exception as exc:                     # rapporté dans le fichier, contrôle en échec
+            r["erreur_pages"] = f"{type(exc).__name__} : {exc}"
+            ok = False
     r["ok"] = ok
     with open(chemin, "w", encoding="utf-8") as f:
         json.dump(r, f, indent=2, ensure_ascii=False)
     return 0 if ok else 1
+
+
+def verifier_pages() -> dict:
+    """Essais lus, une pièce calculée (C++), validation croisée importable, chaque page ouverte (sans écran)."""
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    import densif_core.validation  # noqa: F401  (partie Python du paquet du moteur)
+    from . import moteurs
+    from .fenetre import FenetrePrincipale
+    e = next(x for x in moteurs.essais() if x.phase == "A")
+    p = moteurs.prediction(e)
+    app = QApplication.instance() or QApplication([])
+    f = FenetrePrincipale()
+    for i in range(f.pile.count()):
+        f.navigation.setCurrentRow(i)
+        app.processEvents()
+    f.close()
+    return {"essais_lus": len(moteurs.essais()), "piece_calculee": e.code, "e_apres_prevu_mm": p["e_apres_mm"],
+            "pages_ouvertes": f.pile.count()}
 
 
 def main() -> int:
