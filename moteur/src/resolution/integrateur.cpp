@@ -69,109 +69,179 @@ void Simulation::avancer_phase() {
 }
 
 void Simulation::simuler() {
+  if (bloc_ != Etape::debut) pas();  // termine le pas commencé
   for (avancer_phase(); !termine(); avancer_phase()) pas();
 }
 
-void Simulation::pas() {
+Simulation::Etape Simulation::commencer_pas() {
   avancer_phase();
-  if (termine()) return;
+  if (termine()) return Etape::debut;
   const Phase& f = phases_[i_phase_];
-  const std::size_t n = o_.n_couches;
-  const std::vector<double>& h0 = plaque_.h0_mm;
   double dt = f.nom != "maintien" ? o_.dt_s : std::min(o_.dt_s * (1.0 + (t_ - f.t_debut_s) / 2.0), o_.dt_maintien_max_s);
   dt = std::min(dt, f.t_fin_s() - t_);
   t_ += dt;
-  const double u = f.course(t_);
-  if (f.nom == "charge" || f.nom == "maintien") {
-    auto t0 = Horloge::now();
-    std::vector<double> T_meca = plaque_.T_C, M_meca = plaque_.M;
-    if (o_.mode_moyenne) {
-      double sw = 0.0, sT = 0.0, sM = 0.0;
-      for (std::size_t i = 0; i < n; ++i) {
-        sT += plaque_.T_C[i] * h0[i];
-        sM += plaque_.M[i] * h0[i];
-        sw += h0[i];
-      }
-      T_meca.assign(n, sT / sw);
-      M_meca.assign(n, sM / sw);
-    }
-    mecanique::EtatsCouches et = mecanique::etats_couches(T_meca, M_meca, rr_, p_, h0, M_gonfl_);
-    chronos_.secondes[Chronos::modules] += ecoule(t0);
-    t0 = Horloge::now();
-    double s = 0.0;
-    if (o_.visqueux) {
-      if (o_.biot > 0) {
-        et.p_pores.resize(n);
-        for (std::size_t i = 0; i < n; ++i)
-          et.p_pores[i] = hydrique::pression_pores_MPa(T_meca[i], M_meca[i], eps_[i], eD_pores_, o_.biot);
-        et.p_pores_prec = pp_prec_;
-        pp_prec_ = et.p_pores;
-      }
-      if (o_.retrait_par_pct > 0) {
-        et.d_libre.resize(n);
-        for (std::size_t i = 0; i < n; ++i) et.d_libre[i] = o_.retrait_par_pct * dM_signe_[i];
-      }
-      if (o_.mecanosorption > 0 && s_prec_ > 0) {
-        et.d_ms.resize(n);
-        for (std::size_t i = 0; i < n; ++i)
-          et.d_ms[i] = o_.mecanosorption * s_prec_ / (E_ms_ != 0.0 ? E_ms_ : std::max(et.E[i], 1e-6)) * dM_prec_[i] / 100.0;
-      }
-      mecanique::ResultatPas r;
-      if (o_.deux_branches) {
-        r = mecanique::pas_deux_branches(u, h0, eps_, ps_, sw_, et, A_ * fA_, o_.k_N_mm, dt, o_.C_visc, q_,
-                                         mecanique::EPS_REF_PAR_S, 60, 1e-10, s_fix_);
-        sw_ = r.sw;
-        if (o_.temps_fixation_s > 0) s_fix_ = mecanique::fixation(r.eps, s_fix_, et, dt, o_.temps_fixation_s);
-      } else {
-        r = mecanique::pas(u, h0, eps_, ps_, s_prec_, et, A_ * fA_, o_.k_N_mm, dt, o_.C_visc, q_);
-      }
-      s = r.sigma;
-      ps_ = std::move(r.ep);
-      eps_ = std::move(r.eps);
-      q_ = std::move(r.q);
-      chronos_.iterations_newton += r.iterations;
-      s_prec_ = s;
-    } else {
-      auto r = mecanique::contrainte_pour_course(u, h0, et, A_ * fA_, o_.k_N_mm);
-      s = r.first;
-      eps_ = std::move(r.second);
-      s_prec_ = s;
-    }
-    chronos_.secondes[Chronos::mecanique] += ecoule(t0);
-    if (f.nom == "charge") {
-      res_.t_s.push_back(t_);
-      res_.course_mm.push_back(u);
-      res_.course_bois_mm.push_back(produit(h0, eps_));
-      res_.sigma_MPa.push_back(s * fA_);
-      res_.eps_couches.push_back(eps_);
-      res_.T_couches.push_back(plaque_.T_C);
-      res_.M_couches.push_back(plaque_.M);
-    } else {
-      res_.t_maintien_s.push_back(t_ - f.t_debut_s);
-      res_.sigma_maintien_MPa.push_back(s * fA_);
-    }
+  dt_ = dt;
+  u_ = f.course(t_);
+  return (f.nom == "charge" || f.nom == "maintien") ? Etape::modules : Etape::thermique;
+}
+
+Simulation::Etape Simulation::apres(Etape e) const {
+  switch (e) {
+    case Etape::modules: return Etape::mecanique;
+    case Etape::mecanique: return Etape::thermique;
+    case Etape::thermique: return o_.sechage ? Etape::sechage : Etape::debut;
+    default: return Etape::debut;
   }
+}
+
+void Simulation::bloc_modules() {
+  const std::size_t n = o_.n_couches;
+  const std::vector<double>& h0 = plaque_.h0_mm;
+  auto t0 = Horloge::now();
+  T_meca_ = plaque_.T_C;
+  M_meca_ = plaque_.M;
+  if (o_.mode_moyenne) {
+    double sw = 0.0, sT = 0.0, sM = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+      sT += plaque_.T_C[i] * h0[i];
+      sM += plaque_.M[i] * h0[i];
+      sw += h0[i];
+    }
+    T_meca_.assign(n, sT / sw);
+    M_meca_.assign(n, sM / sw);
+  }
+  et_ = mecanique::etats_couches(T_meca_, M_meca_, rr_, p_, h0, M_gonfl_);
+  chronos_.secondes[Chronos::modules] += ecoule(t0);
+}
+
+void Simulation::bloc_mecanique() {
+  const Phase& f = phases_[i_phase_];
+  const std::size_t n = o_.n_couches;
+  const std::vector<double>& h0 = plaque_.h0_mm;
+  const double dt = dt_, u = u_;
+  mecanique::EtatsCouches& et = et_;
+  auto t0 = Horloge::now();
+  double s = 0.0;
+  if (o_.visqueux) {
+    if (o_.biot > 0) {
+      et.p_pores.resize(n);
+      for (std::size_t i = 0; i < n; ++i)
+        et.p_pores[i] = hydrique::pression_pores_MPa(T_meca_[i], M_meca_[i], eps_[i], eD_pores_, o_.biot);
+      et.p_pores_prec = pp_prec_;
+      pp_prec_ = et.p_pores;
+    }
+    if (o_.retrait_par_pct > 0) {
+      et.d_libre.resize(n);
+      for (std::size_t i = 0; i < n; ++i) et.d_libre[i] = o_.retrait_par_pct * dM_signe_[i];
+    }
+    if (o_.mecanosorption > 0 && s_prec_ > 0) {
+      et.d_ms.resize(n);
+      for (std::size_t i = 0; i < n; ++i)
+        et.d_ms[i] = o_.mecanosorption * s_prec_ / (E_ms_ != 0.0 ? E_ms_ : std::max(et.E[i], 1e-6)) * dM_prec_[i] / 100.0;
+    }
+    mecanique::ResultatPas r;
+    if (o_.deux_branches) {
+      r = mecanique::pas_deux_branches(u, h0, eps_, ps_, sw_, et, A_ * fA_, o_.k_N_mm, dt, o_.C_visc, q_,
+                                       mecanique::EPS_REF_PAR_S, 60, 1e-10, s_fix_);
+      sw_ = r.sw;
+      if (o_.temps_fixation_s > 0) s_fix_ = mecanique::fixation(r.eps, s_fix_, et, dt, o_.temps_fixation_s);
+    } else {
+      r = mecanique::pas(u, h0, eps_, ps_, s_prec_, et, A_ * fA_, o_.k_N_mm, dt, o_.C_visc, q_);
+    }
+    s = r.sigma;
+    ps_ = std::move(r.ep);
+    eps_ = std::move(r.eps);
+    q_ = std::move(r.q);
+    chronos_.iterations_newton += r.iterations;
+    s_prec_ = s;
+  } else {
+    auto r = mecanique::contrainte_pour_course(u, h0, et, A_ * fA_, o_.k_N_mm);
+    s = r.first;
+    eps_ = std::move(r.second);
+    s_prec_ = s;
+  }
+  chronos_.secondes[Chronos::mecanique] += ecoule(t0);
+  if (f.nom == "charge") {
+    res_.t_s.push_back(t_);
+    res_.course_mm.push_back(u);
+    res_.course_bois_mm.push_back(produit(h0, eps_));
+    res_.sigma_MPa.push_back(s * fA_);
+    res_.eps_couches.push_back(eps_);
+    res_.T_couches.push_back(plaque_.T_C);
+    res_.M_couches.push_back(plaque_.M);
+  } else {
+    res_.t_maintien_s.push_back(t_ - f.t_debut_s);
+    res_.sigma_maintien_MPa.push_back(s * fA_);
+  }
+}
+
+void Simulation::bloc_thermique() {
+  const Phase& f = phases_[i_phase_];
+  const std::size_t n = o_.n_couches;
+  const std::vector<double>& h0 = plaque_.h0_mm;
   for (std::size_t i = 0; i < n; ++i) plaque_.h_mm[i] = h0[i] * (1.0 - eps_[i]);
   if (o_.expansion_laterale != 0.0 && f.nom == "charge")
     fA_ = 1.0 + o_.expansion_laterale * produit(h0, eps_) / piece_.e0_mm;
   auto t0 = Horloge::now();
-  thermique::pas_implicite(plaque_, f.bas, f.haut, dt, &p_);
+  thermique::pas_implicite(plaque_, f.bas, f.haut, dt_, &p_);
   chronos_.secondes[Chronos::thermique] += ecoule(t0);
-  if (o_.sechage) {  // la vapeur s'échappe par les lumens encore ouverts de chaque couche
-    t0 = Horloge::now();
-    const std::vector<double> M_av = plaque_.M;
-    std::vector<double> tau(n);
-    const double eD = 1.0 - p_.alpha_densification * rr_;
-    for (std::size_t i = 0; i < n; ++i) tau[i] = tau_v_ / hydrique::facteur_porosite(eps_[i], eD);
-    hydrique::secher(plaque_, p_, dt, tau);
-    if (o_.visqueux)
-      for (std::size_t i = 0; i < n; ++i) {
-        dM_prec_[i] = std::fabs(plaque_.M[i] - M_av[i]);
-        dM_signe_[i] = M_av[i] - plaque_.M[i];
-      }
-    chronos_.secondes[Chronos::sechage] += ecoule(t0);
+}
+
+void Simulation::bloc_sechage() {  // la vapeur s'échappe par les lumens encore ouverts de chaque couche
+  const std::size_t n = o_.n_couches;
+  auto t0 = Horloge::now();
+  const std::vector<double> M_av = plaque_.M;
+  std::vector<double> tau(n);
+  const double eD = 1.0 - p_.alpha_densification * rr_;
+  for (std::size_t i = 0; i < n; ++i) tau[i] = tau_v_ / hydrique::facteur_porosite(eps_[i], eD);
+  hydrique::secher(plaque_, p_, dt_, tau);
+  if (o_.visqueux)
+    for (std::size_t i = 0; i < n; ++i) {
+      dM_prec_[i] = std::fabs(plaque_.M[i] - M_av[i]);
+      dM_signe_[i] = M_av[i] - plaque_.M[i];
+    }
+  chronos_.secondes[Chronos::sechage] += ecoule(t0);
+}
+
+namespace {
+const char* nom_etape(int e) {
+  static const char* noms[] = {"", "modules", "mecanique", "thermique", "sechage"};
+  return noms[e];
+}
+}  // namespace
+
+std::string Simulation::prochain_bloc() const {
+  if (bloc_ != Etape::debut) return nom_etape(static_cast<int>(bloc_));
+  // sans pas commencé : premier bloc du prochain pas (sans modifier l'état)
+  std::size_t i = i_phase_;
+  while (i < phases_.size() && !(t_ < phases_[i].t_fin_s() - 1e-9)) ++i;
+  if (i >= phases_.size()) return "";
+  return (phases_[i].nom == "charge" || phases_[i].nom == "maintien") ? "modules" : "thermique";
+}
+
+std::string Simulation::sous_calcul() {
+  if (bloc_ == Etape::debut) {
+    bloc_ = commencer_pas();
+    if (bloc_ == Etape::debut) return "";
   }
-  ++chronos_.pas;
+  const Etape e = bloc_;
+  switch (e) {
+    case Etape::modules: bloc_modules(); break;
+    case Etape::mecanique: bloc_mecanique(); break;
+    case Etape::thermique: bloc_thermique(); break;
+    case Etape::sechage: bloc_sechage(); break;
+    default: break;
+  }
+  bloc_ = apres(e);
+  if (bloc_ == Etape::debut) ++chronos_.pas;
+  return nom_etape(static_cast<int>(e));
+}
+
+void Simulation::pas() {
+  if (bloc_ == Etape::debut && (avancer_phase(), termine())) return;
+  do {
+    sous_calcul();
+  } while (bloc_ != Etape::debut);
 }
 
 void Simulation::ouvrir(const ConstantesOuverture& k) {

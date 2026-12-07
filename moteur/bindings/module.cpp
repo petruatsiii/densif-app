@@ -570,7 +570,13 @@ void lier_resolution(py::module_& m) {
            }), py::arg("essai"), py::arg("config"), py::arg("params") = py::none(),
            py::arg("mode") = "couches", py::arg("n") = py::none(), py::arg("dt") = py::none(),
            py::arg("avec_maintien") = false)
-      .def("pas", [](SimulationPy& s) { py::gil_scoped_release libre; s.sim.pas(); }, "Avance d'un pas de temps.")
+      .def("pas", [](SimulationPy& s) { py::gil_scoped_release libre; s.sim.pas(); },
+           "Avance d'un pas de temps (termine le pas commencé par sous_calcul).")
+      .def("sous_calcul", [](SimulationPy& s) { py::gil_scoped_release libre; return s.sim.sous_calcul(); },
+           "Calcule un seul bloc du pas en cours (modules, mecanique, thermique, sechage) et renvoie son nom "
+           "(\"\" si terminé). Une suite de sous_calcul() donne exactement le même résultat que pas().")
+      .def_property_readonly("prochain_bloc", [](const SimulationPy& s) { return s.sim.prochain_bloc(); })
+      .def_property_readonly("pas_en_cours", [](const SimulationPy& s) { return s.sim.pas_en_cours(); })
       .def("simuler", [](SimulationPy& s) { py::gil_scoped_release libre; s.sim.simuler(); }, "Va jusqu'à la fin.")
       .def_property_readonly("termine", [](const SimulationPy& s) { return s.sim.termine(); })
       .def_property_readonly("t_s", [](const SimulationPy& s) { return s.sim.t(); })
@@ -586,8 +592,26 @@ void lier_resolution(py::module_& m) {
         d["eps"] = vers_tableau(s.sim.eps());
         d["eps_p"] = vers_tableau(s.sim.eps_p());
         d["sigma_MPa"] = s.sim.sigma();
+        d["dt_s"] = s.sim.dt_pas();
+        d["pas_en_cours"] = s.sim.pas_en_cours();
+        d["prochain_bloc"] = s.sim.prochain_bloc();
+        // Transition vitreuse de la paroi (Kwei, loi de la paroi en place ; lignine sinon) : T − Tg par couche
+        const Parametres& p = s.sim.parametres();
+        const auto& M = s.sim.plaque().M;
+        std::vector<double> tg(M.size());
+        for (std::size_t i = 0; i < M.size(); ++i)
+          tg[i] = p.loi_paroi == densif::materiau::LoiParoi::en_place
+                      ? mat::kwei(mat::fraction_eau(M[i]), p.en_place.Tg_sec_C, p.Tg_eau_C, p.en_place.k, p.en_place.q)
+                      : mat::Tg(M[i], densif::materiau::Constituant::lignine, p);
+        d["Tg_C"] = vers_tableau(tg);
+        const auto& et = s.sim.etats();  // dernier bloc « modules » (None avant le premier)
+        d["E_MPa"] = tableau_ou_none(et.E);
+        d["E_r_MPa"] = tableau_ou_none(et.E_r);
+        d["sc_MPa"] = tableau_ou_none(et.sc);
+        d["eD"] = tableau_ou_none(et.eD);
         return d;
-      }, "Copie de l'état de toutes les couches.")
+      }, "Copie de l'état de toutes les couches : T, M, Tg, épaisseurs, déformations totale et visqueuse, "
+         "modules (E, E_r), contraintes d'effondrement sc et déformations de densification eD du dernier bloc modules.")
       .def("resultat", [](const SimulationPy& s) { return resultat_dict(s.sim, s.e0_mm); })
       .def("ouvrir", [](SimulationPy& s, const py::dict& config) {
         const auto k = bi::constantes_ouverture(config);

@@ -18,9 +18,12 @@ class FenetrePrincipale(QMainWindow):
         self.navigation = QListWidget()
         self.navigation.setFixedWidth(210)
         self.pile = QStackedWidget()
-        for _, titre, etape, desc in PAGES:
+        self.pages = {}
+        for ident, titre, etape, desc in PAGES:
             self.navigation.addItem(titre)
-            self.pile.addWidget(PageAVenir(titre, etape, desc))
+            page = self._page(ident) or PageAVenir(titre, etape, desc)
+            self.pages[ident] = page
+            self.pile.addWidget(page)
         self.navigation.addItem("À propos")
         self.a_propos = PageAPropos()
         self.pile.addWidget(self.a_propos)
@@ -34,6 +37,20 @@ class FenetrePrincipale(QMainWindow):
             f"Moteur C++ {v.moteur_cpp or 'absent'} · modèle {v.modele_cpp or '—'} · référence Python "
             f"{v.reference_python or 'absente'}")
         self.navigation.setCurrentRow(len(PAGES))
+
+    @staticmethod
+    def _page(ident: str):
+        """Pages réalisées (les autres affichent l'étape du plan où elles arrivent)."""
+        if ident == "suivi":
+            from .suivi import PageSuivi
+            return PageSuivi()
+        return None
+
+    def closeEvent(self, ev):
+        for p in self.pages.values():
+            if hasattr(p, "fermer"):
+                p.fermer()
+        super().closeEvent(ev)
 
     def _menus(self) -> None:
         m = self.menuBar().addMenu("&Fichier")

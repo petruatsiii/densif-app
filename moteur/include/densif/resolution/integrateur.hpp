@@ -58,8 +58,19 @@ class Simulation {
   Simulation(const Piece& piece, std::vector<Phase> phases, const materiau::Parametres& p,
              const OptionsIntegrateur& o);
   bool termine() const { return i_phase_ >= phases_.size(); }
-  // Avance d'un pas de temps (rien si la simulation est terminée).
+  // Avance d'un pas de temps (rien si la simulation est terminée). Si un pas est commencé (sous_calcul), le termine.
   void pas();
+  // Un seul bloc du pas en cours : « modules » (états des couches : modules, seuils), « mecanique » (Newton),
+  // « thermique » (conduction, épaisseurs des couches), « sechage ». Un pas = la suite de ces blocs ; les calculs
+  // sont exactement ceux de pas(). Renvoie le nom du bloc calculé ("" si la simulation est terminée).
+  std::string sous_calcul();
+  // Bloc qui sera calculé au prochain sous_calcul() ("" si terminé).
+  std::string prochain_bloc() const;
+  // true si un pas est commencé et pas encore terminé.
+  bool pas_en_cours() const { return bloc_ != Etape::debut; }
+  // États des couches (modules, seuils) du dernier bloc « modules » (vide avant le premier).
+  const mecanique::EtatsCouches& etats() const { return et_; }
+  double dt_pas() const { return dt_; }
   void simuler();
   // Ouverture (après simuler) : modèle à deux branches → simulation de la remontée, du suivi et de la sortie ;
   // sinon recouvrance couche par couche (E11). Seulement avec la viscosité (comme la référence).
@@ -69,6 +80,7 @@ class Simulation {
   const OuvertureCouches& ouverture_couches() const { return ouv_couches_; }
   const OuvertureDeux& ouverture_deux() const { return ouv_deux_; }
   const Piece& piece() const { return piece_; }
+  const materiau::Parametres& parametres() const { return p_; }
 
   const Resultat& resultat() const { return res_; }
   const Chronos& chronos() const { return chronos_; }
@@ -82,6 +94,18 @@ class Simulation {
 
  private:
   void avancer_phase();
+  enum class Etape { debut, modules, mecanique, thermique, sechage };
+  Etape commencer_pas();          // début du pas (temps, course) : première étape à calculer
+  void bloc_modules();
+  void bloc_mecanique();
+  void bloc_thermique();
+  void bloc_sechage();
+  Etape apres(Etape e) const;
+
+  Etape bloc_ = Etape::debut;     // prochain bloc du pas en cours (debut : aucun pas commencé)
+  double dt_ = 0.0, u_ = 0.0;
+  mecanique::EtatsCouches et_;
+  std::vector<double> T_meca_, M_meca_;
 
   Piece piece_;
   std::vector<Phase> phases_;

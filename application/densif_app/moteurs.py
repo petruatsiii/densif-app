@@ -69,3 +69,47 @@ def comparer_tridiagonal(n: int = 41, repetitions: int = 2000) -> Chrono:
     t2 = time.perf_counter()
     return Chrono("système tridiagonal (conduction)", n, repetitions, t1 - t0, t2 - t1,
                   float(np.max(np.abs(x_cpp / x_py - 1))))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Données et configuration (lecture par le modèle de référence : Excel, courbes, JSON ; aucun calcul du modèle)
+# ---------------------------------------------------------------------------------------------------------------
+_CACHE: dict = {}
+
+
+def configuration() -> dict:
+    """Configuration de référence (reference_python/config, calibration E14)."""
+    if "config" not in _CACHE:
+        chemins.activer_reference()
+        from densif5.configuration import charger_tout
+        _CACHE["config"] = charger_tout()
+    return _CACHE["config"]
+
+
+def essais() -> list:
+    """Essais utilisables (Excel et courbes de presse de la référence)."""
+    if "essais" not in _CACHE:
+        chemins.activer_reference()
+        from densif5.donnees.chargement import charger_essais
+        _CACHE["essais"] = [e for e in charger_essais(configuration(), journal=lambda *a: None) if e.utilisable]
+    return _CACHE["essais"]
+
+
+def libelle_essai(e) -> str:
+    """Pièce désignée par ses conditions, code entre parenthèses (comme indicateurs.csv)."""
+    return f"{e.etiquette(avec_code=False)} ({e.code})"
+
+
+def simulation(essai, avec_maintien: bool = True):
+    """Simulation C++ reprenable d'une pièce (charge + maintien) avec la configuration de référence."""
+    import densif_core
+    return densif_core.Simulation(essai, configuration(), avec_maintien=avec_maintien)
+
+
+def duree_reference(essai, avec_maintien: bool = True) -> float:
+    """Durée (s) du même calcul par le moteur Python de référence (comparaison seulement)."""
+    chemins.activer_reference()
+    from densif5.resolution import integrateur
+    t0 = time.perf_counter()
+    integrateur.simuler_charge(essai, configuration(), avec_maintien=avec_maintien)
+    return time.perf_counter() - t0

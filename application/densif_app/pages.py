@@ -17,7 +17,7 @@ PAGES = [
     ("schema", "Grand schéma", "J7", "Schéma interactif du modèle : zoom, niveaux de détail, fiches par bloc."),
     ("animations", "Animations", "J8", "Ce que modélise chaque équation, calculé par le moteur C++."),
     ("explications", "Explications", "J9", "Le modèle bloc par bloc, histoire E0 → E14, limites, glossaire."),
-    ("suivi", "Suivi du calcul", "J4", "Chronométrage par bloc, pas à pas, ordre des calculs."),
+    ("suivi", "Suivi du calcul", "J4", "Chronométrage par bloc, pas à pas, inspecteur des couches."),
     ("outils", "Outils", "J10", "Sensibilité, comparaison de scénarios, export, prédiction à l'aveugle."),
 ]
 
