@@ -371,6 +371,31 @@ def briques() -> list[dict]:
     return out
 
 
+def fiche_constante(chemin: str) -> str | None:
+    """Fiche Markdown d'une constante (contenu/constantes/<chemin>.md : sens physique, effet d'une variation, avec
+    la source dans la documentation de la référence) ; None si elle n'existe pas (« source à compléter »)."""
+    f = chemins.dossier_contenu() / "constantes" / f"{chemin}.md"
+    return f.read_text(encoding="utf-8") if f.is_file() else None
+
+
+def effet_variation(essai, chemin: str, fraction: float = 0.10, valeurs: dict | None = None,
+                    choix: dict | None = None) -> dict:
+    """Effet MESURÉ (moteur C++) d'une variation de ±fraction de la constante `chemin` autour de sa valeur courante
+    (constantes `valeurs` et briques `choix` déjà modifiées comprises) : σ en fin de charge et épaisseur après sortie
+    à −fraction, 0, +fraction. {"valeur", "x": [v−, v, v+], "sigma_fin_MPa": [...], "e_apres_mm": [...]}."""
+    base = dict(valeurs or {})
+    v0 = float(base.get(chemin, next(c["valeur"] for c in constantes() if c["chemin"] == chemin)))
+    if v0 == 0.0:
+        raise ValueError("valeur nulle : une variation relative est sans objet")
+    xs = [v0 * (1.0 - fraction), v0, v0 * (1.0 + fraction)]
+    sig, ep = [], []
+    for x in xs:
+        r = prediction(essai, config_modifiee({**base, chemin: x}, choix))
+        sig.append(float(r["sigma_MPa"][-1]))
+        ep.append(float(r["e_apres_mm"]))
+    return {"valeur": v0, "x": xs, "sigma_fin_MPa": sig, "e_apres_mm": ep, "fraction": fraction}
+
+
 def dossier_jeux():
     d = chemins.dossier_utilisateur() / "jeux_constantes"
     d.mkdir(parents=True, exist_ok=True)

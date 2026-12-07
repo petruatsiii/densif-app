@@ -37,6 +37,34 @@ class _Effet(QThread):
             self.erreur.emit(str(exc))
 
 
+class _Variation(QThread):
+    fini = Signal(object, str)
+    erreur = Signal(str)
+
+    def __init__(self, essai, chemin, valeurs, choix):
+        super().__init__()
+        self.essai, self.chemin, self.valeurs, self.choix = essai, chemin, dict(valeurs), dict(choix)
+
+    def run(self):
+        try:
+            self.fini.emit(moteurs.effet_variation(self.essai, self.chemin, 0.10, self.valeurs, self.choix),
+                           self.chemin)
+        except Exception as exc:
+            self.erreur.emit(str(exc))
+
+
+def texte_variation(r: dict) -> str:
+    """Effet mesuré de ±10 % : σ fin de charge et épaisseur après sortie, et sensibilité d ln σ / d ln x."""
+    s, e, f = r["sigma_fin_MPa"], r["e_apres_mm"], r["fraction"]
+    pct = int(round(100 * f))
+    el = (s[2] - s[0]) / (2 * f * s[1]) if s[1] else float("nan")
+    return (f"<b>Effet mesuré (moteur C++)</b> de −{pct} % / +{pct} % autour de {r['valeur']:.6g} : "
+            f"σ fin de charge {s[0]:.3f} / {s[2]:.3f} MPa (au centre {s[1]:.3f} ; "
+            f"{100 * (s[0] / s[1] - 1):+.1f} % / {100 * (s[2] / s[1] - 1):+.1f} %), "
+            f"épaisseur après sortie {e[0]:.2f} / {e[2]:.2f} mm (au centre {e[1]:.2f} ; "
+            f"{e[0] - e[1]:+.3f} / {e[2] - e[1]:+.3f} mm) ; sensibilité d ln σ / d ln x ≈ {el:.2f}.")
+
+
 def _texte(v) -> str:
     return {True: "oui", False: "non"}.get(v, str(v)) if isinstance(v, bool) else str(v)
 
@@ -123,6 +151,18 @@ class PageConstantes(QWidget):
         self.fiche = QTextBrowser()
         self.fiche.setOpenExternalLinks(False)
         ld.addWidget(self.fiche, 2)
+        self.fiche_md = QTextBrowser()                     # fiche détaillée (contenu/constantes), si elle existe
+        self.fiche_md.setVisible(False)
+        ld.addWidget(self.fiche_md, 2)
+        lv = QHBoxLayout()
+        self.b_variation = QPushButton("Effet de ±10 % (mesuré par le C++)")
+        self.b_variation.clicked.connect(self.mesurer_variation)
+        self.variation = QLabel("")
+        self.variation.setWordWrap(True)
+        lv.addWidget(self.b_variation)
+        lv.addWidget(self.variation, 1)
+        ld.addLayout(lv)
+        self._variation = None
         reg = QHBoxLayout()
         self.curseur = QSlider(Qt.Horizontal)
         self.curseur.setRange(0, PAS_CURSEUR)
@@ -181,6 +221,7 @@ class PageConstantes(QWidget):
         self._jeux()
         self._construire_briques()
         self.filtrer()
+        self.planifier()                   # courbe de référence dès l'ouverture
 
     def filtrer(self) -> None:
         t, st = self.recherche.text().lower(), self.statut.currentData()
@@ -229,7 +270,14 @@ class PageConstantes(QWidget):
         if c["calibration"]:
             h.append(f"<p><b>Calibration</b> : {c['calibration']}</p>")
         if c["note"]:
-            h.append(f"<p><b>Sens physique, remarques</b> : {c['note']}</p>")
+            h.append(f"<p><b>Sens physique, remarques</b> (note de la configuration) : {c['note']}</p>")
+        md = moteurs.fiche_constante(c["chemin"])
+        if md is None:
+            h.append("<p><b>Fiche détaillée</b> (sens physique, effet d'une variation) : source à compléter. "
+                     "L'effet d'une variation peut être mesuré ci-dessous.</p>")
+        self.fiche_md.setVisible(md is not None)
+        if md is not None:
+            self.fiche_md.setMarkdown(md)
         h.append(f"<p><i>Curseur : {self.lo:g} à {self.hi:g}{' (échelle logarithmique)' if self.log else ''}.</i></p>")
         self.fiche.setHtml("".join(h))
 
@@ -359,6 +407,28 @@ class PageConstantes(QWidget):
         self.dernier = (ref, mod, (valeurs, choix))
         self._liberer()
 
+    # -- effet d'une variation (mesuré) -------------------------------------------------------------------------
+    def mesurer_variation(self) -> None:
+        if self.courante is None or not self._essais or self._variation is not None:
+            return
+        self._variation = _Variation(self._essais[self.piece.currentIndex()], self.courante["chemin"], self.modifs,
+                                     self.choix)
+        self._variation.fini.connect(self._variation_finie)
+        self._variation.erreur.connect(self._variation_erreur)
+        self.variation.setText("mesure en cours (moteur C++, 3 calculs)…")
+        self._variation.start()
+
+    def _variation_finie(self, r: dict, chemin: str) -> None:
+        self._variation.wait()
+        self._variation = None
+        self.derniere_variation = r
+        self.variation.setText(f"{chemin} — " + texte_variation(r))
+
+    def _variation_erreur(self, t: str) -> None:
+        self._variation.wait()
+        self._variation = None
+        self.variation.setText(f"<span style='color:#b00'>{t}</span>")
+
     # -- briques ----------------------------------------------------------------------------------------------
     def _construire_briques(self) -> None:
         if self.briques:
@@ -457,9 +527,12 @@ class PageConstantes(QWidget):
             h.append(f"<p><i>Sans effet sur la simulation : {b['sans_effet']}.</i></p>")
         if b["note"]:
             h.append(f"<p><b>Note de la configuration de référence</b> : {b['note']}</p>")
+        self.fiche_md.setVisible(False)
         self.fiche.setHtml("".join(h))
 
     def fermer(self) -> None:
         self.minuteur.stop()
+        if self._variation is not None:
+            self._variation.wait()
         if self._effet is not None:
             self._effet.wait()

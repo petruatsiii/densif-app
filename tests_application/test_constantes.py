@@ -89,3 +89,61 @@ def test_page(app):
     assert all(c["statut"] == p.statut.currentData() for c in p.visibles)
     attendre(app, p)
     p.fermer()
+
+
+def test_effet_variation():
+    """Effet de ±10 % mesuré par le C++ = trois prévisions sur des configurations modifiées à la main."""
+    e = next(x for x in moteurs.essais() if x.phase == "A")
+    r = moteurs.effet_variation(e, ES, 0.10)
+    v0 = next(x["valeur"] for x in moteurs.constantes() if x["chemin"] == ES)
+    assert r["x"] == [pytest.approx(0.9 * v0), v0, pytest.approx(1.1 * v0)]
+    for i, x in enumerate(r["x"]):
+        d = moteurs.prediction(e, moteurs.config_modifiee({ES: x}))
+        assert r["sigma_fin_MPa"][i] == d["sigma_MPa"][-1] and r["e_apres_mm"][i] == d["e_apres_mm"]
+    assert r["sigma_fin_MPa"][0] < r["sigma_fin_MPa"][1] < r["sigma_fin_MPa"][2]
+    with pytest.raises(ValueError):
+        moteurs.effet_variation(e, "hydrique.coefficient_biot")       # valeur nulle
+
+
+def test_fiche_constante(tmp_path, monkeypatch):
+    """Une fiche n'est affichée que si elle existe dans contenu/constantes ; sinon « source à compléter »."""
+    monkeypatch.setattr(chemins, "dossier_contenu", lambda: tmp_path)
+    assert moteurs.fiche_constante(ES) is None
+    (tmp_path / "constantes").mkdir()
+    (tmp_path / "constantes" / f"{ES}.md").write_text("# Es_v\nsource : MODELE_PHYSIQUE.md", encoding="utf-8")
+    assert "MODELE_PHYSIQUE" in moteurs.fiche_constante(ES)
+
+
+def test_page_variation(app):
+    e = next(x for x in moteurs.essais() if x.phase == "A")
+    p = PageConstantes([e])
+    p.remplir()
+    p.recherche.setText("Es_v_MPa")
+    assert "source à compléter" in p.fiche.toPlainText() or p.fiche_md.isVisibleTo(p)
+    p.mesurer_variation()
+    t0 = time.perf_counter()
+    while p._variation is not None and time.perf_counter() - t0 < 60:
+        app.processEvents()
+        time.sleep(0.005)
+    assert p.derniere_variation == moteurs.effet_variation(e, ES, 0.10)
+    assert "σ fin de charge" in p.variation.text()
+    attendre(app, p)
+    p.fermer()
+
+
+def test_fiches_citent_la_documentation():
+    """Chaque fiche de contenu/constantes porte sur une constante existante, cite sa source, et chaque ligne citée
+    (« > ») est un extrait textuel de reference_python/documentation/ (rien d'inventé)."""
+    import re
+    docs = " ".join(f.read_text(encoding="utf-8") for f in (chemins.dossier_reference() / "documentation").glob("*.md"))
+    docs = re.sub(r"\s+", " ", docs)
+    noms = {c["chemin"] for c in moteurs.constantes()}
+    fiches = [f for f in (chemins.dossier_contenu() / "constantes").glob("*.md") if f.name != "LISEZMOI.md"]
+    assert fiches
+    for f in fiches:
+        assert f.stem in noms, f.name
+        t = f.read_text(encoding="utf-8")
+        assert "**Source**" in t, f.name
+        for ligne in t.splitlines():
+            if ligne.startswith("> ") and ligne[2:].strip():
+                assert re.sub(r"\s+", " ", ligne[2:].strip()) in docs, (f.name, ligne[:60])
