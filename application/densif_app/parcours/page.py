@@ -577,9 +577,7 @@ class PageParcours(QWidget):
         g = self.graphe
         g.clear()
         g.setTitle("")
-        if g.plotItem.legend is not None:
-            g.plotItem.legend.scene().removeItem(g.plotItem.legend)
-            g.plotItem.legend = None
+        self._legende_vide()
         self.lecture_graphe.setText("")
         coul = COULEUR_DOMAINE.get(s["domaine"], theme.MECA)
         self.carte_vue.setVisible(bool(s["profil"]) or s["id"] in ("piece",))
@@ -605,7 +603,6 @@ class PageParcours(QWidget):
             theme.styler_graphe(g, "Dans l'épaisseur de la pièce, à cet instant")
             g.setLabel("bottom", "position dans l'épaisseur initiale (mm, depuis le plateau du bas)")
             g.setLabel("left", lib if u in ("", "—") else f"{lib} ({u})")
-            g.addLegend(offset=(-10, 10))
             styles = [Qt.SolidLine, Qt.DashLine]
             for j, k in enumerate(s["profil"]):
                 lib_k, u_k = GRANDEURS.get(k, (k, ""))
@@ -636,6 +633,15 @@ class PageParcours(QWidget):
             self.vue.regler(self.d["h_mm"][i], None, self.d["e0_mm"], 0, 1, "bois", "",
                             plateau_haut=self.d["phase"][i] != "mise_en_place", note=f"t = {self.d['t_s'][i]:.1f} s")
 
+    def _legende_vide(self) -> None:
+        """Une seule légende par graphique, vidée à chaque station (la retirer de la scène laissait sous Windows des
+        objets Qt détruits que pyqtgraph réutilisait ensuite)."""
+        lg = self.graphe.plotItem.legend
+        if lg is None:
+            self.graphe.addLegend(offset=(-10, 10))
+        else:
+            lg.clear()
+
     def _comparer(self) -> None:
         import pyqtgraph as pg
         e = self.piece.essai()
@@ -646,7 +652,6 @@ class PageParcours(QWidget):
         theme.styler_graphe(g, "Courbe de charge : prévision et mesure")
         g.setLabel("bottom", "écrasement du bois ε")
         g.setLabel("left", "σ (MPa)")
-        g.addLegend(offset=(10, 10))
         g.plot(p["eps"], p["sigma_MPa"], pen=pg.mkPen(theme.PREVISION, width=2.5), name="prévision du modèle")
         z = self.cartes["calcule"]
         self._vider(z)
