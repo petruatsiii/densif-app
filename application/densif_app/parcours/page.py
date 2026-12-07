@@ -203,6 +203,13 @@ class PageParcours(QWidget):
             grille.addWidget(f, 0, j)
         c.addLayout(grille)
 
+        # équations de la station, chaque terme expliqué (demande de l'utilisateur, 07/12/2026)
+        self.titre_eq = texte("LES ÉQUATIONS DE CETTE STATION", "etiquette", retour=False)
+        c.addWidget(self.titre_eq)
+        self.zone_eq = QVBoxLayout()
+        self.zone_eq.setSpacing(12)
+        c.addLayout(self.zone_eq)
+
         graphes = QHBoxLayout()
         graphes.setSpacing(14)
         fg, lg = carte()
@@ -236,7 +243,7 @@ class PageParcours(QWidget):
         c.addLayout(nav)
 
         self.b_details = QToolButton()
-        self.b_details.setText("▸ Pour aller plus loin : équations, constantes, code")
+        self.b_details.setText("▸ Pour aller plus loin : texte complet de la documentation, constantes, code")
         self.b_details.setCheckable(True)
         self.b_details.toggled.connect(self._details)
         c.addWidget(self.b_details)
@@ -342,7 +349,8 @@ class PageParcours(QWidget):
 
     def _details(self, ouvert: bool) -> None:
         self.details.setVisible(ouvert)
-        self.b_details.setText(("▾" if ouvert else "▸") + " Pour aller plus loin : équations, constantes, code")
+        self.b_details.setText(("▾" if ouvert else "▸") + " Pour aller plus loin : texte complet de la documentation, "
+                                                          "constantes, code")
 
     # -- affichage -------------------------------------------------------------------------------------------------
     def _valeur(self, cle: str, pos: str) -> float | None:
@@ -439,7 +447,8 @@ class PageParcours(QWidget):
             self._element(self.cartes["transmis"], "<i>fin du parcours</i>")
         if s["id"] == "ouvrir":
             self._ouvrir()
-        # graphe et pièce
+        # équations, puis graphe et pièce
+        self._equations(s)
         self._graphe(s)
         # détails
         ex = []
@@ -466,6 +475,73 @@ class PageParcours(QWidget):
             self.table.setItem(r, 3, st)
         self.table.resizeColumnToContents(0)
         self.code.setText("Code de la référence : " + " ; ".join(s["code"]) if s["code"] else "")
+
+    def _equations(self, s: dict) -> None:
+        from ..equations import image
+        self._vider(self.zone_eq)
+        self.titre_eq.setVisible(bool(s["equations"]))
+        cons = {c["chemin"]: c for c in moteurs.constantes()}
+        coul = COULEUR_DOMAINE.get(s["domaine"], theme.MECA)
+        for k, eq in enumerate(s["equations"]):
+            f, l = carte()
+            f.setObjectName("equation")
+            haut = QHBoxLayout()
+            num = texte(f"({s['numero']}.{k + 1})", "etiquette", retour=False)
+            num.setStyleSheet(f"color: {coul}; font-weight: 600;")
+            haut.addWidget(num)
+            haut.addSpacing(8)
+            rendu = texte("", retour=False)
+            rendu.setPixmap(image(eq["latex"], 17))
+            haut.addWidget(rendu)
+            haut.addStretch(1)
+            l.addLayout(haut)
+            l.addWidget(texte(eq["lecture"]))
+            g = QGridLayout()
+            g.setHorizontalSpacing(14)
+            g.setVerticalSpacing(5)
+            for j, tete in enumerate(("terme", "ce que c'est", "valeur à cet instant", "vient de")):
+                g.addWidget(texte(tete.upper(), "etiquette", retour=False), 0, j)
+            for i, terme in enumerate(eq["termes"], start=1):
+                sym = texte("", retour=False)
+                sym.setPixmap(image(terme["symbole"], 12.5, coul))
+                g.addWidget(sym, i, 0, Qt.AlignLeft | Qt.AlignVCenter)
+                sens = texte(enrichir(terme["sens"]), riche=True)
+                relier_infobulles(sens)
+                g.addWidget(sens, i, 1)
+                val = ""
+                if terme.get("cle"):
+                    val = self._resume(terme["cle"]) or "<i>calcul de la pièce…</i>"
+                elif terme.get("constante") in cons:
+                    c = cons[terme["constante"]]
+                    v = c["valeur"]
+                    self.valeurs_affichees[(self.courante, "constante:" + c["chemin"], "")] = v
+                    u = "" if c["unite"] in ("", "-", "—") else f" {c['unite']}"
+                    val = (f"<b>{v:g}{u}</b> <span style='color:{theme.STATUT.get(c['statut'], theme.DISCRET)}'>"
+                           f"{c['statut']}</span>")
+                g.addWidget(texte(val or "<span style='color:%s'>—</span>" % theme.DISCRET, riche=True), i, 2)
+                if terme.get("de") is not None and terme["de"] != s["numero"]:
+                    st = self.stations[terme["de"]]
+                    b = bouton(f"← {st['numero']} · {st['titre']}", "lien",
+                               lambda _=False, j=terme["de"]: self.choisir(j))
+                    b.setStyleSheet(f"color: {COULEUR_DOMAINE.get(st['domaine'], theme.MECA)}; font-weight: 600;")
+                    g.addWidget(b, i, 3)
+                elif terme.get("constante") in cons:
+                    b = bouton(moteurs.nom_constante(terme["constante"]), "lien",
+                               lambda _=False, ch=terme["constante"]: self.ouvrir_constante.emit(ch))
+                    b.setToolTip("Ouvrir dans « Constantes et briques » : source, statut, effet d'une variation")
+                    g.addWidget(b, i, 3)
+                elif terme.get("cle"):
+                    g.addWidget(texte("calculé ici", "etiquette"), i, 3)
+            g.setColumnStretch(1, 3)
+            g.setColumnStretch(2, 2)
+            g.setColumnStretch(3, 1)
+            l.addLayout(g)
+            src = moteurs.extrait(eq["source"]).strip()
+            ou = eq["source"]["section"].lstrip("# ").split(" (")[0]
+            pied = texte(f"Écrite ainsi dans {eq['source']['fichier']}, § {ou} : « {src} »", "etiquette")
+            pied.setStyleSheet(f"color: {theme.DISCRET}; font-size: 8.5pt;")
+            l.addWidget(pied)
+            self.zone_eq.addWidget(f)
 
     def _conditions(self) -> None:
         e = self.piece.essai()

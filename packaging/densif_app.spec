@@ -8,6 +8,8 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_submodules
 
 RACINE = Path(SPECPATH).parent
+VERSION = next(l.split('"')[1] for l in (RACINE / "application" / "densif_app" / "__init__.py").read_text(
+    encoding="utf-8").splitlines() if l.startswith("VERSION"))
 IGNORES = {"resultats", "__pycache__", ".pytest_cache"}
 
 
@@ -40,4 +42,4 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="DensifApp", console=F
 coll = COLLECT(exe, a.binaries, a.datas, name="DensifApp")
 if sys.platform == "darwin":
     app = BUNDLE(coll, name="DensifApp.app", bundle_identifier="be.uclouvain.densif-app",
-                 info_plist={"CFBundleShortVersionString": "0.5.0", "NSHighResolutionCapable": True})
+                 info_plist={"CFBundleShortVersionString": VERSION, "NSHighResolutionCapable": True})

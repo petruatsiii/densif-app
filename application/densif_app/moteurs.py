@@ -212,7 +212,9 @@ def simuler_protocole(essai, segments: list[dict]) -> dict:
 
 # Grandeurs par couche relevées pour la page « Intérieur » : (clé, libellé, unité)
 GRANDEURS_COUCHES = [("T_C", "température T", "°C"), ("M", "humidité M", "%"), ("T_moins_Tg", "T − Tg (paroi)", "°C"),
-                     ("E_MPa", "module de paroi E", "MPa"), ("E_r_MPa", "module des parois effondrées E_r", "MPa"),
+                     ("Es_MPa", "raideur de la paroi Es", "MPa"),
+                     ("E_MPa", "module élastique de la couche E* (cellules intactes)", "MPa"),
+                     ("E_r_MPa", "module des parois effondrées E_r (décharge)", "MPa"),
                      ("eps", "déformation ε", "—"), ("eps_p", "déformation visqueuse ε_p", "—"),
                      ("rho_kg_m3", "masse volumique anhydre de la couche ρ0 h0/h", "kg/m³"),
                      ("h_mm", "épaisseur de la couche h", "mm"),
@@ -221,7 +223,8 @@ GRANDEURS_COUCHES = [("T_C", "température T", "°C"), ("M", "humidité M", "%")
 
 def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=None, config: dict | None = None) -> dict:
     """Calcul C++ pas à pas (Simulation.pas) avec relevé de Simulation.etat() après chaque pas.
-    Renvoie {"t_s": (n,), "sigma_MPa": (n,), "phase": [n], "z0_mm": (N,), clé: (n, N) pour GRANDEURS_COUCHES,
+    Renvoie {"t_s": (n,), "sigma_MPa": (n,), "phase": [n], "z0_mm": (N,), clé: (n, N) pour GRANDEURS_COUCHES
+    (Es_MPa : densif_core.module_paroi pour T et M de l'instant),
     et aussi Tg_C, sc_MPa, eD (n, N) ; NaN avant le premier bloc « modules »}.
     avancement(t_s, phase) est appelé de temps en temps ; arret() → True interrompt le calcul (None renvoyé)."""
     import numpy as np
@@ -247,7 +250,12 @@ def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=N
             avancement(et["t_s"], et["phase"])
         if arret is not None and arret():
             return None
-    d = {k: np.vstack(v) for k, v in lignes.items()}
+    d = {k: np.vstack(v) for k, v in lignes.items() if v}
+    import densif_core
+    cfg = configuration() if config is None else config
+    # raideur de la paroi (module d'effondrement, C++ module_paroi) pour T et M de chaque instant
+    d["Es_MPa"] = np.asarray(densif_core.module_paroi(d["T_C"], d["M"], densif_core.parametres(cfg["materiau"],
+                                                                                              cfg["modele"])), float)
     d.update(t_s=np.asarray(t), sigma_MPa=np.asarray(s), phase=ph, z0_mm=np.asarray(sim.resultat()["z0_mm"]),
              e0_mm=essai.e0_mm, Tg_C=np.vstack(tg), **{k: np.vstack(v) for k, v in extra.items()})
     return d

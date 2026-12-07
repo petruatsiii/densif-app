@@ -37,6 +37,9 @@ def test_releve(essai):
     np.testing.assert_array_equal(d["sigma_MPa"][charge], r["sigma_MPa"][: len(charge)])
     assert np.all(np.isnan(d["E_MPa"][0]))                       # mise en place : pas encore de bloc modules
     assert np.all(d["rho_kg_m3"] >= essai.rho0 - 1e-9)
+    cfg = moteurs.configuration()                                  # raideur de la paroi : C++ module_paroi
+    np.testing.assert_array_equal(d["Es_MPa"], dc.module_paroi(d["T_C"], d["M"], dc.parametres(cfg["materiau"],
+                                                                                                 cfg["modele"])))
     assert moteurs.releve_interieur(essai, True, arret=lambda: True) is None
 
 

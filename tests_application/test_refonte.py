@@ -53,6 +53,29 @@ def test_parcours_contenu():
             assert any(x["de"] == s["numero"] for x in cible["recu"]), (s["id"], cible["id"])
 
 
+def test_equations_des_stations(app):
+    """Chaque équation affichée est écrite dans la documentation de la référence (ligne source montrée telle quelle),
+    se met en forme, et chaque terme renvoie à une grandeur du relevé C++, une constante existante ou une station."""
+    from densif_app.equations import image
+    cles_releve = {k for k, _, _ in moteurs.GRANDEURS_COUCHES} | {"Tg_C", "sc_MPa", "eD", "sigma_MPa"}
+    noms = {c["chemin"] for c in moteurs.constantes()}
+    n = 0
+    for s in moteurs.parcours()["stations"]:
+        for eq in s["equations"]:
+            assert moteurs.extrait(eq["source"]).strip(), (s["id"], eq["source"])
+            assert not image(eq["latex"]).isNull(), eq["latex"]
+            assert eq["lecture"] and not re.search(r"\d", re.sub(r"\bE\d+[a-z]?\b", "", eq["lecture"])), eq["lecture"]
+            for te in eq["termes"]:
+                assert not image(te["symbole"], 12).isNull(), te["symbole"]
+                assert te.get("cle") is None or te["cle"] in cles_releve, te
+                assert te.get("constante") is None or te["constante"] in noms, te
+                assert te.get("de") is None or 0 <= te["de"] < 10, te
+            n += 1
+    assert n >= 15
+    assert all(s["equations"] for s in moteurs.parcours()["stations"] if s["id"] in
+               ("chauffer", "secher", "ramollir", "paroi", "cellules", "ecraser", "ouvrir"))
+
+
 def test_textes_simples_sans_chiffre():
     """Les textes écrits pour l'application ne citent aucun chiffre (CLAUDE.md : seuls les chiffres vérifiés dans la
     documentation de la référence). Admis : les symboles (M0, ρ0, h0), l'échelle de la porosité (1 = ouverte,
@@ -92,6 +115,8 @@ def test_parcours_valeurs_cpp_au_bit_pres(app):
             pc.valeurs_affichees.clear()
             pc.choisir(i)
             for (station, cle, pos), v in pc.valeurs_affichees.items():
+                if cle.startswith("constante:"):
+                    assert v == next(c["valeur"] for c in moteurs.constantes() if c["chemin"] == cle[10:]), cle
                 if cle in ref:
                     x = ref[cle][i_t]
                     if pos:

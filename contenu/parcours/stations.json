@@ -1,6 +1,6 @@
 {
  "version": 1,
- "_aide": "Parcours du modèle (refonte R2) : une station par étape d'un pas de temps. « simple » : texte en mots simples, sans chiffre ; « recu »/« calcule »/« transmis » : grandeurs échangées, « cle » = clé du relevé de Simulation.etat() (moteurs.releve_interieur) ; « extraits » : textes repris TELS QUELS de reference_python/documentation/ (vérifiés par un test) ; « constantes » : chemins de materiau_peuplier.json ; « animations » : blocs des animations (page Animations) de la station.",
+ "_aide": "Parcours du modèle (refonte R2) : une station par étape d'un pas de temps. « simple » : texte en mots simples, sans chiffre ; « recu »/« calcule »/« transmis » : grandeurs échangées, « cle » = clé du relevé de Simulation.etat() (moteurs.releve_interieur) ; « extraits » : textes repris TELS QUELS de reference_python/documentation/ (vérifiés par un test) ; « constantes » : chemins de materiau_peuplier.json ; « animations » : blocs des animations (page Animations) de la station. « equations » : source = ligne de reference_python/documentation/ où l'équation est écrite (montrée telle quelle), latex = la même équation mise en forme, termes = sens de chaque symbole, avec « cle » (valeur du relevé C++), « constante » (valeur de materiau_peuplier.json) ou « de » (station qui la fournit).",
  "ordre_cpp": "Dans le moteur C++, un pas de temps calcule : modules des couches (stations 3 à 5) → mécanique (6) → thermique (1) → séchage (2). C'est la même boucle : le parcours la fait commencer par la chaleur, plus naturelle à expliquer.",
  "stations": [
   {
@@ -41,7 +41,8 @@
    "code": [
     "densif5/donnees/ (Excel, courbes) ; resolution/protocole.py"
    ],
-   "animations": []
+   "animations": [],
+   "equations": []
   },
   {
    "id": "chauffer",
@@ -117,6 +118,72 @@
    ],
    "animations": [
     "thermique"
+   ],
+   "equations": [
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 3. Thermique par couches",
+      "debut": "Volumes finis, Euler implicite"
+     },
+     "latex": "C_i = m_{0,i}\\,(1 + M/100)\\,c(T, M)",
+     "lecture": "La chaleur qu'il faut pour chauffer une couche d'un degré.",
+     "termes": [
+      {
+       "symbole": "C_i",
+       "sens": "capacité thermique de la couche i"
+      },
+      {
+       "symbole": "m_{0,i}",
+       "sens": "masse de bois sec de la couche : elle ne change pas quand la couche s'écrase"
+      },
+      {
+       "symbole": "M",
+       "sens": "humidité de la couche, en % de la masse sèche (station 2, pas précédent)",
+       "cle": "M",
+       "de": 2
+      },
+      {
+       "symbole": "c(T, M)",
+       "sens": "chaleur massique du bois humide, selon sa température et son humidité (Wood Handbook)",
+       "constante": "thermique.c0_a"
+      },
+      {
+       "symbole": "T",
+       "sens": "température de la couche (pas précédent)",
+       "cle": "T_C",
+       "de": 1
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 3. Thermique par couches",
+      "debut": "Volumes finis, Euler implicite"
+     },
+     "latex": "k = k(\\rho_{local}, M)",
+     "lecture": "La conductivité de chaque couche augmente quand elle se densifie.",
+     "termes": [
+      {
+       "symbole": "k",
+       "sens": "conductivité thermique de la couche",
+       "constante": "thermique.conductivite_B"
+      },
+      {
+       "symbole": "\\rho_{local}",
+       "sens": "masse volumique actuelle de la couche (station 7, pas précédent)",
+       "cle": "rho_kg_m3",
+       "de": 7
+      },
+      {
+       "symbole": "M",
+       "sens": "humidité de la couche",
+       "cle": "M",
+       "de": 2
+      }
+     ]
+    }
    ]
   },
   {
@@ -216,6 +283,80 @@
    ],
    "animations": [
     "sechage"
+   ],
+   "equations": [
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 3b. Séchage",
+      "debut": "τ_v = 1 / (π² D_v"
+     },
+     "latex": "\\tau_v = \\frac{1}{\\pi^2\\,D_v\\,(1/W^2 + 1/L^2)}",
+     "lecture": "Le temps qu'il faut à la vapeur pour sortir par les bords : il grandit avec la taille de la pièce.",
+     "termes": [
+      {
+       "symbole": "\\tau_v",
+       "sens": "temps caractéristique de sortie de la vapeur"
+      },
+      {
+       "symbole": "D_v",
+       "sens": "diffusivité effective de la vapeur dans le bois non comprimé",
+       "constante": "hydrique.diffusivite_vapeur_m2_s"
+      },
+      {
+       "symbole": "W, L",
+       "sens": "largeur et longueur de la pièce",
+       "de": 0
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 3b. Séchage",
+      "debut": "cinétique 1 − exp(−dt/τ)"
+     },
+     "latex": "1 - \\exp(-dt/\\tau_v)",
+     "lecture": "La part de l'eau en excès qui quitte la couche pendant un pas de temps.",
+     "termes": [
+      {
+       "symbole": "dt",
+       "sens": "durée du pas de temps"
+      },
+      {
+       "symbole": "\\tau_v",
+       "sens": "temps de sortie de la vapeur (ci-dessus)"
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 3b. Séchage",
+      "debut": "D_v est multiplié par ((ε_D − ε)/ε_D)²"
+     },
+     "latex": "D_v \\times \\left(\\frac{\\varepsilon_D - \\varepsilon}{\\varepsilon_D}\\right)^2",
+     "lecture": "Plus une couche est écrasée, plus ses pores se ferment : à ε_D, la vapeur ne sort plus.",
+     "termes": [
+      {
+       "symbole": "\\varepsilon",
+       "sens": "écrasement de la couche (pas précédent)",
+       "cle": "eps",
+       "de": 7
+      },
+      {
+       "symbole": "\\varepsilon_D",
+       "sens": "début de la densification de la couche (pas précédent)",
+       "cle": "eD",
+       "de": 5
+      },
+      {
+       "symbole": "\\left(\\frac{\\varepsilon_D - \\varepsilon}{\\varepsilon_D}\\right)^2",
+       "sens": "porosité ouverte à la vapeur (1 = ouverte, 0 = fermée)",
+       "cle": "pores_ouverts"
+      }
+     ]
+    }
    ]
   },
   {
@@ -280,6 +421,95 @@
    ],
    "animations": [
     "tg"
+   ],
+   "equations": [
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 2. Transitions vitreuses",
+      "debut": "Tg(M) = (w1 Tg1"
+     },
+     "latex": "T_g(M) = \\frac{w_1\\,T_{g1} + k\\,w_2\\,T_{g2}}{w_1 + k\\,w_2} + q\\,w_1 w_2",
+     "lecture": "Loi de Kwei : la Tg du mélange lignine et eau, entre celle de la lignine sèche et celle de l'eau.",
+     "termes": [
+      {
+       "symbole": "T_g",
+       "sens": "transition vitreuse de la paroi",
+       "cle": "Tg_C"
+      },
+      {
+       "symbole": "w_2",
+       "sens": "fraction massique d'eau (ci-dessous)"
+      },
+      {
+       "symbole": "w_1",
+       "sens": "fraction massique de lignine sèche, 1 − w2"
+      },
+      {
+       "symbole": "T_{g1}",
+       "sens": "Tg de la lignine en place, sèche",
+       "constante": "paroi_en_place.Tg_sec_C"
+      },
+      {
+       "symbole": "T_{g2}",
+       "sens": "Tg de l'eau",
+       "constante": "eau.Tg_C"
+      },
+      {
+       "symbole": "k",
+       "sens": "intensité de la plastification par l'eau (lignine en place)",
+       "constante": "paroi_en_place.k_lignine_en_place"
+      },
+      {
+       "symbole": "q",
+       "sens": "terme d'interaction de Kwei"
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 2. Transitions vitreuses",
+      "debut": "Tg(M) = (w1 Tg1"
+     },
+     "latex": "w_2 = \\frac{M}{100 + M}",
+     "lecture": "L'humidité du bois convertie en fraction d'eau dans le mélange.",
+     "termes": [
+      {
+       "symbole": "M",
+       "sens": "humidité de la couche (%)",
+       "cle": "M",
+       "de": 2
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 2. Transitions vitreuses",
+      "debut": "Température réduite"
+     },
+     "latex": "T^* = T - T_g(M)",
+     "lecture": "L'écart à la transition : c'est lui qui pilote la raideur de la paroi.",
+     "termes": [
+      {
+       "symbole": "T^*",
+       "sens": "écart à la transition vitreuse",
+       "cle": "T_moins_Tg"
+      },
+      {
+       "symbole": "T",
+       "sens": "température de la couche",
+       "cle": "T_C",
+       "de": 1
+      },
+      {
+       "symbole": "T_g(M)",
+       "sens": "transition vitreuse (ci-dessus)",
+       "cle": "Tg_C"
+      }
+     ]
+    }
    ]
   },
   {
@@ -288,7 +518,7 @@
    "titre": "Paroi",
    "domaine": "bois",
    "question": "Quelle est la raideur de la paroi des cellules ?",
-   "simple": "La raideur de la paroi dépend de l'écart T − Tg : sous Tg elle baisse doucement, en passant Tg elle chute fortement. Le modèle distingue la raideur qui gouverne l'effondrement des cellules et celle, élastique, des parois déjà effondrées qui se déchargent.",
+   "simple": "La raideur de la paroi dépend de l'écart T − Tg : sous Tg elle baisse doucement, en passant Tg elle chute fortement. Le modèle utilise deux raideurs de paroi : l'une gouverne l'effondrement des cellules, l'autre, élastique, la petite déformation des cellules encore intactes.",
    "recu": [
     {
      "de": 3,
@@ -298,28 +528,22 @@
    ],
    "calcule": [
     {
-     "grandeur": "module de paroi E",
-     "cle": "E_MPa"
+     "grandeur": "raideur de la paroi Es (pour l'effondrement)",
+     "cle": "Es_MPa"
     },
     {
-     "grandeur": "module des parois effondrées E_r",
-     "cle": "E_r_MPa"
+     "grandeur": "raideur élastique de la paroi Es_el (cellules intactes, non relevée)"
     }
    ],
    "transmis": [
     {
      "vers": 5,
-     "grandeur": "E : raideur du squelette cellulaire",
-     "cle": "E_MPa"
-    },
-    {
-     "vers": 6,
-     "grandeur": "E_r : décharge des parois effondrées",
-     "cle": "E_r_MPa"
+     "grandeur": "Es et Es_el : raideur de la paroi",
+     "cle": "Es_MPa"
     }
    ],
    "profil": [
-    "E_MPa"
+    "Es_MPa"
    ],
    "extraits": [
     {
@@ -350,6 +574,80 @@
    ],
    "animations": [
     "paroi"
+   ],
+   "equations": [
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 4b. Module élastique de la paroi",
+      "debut": "Es    = Es_v"
+     },
+     "latex": "E_s = E_{s,v}\\,\\exp\\left(-s\\,(T^* - T^*_{ref}) - s_r\\,w\\,\\ln(1 + e^{T^*/w})\\right)",
+     "lecture": "Sous Tg, la raideur baisse doucement (pente s) ; au-dessus, elle chute plus vite (pente supplémentaire s_r), avec un raccord lisse de largeur w.",
+     "termes": [
+      {
+       "symbole": "E_s",
+       "sens": "raideur de la paroi (effondrement)",
+       "cle": "Es_MPa"
+      },
+      {
+       "symbole": "E_{s,v}",
+       "sens": "raideur de la paroi vitreuse, bois sec à l'ambiante",
+       "constante": "paroi_en_place.Es_v_MPa"
+      },
+      {
+       "symbole": "s",
+       "sens": "ramollissement sous Tg",
+       "constante": "paroi_en_place.ramollissement_vitreux_par_C"
+      },
+      {
+       "symbole": "T^*",
+       "sens": "écart à la transition vitreuse",
+       "cle": "T_moins_Tg",
+       "de": 3
+      },
+      {
+       "symbole": "T^*_{ref}",
+       "sens": "écart de référence de E_s,v",
+       "constante": "paroi_en_place.T_star_ref_C"
+      },
+      {
+       "symbole": "s_r",
+       "sens": "chute supplémentaire au-dessus de Tg",
+       "constante": "paroi_en_place.pente_transition_par_C"
+      },
+      {
+       "symbole": "w",
+       "sens": "largeur du raccord",
+       "constante": "paroi_en_place.largeur_transition_C"
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 4b. Module élastique de la paroi",
+      "debut": "Es_el = Es_v"
+     },
+     "latex": "E_{s,el} = E_{s,v}\\,\\exp\\left(-s_E\\,(T^* - T^*_{ref}) - s_{rE}\\,w\\,\\ln(1 + e^{T^*/w})\\right)",
+     "lecture": "Même forme pour la raideur élastique, avec ses propres pentes (E14).",
+     "termes": [
+      {
+       "symbole": "E_{s,el}",
+       "sens": "raideur élastique de la paroi (cellules intactes)"
+      },
+      {
+       "symbole": "s_E",
+       "sens": "pente vitreuse de l'élastique",
+       "constante": "paroi_en_place.ramollissement_vitreux_elastique_par_C"
+      },
+      {
+       "symbole": "s_{rE}",
+       "sens": "chute de l'élastique au-dessus de Tg",
+       "constante": "paroi_en_place.pente_transition_elastique_par_C"
+      }
+     ]
+    }
    ]
   },
   {
@@ -362,8 +660,8 @@
    "recu": [
     {
      "de": 4,
-     "grandeur": "module de paroi E",
-     "cle": "E_MPa"
+     "grandeur": "raideur de la paroi Es",
+     "cle": "Es_MPa"
     },
     {
      "de": 7,
@@ -382,6 +680,14 @@
    ],
    "calcule": [
     {
+     "grandeur": "module élastique de la couche E* (cellules intactes)",
+     "cle": "E_MPa"
+    },
+    {
+     "grandeur": "module des parois effondrées E_r (décharge)",
+     "cle": "E_r_MPa"
+    },
+    {
      "grandeur": "contrainte d'effondrement σ_c",
      "cle": "sc_MPa"
     },
@@ -393,7 +699,7 @@
    "transmis": [
     {
      "vers": 6,
-     "grandeur": "σ_c et ε_D : la loi de chaque couche",
+     "grandeur": "E*, E_r, σ_c et ε_D : la loi de chaque couche",
      "cle": "sc_MPa"
     },
     {
@@ -443,6 +749,117 @@
    ],
    "animations": [
     "cellulaire"
+   ],
+   "equations": [
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 4. Mécanique d'une couche",
+      "debut": "E* = 1.50 Es ρr_ref³"
+     },
+     "latex": "E^* = 1.50\\,E_s\\,\\rho_{r,ref}^3\\,(\\rho_r/\\rho_{r,ref})^{n_\\rho}",
+     "lecture": "La raideur de la mousse de cellules : celle de la paroi, réduite par la part de matière dans le volume.",
+     "termes": [
+      {
+       "symbole": "E^*",
+       "sens": "module de la couche ; calculé avec E_s,el (relevé E*) et avec E_s (relevé E_r)",
+       "cle": "E_MPa"
+      },
+      {
+       "symbole": "1.50",
+       "sens": "constante de Gibson et Ashby",
+       "constante": "solide_cellulaire.C_module"
+      },
+      {
+       "symbole": "E_s",
+       "sens": "raideur de la paroi",
+       "cle": "Es_MPa",
+       "de": 4
+      },
+      {
+       "symbole": "\\rho_r",
+       "sens": "densité relative : ρ0 / ρs, part de paroi dans le volume",
+       "de": 0
+      },
+      {
+       "symbole": "\\rho_{r,ref}",
+       "sens": "densité relative de référence",
+       "constante": "solide_cellulaire.rho_rel_reference"
+      },
+      {
+       "symbole": "n_\\rho",
+       "sens": "effet de la densité entre pièces",
+       "constante": "solide_cellulaire.exposant_densite"
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 4. Mécanique d'une couche",
+      "debut": "E* = 1.50 Es ρr_ref³"
+     },
+     "latex": "\\sigma_c = \\kappa\\,E^*",
+     "lecture": "Le seuil d'effondrement est proportionnel à la raideur ; il est ensuite moyenné sur une épaisseur ℓ.",
+     "termes": [
+      {
+       "symbole": "\\sigma_c",
+       "sens": "contrainte d'effondrement de la couche (moyennée sur ℓ)",
+       "cle": "sc_MPa"
+      },
+      {
+       "symbole": "\\kappa",
+       "sens": "rapport entre seuil et raideur",
+       "constante": "solide_cellulaire.kappa"
+      },
+      {
+       "symbole": "\\ell",
+       "sens": "épaisseur sur laquelle le seuil est moyenné",
+       "constante": "solide_cellulaire.longueur_bande_mm"
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 4. Mécanique d'une couche",
+      "debut": "ε_D = 1 − α ρr (1 + M ρs/ρw)"
+     },
+     "latex": "\\varepsilon_D = 1 - \\alpha\\,\\rho_r\\,(1 + M\\,\\rho_s/\\rho_w)",
+     "lecture": "Les parois se touchent plus tôt quand l'eau liée les a gonflées.",
+     "termes": [
+      {
+       "symbole": "\\varepsilon_D",
+       "sens": "début de la densification",
+       "cle": "eD"
+      },
+      {
+       "symbole": "\\alpha",
+       "sens": "compaction des parois",
+       "constante": "solide_cellulaire.alpha_densification"
+      },
+      {
+       "symbole": "\\rho_r",
+       "sens": "densité relative de la couche",
+       "de": 0
+      },
+      {
+       "symbole": "M",
+       "sens": "humidité, plafonnée à la saturation des parois",
+       "cle": "M",
+       "de": 2
+      },
+      {
+       "symbole": "\\rho_s",
+       "sens": "masse volumique de la paroi",
+       "constante": "rho_paroi"
+      },
+      {
+       "symbole": "\\rho_w",
+       "sens": "masse volumique de l'eau"
+      }
+     ]
+    }
    ]
   },
   {
@@ -455,13 +872,8 @@
    "recu": [
     {
      "de": 5,
-     "grandeur": "σ_c et ε_D de chaque couche",
+     "grandeur": "E*, E_r, σ_c et ε_D de chaque couche",
      "cle": "sc_MPa"
-    },
-    {
-     "de": 4,
-     "grandeur": "modules E et E_r",
-     "cle": "E_MPa"
     },
     {
      "de": 0,
@@ -557,6 +969,148 @@
    "animations": [
     "serie",
     "eyring"
+   ],
+   "equations": [
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 4. Mécanique d'une couche",
+      "debut": "**σ = σ_c (1 − δ) + a (ε − ε_y)"
+     },
+     "latex": "\\sigma = \\sigma_c(1-\\delta) + a\\,(\\varepsilon - \\varepsilon_y) + \\frac{\\sigma_c}{D}\\,\\frac{\\varepsilon - \\varepsilon_y}{\\varepsilon_D - \\varepsilon}",
+     "lecture": "Loi d'une couche après l'effondrement : un plateau, une légère pente, puis le contact des parois qui raidit tout près de ε_D.",
+     "termes": [
+      {
+       "symbole": "\\sigma",
+       "sens": "contrainte, la même dans toutes les couches",
+       "cle": "sigma_MPa"
+      },
+      {
+       "symbole": "\\sigma_c",
+       "sens": "seuil d'effondrement de la couche",
+       "cle": "sc_MPa",
+       "de": 5
+      },
+      {
+       "symbole": "\\delta",
+       "sens": "dispersion des seuils",
+       "constante": "solide_cellulaire.dispersion_effondrement"
+      },
+      {
+       "symbole": "a",
+       "sens": "pente du plateau, 2δσ_c/(ε1 − ε_y)"
+      },
+      {
+       "symbole": "\\varepsilon",
+       "sens": "écrasement de la couche",
+       "cle": "eps"
+      },
+      {
+       "symbole": "\\varepsilon_y",
+       "sens": "limite élastique, σ_c(1 − δ)/E*"
+      },
+      {
+       "symbole": "D",
+       "sens": "amplitude du contact des parois",
+       "constante": "solide_cellulaire.D_densification"
+      },
+      {
+       "symbole": "\\varepsilon_D",
+       "sens": "début de la densification",
+       "cle": "eD",
+       "de": 5
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 4. Mécanique d'une couche",
+      "debut": "couches en série (même σ"
+     },
+     "latex": "u = \\sum\\,h_0\\,\\varepsilon + \\sigma A / k",
+     "lecture": "La course de la traverse se partage entre les couches et la machine.",
+     "termes": [
+      {
+       "symbole": "u",
+       "sens": "course imposée par la traverse",
+       "de": 0
+      },
+      {
+       "symbole": "h_0",
+       "sens": "épaisseur initiale d'une couche"
+      },
+      {
+       "symbole": "\\varepsilon",
+       "sens": "écrasement de chaque couche",
+       "cle": "eps"
+      },
+      {
+       "symbole": "A",
+       "sens": "aire de la pièce"
+      },
+      {
+       "symbole": "k",
+       "sens": "raideur de la machine"
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 5. Viscosité et maintien",
+      "debut": "ε̇_p = ε̇_ref exp"
+     },
+     "latex": "\\dot\\varepsilon_p = \\dot\\varepsilon_{ref}\\,\\exp\\left(\\frac{\\sigma/\\sigma_y(\\varepsilon_p) - 1}{C}\\right)",
+     "lecture": "Écoulement d'Eyring : le bois s'écoule d'autant plus vite que la contrainte dépasse son seuil.",
+     "termes": [
+      {
+       "symbole": "\\varepsilon_p",
+       "sens": "part visqueuse de l'écrasement",
+       "cle": "eps_p"
+      },
+      {
+       "symbole": "\\dot\\varepsilon_{ref}",
+       "sens": "vitesse de référence (convention)"
+      },
+      {
+       "symbole": "\\sigma_y(\\varepsilon_p)",
+       "sens": "contrainte de la loi de la couche (ci-dessus)"
+      },
+      {
+       "symbole": "C",
+       "sens": "viscosité",
+       "constante": "viscosite.C"
+      }
+     ]
+    },
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 5. Viscosité et maintien",
+      "debut": "dε_ms = μ (σ/E*) |dM|"
+     },
+     "latex": "d\\varepsilon_{ms} = \\mu\\,(\\sigma/E^*)\\,|dM|",
+     "lecture": "Mécanosorption : une couche qui sèche sous charge flue davantage.",
+     "termes": [
+      {
+       "symbole": "\\mu",
+       "sens": "intensité de la mécanosorption",
+       "constante": "viscosite.mecanosorption"
+      },
+      {
+       "symbole": "E^*",
+       "sens": "module de la couche",
+       "cle": "E_MPa",
+       "de": 5
+      },
+      {
+       "symbole": "|dM|",
+       "sens": "eau perdue pendant le pas (kg/kg)",
+       "de": 2
+      }
+     ]
+    }
    ]
   },
   {
@@ -608,7 +1162,8 @@
    "code": [
     "resolution/integrateur.py (C++ : resolution/integrateur.cpp, Simulation)"
    ],
-   "animations": []
+   "animations": [],
+   "equations": []
   },
   {
    "id": "ouvrir",
@@ -670,6 +1225,39 @@
    ],
    "animations": [
     "ouverture"
+   ],
+   "equations": [
+    {
+     "source": {
+      "fichier": "MODELE_PHYSIQUE.md",
+      "section": "## 5b. Ouverture",
+      "debut": "e_après = e0 − u_bois (1 − λ r_ouv)"
+     },
+     "latex": "e_{apres} = e_0 - u_{bois}\\,(1 - \\lambda\\,r_{ouv})",
+     "lecture": "Le bois rend une part de son écrasement, proportionnelle à la contrainte encore stockée à l'ouverture.",
+     "termes": [
+      {
+       "symbole": "e_0",
+       "sens": "épaisseur initiale",
+       "de": 0
+      },
+      {
+       "symbole": "u_{bois}",
+       "sens": "écrasement du bois en fin de charge",
+       "de": 6
+      },
+      {
+       "symbole": "\\lambda",
+       "sens": "recouvrance relative maximale",
+       "constante": "solide_cellulaire.recouvrance_contacts"
+      },
+      {
+       "symbole": "r_{ouv}",
+       "sens": "contrainte à l'ouverture / contrainte en fin de charge",
+       "de": 6
+      }
+     ]
+    }
    ]
   },
   {
@@ -697,7 +1285,8 @@
    "code": [
     "resolution/integrateur.py (Resultat)"
    ],
-   "animations": []
+   "animations": [],
+   "equations": []
   }
  ]
 }
