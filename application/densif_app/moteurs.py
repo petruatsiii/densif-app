@@ -299,3 +299,27 @@ def jeux() -> dict:
         except (ValueError, KeyError):
             continue
     return out
+
+
+def valider(journal=None, plis=None, max_evaluations=None, arret=None) -> dict:
+    """Validation croisée par réplicat, toutes les simulations en C++ (densif_core.validation.valider).
+    journal(texte) : avancement ; arret() → True : interruption entre deux plis (résultats partiels)."""
+    chemins.activer_reference()
+    from densif_core import validation
+    cfg = configuration()
+    lignes = validation.lignes_essais(cfg)
+    if arret is None:
+        return validation.valider(cfg, lignes, journal=journal, plis=plis, max_evaluations=max_evaluations,
+                                  essais_complets=False)
+    from densif5.calibration import decoupage
+    noms = [n for n, _, _ in decoupage.plis_replicats(lignes, cfg["projet"]) if plis is None or n in plis]
+    res = {"plis": [], "duree_s": 0.0}
+    for n in noms:
+        if arret():
+            break
+        r = validation.valider(cfg, lignes, journal=journal, plis=[n], max_evaluations=max_evaluations,
+                               essais_complets=False)
+        res["plis"] += r["plis"]
+        res["duree_s"] += r["duree_s"]
+    res["incertitudes"] = validation.incertitudes(res["plis"])
+    return res

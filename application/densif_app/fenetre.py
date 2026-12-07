@@ -53,6 +53,9 @@ class FenetrePrincipale(QMainWindow):
         if ident == "constantes":
             from .constantes import PageConstantes
             return PageConstantes()
+        if ident == "validation":
+            from .validation import PageValidation
+            return PageValidation()
         if ident == "donnees":
             from .donnees import PageDonnees
             return PageDonnees()
