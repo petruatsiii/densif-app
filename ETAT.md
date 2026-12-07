@@ -1,42 +1,60 @@
 # État d'avancement
 
-Session en cours : 2026-12-07 01:53 (Europe/Brussels)
 
 
 
 
 
-**Étape en cours : J5 — simulateur, intérieur de la pièce, données** (voir PLAN.md). J3 et J4 terminées (portes
-franchies). J5 : essai libre, Données et Simulateur faits ; reste l'Intérieur de la pièce, puis la porte et la REVUE.
+**EN ATTENTE DE REVUE (fin de J5)** : l'utilisateur publie v0.5.0 (github.com → Releases → « Draft a new release »
+→ étiquette v0.5.0 créée sur main → « Publish ») et revoit l'ergonomie. Pendant la revue : J6 (n'en dépend pas).
+**Étape en cours : J6 — constantes, briques, validation** (voir PLAN.md). J0 à J5 terminées (portes franchies).
 Dernière mise à jour : 07/12/2026.
 
 ## Prochaine action
-1. **Intérieur de la pièce** (`application/densif_app/interieur/`, page « interieur » de `pages.PAGES`, à brancher
-   dans `fenetre._page` comme les autres) : pièce de départ + conditions (réutiliser le formulaire du simulateur ou
-   `moteurs.essai_libre`), calcul C++ dans un QThread (`suivi/calcul.py` ou un QThread simple comme
-   `simulateur/page._Calcul`).
-   - Cartes espace-temps (pyqtgraph ImageItem, axe vertical = position dans l'épaisseur `z0_mm`, horizontal = temps)
-     de T, M, ε (`simuler_charge(...)` : `T_couches`, `M_couches`, `eps_couches` à chaque pas de la CHARGE ; densité
-     ρ0/(1 − ε) ; σ(t) en courbe à côté).
-   - T − Tg, modules (E, E_r), ε_p, pendant la charge ET le maintien : la charge seule n'enregistre pas ces grandeurs.
-     Le plus simple sans toucher au C++ : avancer une `densif_core.Simulation` pas à pas dans le fil de calcul et
-     relever `etat()` (T_C, M, Tg_C, E_MPa, E_r_MPa, sc_MPa, eps, eps_p, h_mm) tous les k pas (≈ 300 instants).
-     Coût mesuré : `etat()` copie 9 vecteurs de 60 couches, négligeable devant un pas.
-   - Profils animés (curseur de temps + lecture), schéma de la pièce qui s'écrase couche par couche (QGraphicsView :
-     rectangles de hauteur h_mm, couleur = T ou ε).
-   - Test (tests_application/test_interieur.py) : les cartes ont les dimensions (instants × couches) attendues ; à
-     un instant, le profil affiché = `etat()` relevé directement ; la page s'ouvre et calcule sans écran.
-2. **Porte J5** : `python outils/tests.py` complet (≈ 15 min : lancer en arrière-plan avec `nohup`, les appels au
-   premier plan sont coupés à 10 min), CI verte, ETAT.
-3. **REVUE (fin de J5)** : `gh workflow run publication.yml -R petruatsiii/densif-app --ref main`, vérifier qu'elle est
-   verte (≈ 25 min), écrire « EN ATTENTE DE REVUE » ici, demander à l'utilisateur de publier v0.5.0 (github.com →
-   Releases → Draft a new release → étiquette v0.5.0 sur main → Publish), puis avancer J6 (n'en dépend pas).
+Ne pas toucher aux pages J5 avant le retour de l'utilisateur (sauf défaut). Si ses remarques arrivent (ETAT, issue ou
+message), les traiter d'abord. Sinon, finir J6 :
+1. **Briques activables** (page Constantes, ou onglet à côté) : les choix de `reference_python/config/modele.json`
+   (tg lignine / hémicelluloses : kwei | gordon_taylor_v4 ; paroi.loi, paroi.matrice ; effondrement ; densification ;
+   viscosite ; hydrique ; gonflement_paroi ; liste des `_choix_*` de chaque clé) et les briques coupées par une
+   constante nulle (mécanosorption `viscosite.mecanosorption`, seuil non local `solide_cellulaire.longueur_bande_mm`,
+   module des parois effondrées…) : copie de la configuration (comme `moteurs.config_modifiee`), effet C++ en
+   direct, avertissement si le moteur refuse une combinaison (message du moteur). Vérifier dans `bindings/
+   configuration.cpp` quelles options le C++ prend en charge (erreur claire sinon) ; ne rien inventer.
+2. **Fiches** `contenu/constantes/` : la page lit déjà valeur, unité, statut, source, note, plage dans
+   `materiau_peuplier.json`. Une fiche Markdown par constante pour le « sens physique » et « l'effet d'une
+   variation » UNIQUEMENT si le texte vient de `reference_python/documentation/` ou des documents de
+   `references_app/documents/` (page ou équation citée) ; sinon la page affiche « source à compléter ». L'effet
+   d'une variation peut être MESURÉ par le C++ (σ fin de charge et e_après à ±10 %), sans texte inventé.
+3. **Validation** (page faite) : ajouter planchers des critères de forme (`densif5.analyse.forme.plancher`, mesures
+   seules), début de courbe (ε ≤ 0.12), maintiens r(t) mesurés/prévus par pli, avertissements hors domaine (pièce
+   simulée hors des conditions des phases A/B/C : humidité, température, densité). Garder le résultat de la
+   dernière validation dans le dossier utilisateur (pickle ou JSON) pour ne pas relancer 8 min.
+4. Porte J6 (tests complets en arrière-plan avec `nohup`, ≈ 16 min ; CI), puis J7 (grand schéma, REVUE).
 Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
 recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
-### J5 — simulateur, données (en cours, 07/12/2026)
+### J6 — constantes, validation (en cours, 07/12/2026)
+- Page **Constantes** : les 89 entrées de `materiau_peuplier.json` (référence jamais modifiée) : recherche, filtre
+  par statut (LIT, DER, CAL, PROP, HYP, MES), fiche (valeur, unité, statut, source — « source à compléter » si
+  absente —, vérification, plage de la littérature, calibration, note), curseur (plage de la littérature, échelle
+  log si > ×20, sinon ±50 %) et champ numérique, effet en direct sur une pièce (C++ dans un fil, après 250 ms
+  sans changement : σ(ε) référence / modifiée, σ fin de charge, e_après), retour à la référence (une ou toutes),
+  jeux sauvés dans le dossier utilisateur (`jeux_constantes/*.json`). Exemple : κ +30 % → σ fin de charge de D8a.1
+  4.53 → 5.63 MPa. Défaut corrigé avant livraison : après un filtrage, la fiche restait sur l'ancienne constante.
+- Page **Validation** : validation croisée C++ lancée dans un fil (`moteurs.valider`, arrêt possible entre deux
+  plis), journal d'avancement, erreurs de prédiction par pli, synthèse (intervalles à 95 %, plancher e_après),
+  constantes par pli avec intervalles à 95 % et rapport max/min, courbe mesurée / prévue de chaque pièce test.
+- `--verifier` (exécutable installé) : lit aussi les essais, calcule une pièce en C++, importe
+  `densif_core.validation` et ouvre chaque page (sans écran). Application en version 0.5.0.
+- Tests : `test_constantes.py`, `test_validation.py` (un pli, 2 évaluations : 13 s).
+
+### J5 — simulateur, intérieur, données (07/12/2026, porte franchie)
+- Page **Intérieur de la pièce** : relevé de `Simulation.etat()` après chaque pas (`moteurs.releve_interieur`, dans
+  un fil, interruptible), cartes espace-temps (grille de temps régulière, palette viridis), profil dans l'épaisseur
+  et schéma de la pièce (couches à l'échelle de leur épaisseur, même palette) à l'instant du curseur, lecture
+  animée ; grandeurs : T, M, T − Tg, E, E_r, ε, ε_p, ρ0 h0/h, h. Test : relevé = calcul d'un coup au bit près.
 - `moteurs.py` : `configuration()`, `essais()`, `libelle_essai()` (conditions, code entre parenthèses),
   `essai_libre(base, **conditions)` (copie d'une pièce réelle, conditions de `CONDITIONS` modifiables, sans courbe ni
   mesure), `mesures(e)` (lecture des courbes : charge σ(ε), relaxation r(t), e_après), `prediction(e)` (C++ :
