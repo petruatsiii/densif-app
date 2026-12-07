@@ -3,4 +3,4 @@
 Règle : aucun calcul physique dans l'interface. Les calculs passent par le moteur C++ (module densif_core) ;
 le moteur Python de référence (densif5) ne sert qu'à la comparaison (non-régression, gain de vitesse).
 """
-VERSION = "0.8.0"
+VERSION = "1.0.0"

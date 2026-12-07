@@ -39,8 +39,8 @@ def _racine_modifiable(dest: Path) -> Path:
     return dest
 
 
-def _paquet_contenu(tmp_path: Path, version="0.1.1") -> Path:
-    """Paquet de contenu : le glossaire gagne un terme ; version du contenu → 0.1.1."""
+def _paquet_contenu(tmp_path: Path, version="1.0.1") -> Path:
+    """Paquet de contenu : le glossaire gagne un terme ; version du contenu → 1.0.1."""
     sys.path.insert(0, str(OUTILS))
     import construire_maj_contenu as cmc
     sys.path.remove(str(OUTILS))
@@ -60,7 +60,7 @@ def _paquet_contenu(tmp_path: Path, version="0.1.1") -> Path:
 
 def test_examiner_paquet_contenu(utilisateur, tmp_path):
     p = mj.examiner(_paquet_contenu(tmp_path))
-    assert p.type == "contenu" and p.depart == mj.version_contenu() and p.arrivee == "0.1.1"
+    assert p.type == "contenu" and p.depart == mj.version_contenu() and p.arrivee == "1.0.1"
     assert p.applicable and not p.problemes
     assert {c["chemin"] for c in p.changements} == {"contenu/explications/glossaire.json", "contenu/version.json"}
     assert all(c["action"] == "remplacer" for c in p.changements)
@@ -107,13 +107,13 @@ def test_appliquer_puis_retour_arriere(utilisateur, tmp_path):
     assert r["ok"], r
     assert [t["nom"] for t in r["tests"] if t["ok"]] == [t["nom"] for t in r["tests"]] and len(r["tests"]) == 4
     assert chemins.racine_active() == r["dossier"] and chemins.racine_ressources() == r["dossier"]
-    assert mj.version_contenu() == "0.1.1" and mj.version_modele() == "5.0-E14c"
+    assert mj.version_contenu() == "1.0.1" and mj.version_modele() == "5.0-E14c"
     assert "terme de test J11" in (chemins.dossier_contenu() / "explications" / "glossaire.json").read_text(encoding="utf-8")
     assert (RACINE / "contenu" / "explications" / "glossaire.json").read_bytes() == avant      # installé intact
     assert not (r["dossier"] / "reference_python" / "resultats").exists()
-    assert mj.historique()[-1]["vers"] == "0.1.1" and mj.examiner(p.source).deja_applique
+    assert mj.historique()[-1]["vers"] == "1.0.1" and mj.examiner(p.source).deja_applique
     d = mj.retour_arriere()
-    assert d["vers"] == "0.1.1" and chemins.racine_active() is None
+    assert d["vers"] == "1.0.1" and chemins.racine_active() is None
     assert chemins.racine_ressources() == RACINE and not r["dossier"].exists()
     assert mj.retour_arriere() is None
 
@@ -149,14 +149,14 @@ def test_depot_et_fenetres(utilisateur, tmp_path, app):
     z = _paquet_contenu(tmp_path)
     shutil.copy(z, mj.dossier_depot() / z.name)
     ps = mj.paquets_deposes()
-    assert len(ps) == 1 and ps[0].arrivee == "0.1.1"
+    assert len(ps) == 1 and ps[0].arrivee == "1.0.1"
     d = DialogueInstallation(ps[0])
     assert d.table.rowCount() == 2 and d.b_appliquer.isEnabled()
     d.appliquer(bloquant=True)
     assert d.resultat["ok"] and not d.b_redemarrer.isHidden() and "redémarrage" in d.etat.text()
     assert (mj.dossier_depot() / "appliquees" / z.name).exists() and mj.paquets_deposes() == []
     h = DialogueHistorique()
-    assert h.table.rowCount() == 1 and h.b_arriere.isEnabled() and "0.1.1" in h.etat.text()
+    assert h.table.rowCount() == 1 and h.b_arriere.isEnabled() and "1.0.1" in h.etat.text()
     h.retour_arriere()
     assert h.table.rowCount() == 0 and chemins.racine_active() is None
     # paquet refusé : bouton « Appliquer » désactivé, problème affiché
@@ -172,7 +172,7 @@ def test_menu_de_la_fenetre(utilisateur, tmp_path, app):
     assert f.acceptDrops() and f.examiner_depot() is None
     shutil.copy(_paquet_contenu(tmp_path), mj.dossier_depot() / "paquet.zip")
     d = f.examiner_depot()
-    assert d is not None and d.paquet.arrivee == "0.1.1"
+    assert d is not None and d.paquet.arrivee == "1.0.1"
     d.reject()
     d2 = f.installer_mise_a_jour(mj.dossier_depot() / "paquet.zip")
     assert d2.paquet.applicable
@@ -190,7 +190,7 @@ class _Reponse(io.BytesIO):
 
 def test_nouvelle_version(utilisateur, monkeypatch, tmp_path):
     from densif_app import VERSION
-    assert mj.plus_recente("v1.0.0", VERSION) and not mj.plus_recente(f"v{VERSION}", VERSION)
+    assert mj.plus_recente("v99.0.0", VERSION) and not mj.plus_recente(f"v{VERSION}", VERSION)
     assert mj.plus_recente("v0.10.0", "0.9.0")
     assets = [{"name": "DensifApp-1.0.0-linux-x86_64.AppImage"}, {"name": "DensifApp-1.0.0-windows-installateur.exe"},
               {"name": "DensifApp-1.0.0-macos.dmg"}]
@@ -212,13 +212,13 @@ def test_nouvelle_version(utilisateur, monkeypatch, tmp_path):
     def publie(url, jeton, accept="application/vnd.github+json"):
         vu["jeton"] = jeton
         if "releases/latest" in url:
-            return _Reponse(json.dumps({"tag_name": "v1.0.0", "html_url": "https://x", "assets": [
+            return _Reponse(json.dumps({"tag_name": "v99.0.0", "html_url": "https://x", "assets": [
                 dict(a, url=f"https://api/{a['name']}", browser_download_url="https://b", size=3) for a in assets]})
                             .encode("utf-8"))
         return _Reponse(b"abc")
     monkeypatch.setattr(mj, "_requete", publie)
     r = mj.derniere_version()
-    assert r["ok"] and r["plus_recente"] and r["etiquette"] == "v1.0.0" and vu["jeton"] == "abc"
+    assert r["ok"] and r["plus_recente"] and r["etiquette"] == "v99.0.0" and vu["jeton"] == "abc"
     assert r["installateur"] is not None and "nouvelle version" in r["message"]
     f = mj.telecharger(r["installateur"], tmp_path / "dl")
     assert f.read_bytes() == b"abc"

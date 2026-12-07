@@ -1,5 +1,6 @@
 # Contenu de l'application
 
-Tout ce qui n'est pas compilé et peut être mis à jour sans réinstaller : textes d'explication (`explications/`),
-glossaire, description du grand schéma (`schema/`), fiches des constantes (`constantes/`), jeux de constantes.
-Rempli à partir de l'étape J6 (voir PLAN.md).
+Tout ce qui n'est pas compilé et peut être mis à jour sans réinstaller : textes d'explication et histoire du modèle
+(`explications/`), glossaire, parcours du modèle (`parcours/`), noms et fiches des constantes (`constantes/`),
+polices. `version.json` donne la version du contenu (clé « contenu ») : elle change à chaque paquet de mise à jour
+du contenu (`outils/maj/construire_maj_contenu.py`), installé par le menu « Mises à jour » de l'application.

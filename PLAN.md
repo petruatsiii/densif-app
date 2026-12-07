@@ -154,7 +154,7 @@ Après R1 à R5 : construction d'essai des installateurs, publication de v0.8.0 
 Analyse de sensibilité (moteur C++ parallèle), comparaison de deux scénarios, export CSV (point décimal, « ; ») et
 PDF, prédiction à l'aveugle (scellée, comme `main.py aveugle`).
 
-### J11 — Mises à jour → version 1.0
+### J11 — Mises à jour → version 1.0 ✅
 - Contenu : menu « Mises à jour » → « Installer une mise à jour… », glisser-déposer du dossier ou du .zip, dossier
   `mises_a_jour/` examiné au démarrage ; contrôle version de départ → d'arrivée, aperçu des changements,
   sauvegarde, application dans le dossier utilisateur (le contenu installé n'est jamais écrasé), tests de
