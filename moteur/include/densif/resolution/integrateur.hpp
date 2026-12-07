@@ -91,6 +91,9 @@ class Simulation {
   double t() const { return t_; }
   const std::string& phase() const;
   std::vector<double> z0_mm() const;
+  // Fraction de porosité ouverte de chaque couche, comme dans le bloc séchage (la vapeur s'échappe par les lumens
+  // encore ouverts : τ = τ_v / f) : f = facteur_porosite(ε, ε_D), ε_D = 1 − α ρr.
+  std::vector<double> pores_ouverts() const;
 
  private:
   void avancer_phase();

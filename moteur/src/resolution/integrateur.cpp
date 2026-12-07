@@ -187,6 +187,13 @@ void Simulation::bloc_thermique() {
   chronos_.secondes[Chronos::thermique] += ecoule(t0);
 }
 
+std::vector<double> Simulation::pores_ouverts() const {
+  const double eD = 1.0 - p_.alpha_densification * rr_;
+  std::vector<double> f(eps_.size());
+  for (std::size_t i = 0; i < eps_.size(); ++i) f[i] = hydrique::facteur_porosite(eps_[i], eD);
+  return f;
+}
+
 void Simulation::bloc_sechage() {  // la vapeur s'échappe par les lumens encore ouverts de chaque couche
   const std::size_t n = o_.n_couches;
   auto t0 = Horloge::now();

@@ -43,6 +43,17 @@ ValeurPente amorce_contact(const Vec& x, const Vec& d) {
   return r;
 }
 
+Reperes reperes_squelette(const EtatsCouches& et) {
+  const std::size_t n = et.n();
+  Reperes r{Vec(n), Vec(n), Vec(n)};
+  for (std::size_t i = 0; i < n; ++i) {
+    r.ey[i] = ey_de(et, i);
+    r.eD[i] = et.eD[i];
+    r.e1[i] = et.eD[i] * (1.0 - std::pow(et.D, -1.0 / et.m));
+  }
+  return r;
+}
+
 ValeurPente squelette(const Vec& p, const EtatsCouches& et) {
   const std::size_t n = p.size();
   ValeurPente r{Vec(n), Vec(n)};

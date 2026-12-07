@@ -296,6 +296,14 @@ void lier_mecanique(py::module_& m) {
   auto paire = [](const me::ValeurPente& v) { return py::make_tuple(vers_tableau(v.v), vers_tableau(v.dv)); };
   m.def("squelette", [paire](const py::object& p, const EtatsCouches& et) { return paire(me::squelette(vecteur(p), et)); },
         py::arg("p"), py::arg("et"));
+  m.def("reperes_squelette", [](const EtatsCouches& et) {
+          const auto r = me::reperes_squelette(et);
+          py::dict d;
+          d["ey"] = vers_tableau(r.ey);
+          d["e1"] = vers_tableau(r.e1);
+          d["eD"] = vers_tableau(r.eD);
+          return d;
+        }, py::arg("et"), "Repères du squelette par couche : ey (fin élastique), e1 (début de densification), eD.");
   m.def("limite", [paire](const py::object& p, const EtatsCouches& et) { return paire(me::limite(vecteur(p), et)); },
         py::arg("ep"), py::arg("et"));
   m.def("seuil_parois", [paire](const py::object& p, const EtatsCouches& et) {
@@ -615,10 +623,12 @@ void lier_resolution(py::module_& m) {
         d["E_MPa"] = tableau_ou_none(et.E);
         d["E_r_MPa"] = tableau_ou_none(et.E_r);
         d["sc_MPa"] = tableau_ou_none(et.sc);
+        d["pores_ouverts"] = vers_tableau(s.sim.pores_ouverts());
         d["eD"] = tableau_ou_none(et.eD);
         return d;
       }, "Copie de l'état de toutes les couches : T, M, Tg, épaisseurs, déformations totale et visqueuse, "
-         "modules (E, E_r), contraintes d'effondrement sc et déformations de densification eD du dernier bloc modules.")
+         "modules (E, E_r), contraintes d'effondrement sc et déformations de densification eD du dernier bloc modules, "
+         "fraction de porosité ouverte par couche (pores_ouverts, comme le bloc séchage).")
       .def("resultat", [](const SimulationPy& s) { return resultat_dict(s.sim, s.e0_mm); })
       .def("ouvrir", [](SimulationPy& s, const py::dict& config) {
         const auto k = bi::constantes_ouverture(config);

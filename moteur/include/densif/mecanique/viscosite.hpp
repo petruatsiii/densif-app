@@ -17,6 +17,12 @@ struct ValeurPente {
 
 ValeurPente amorce_contact(const Vec& x, const Vec& delta_cl);
 ValeurPente squelette(const Vec& p, const EtatsCouches& et);
+// Repères du squelette de chaque couche (mêmes expressions que squelette) : fin de la partie élastique
+// ε_y = σ_c (1 − δ) / E, début de la densification ε_1 = ε_D (1 − D^(−1/m)), parois en contact ε_D.
+struct Reperes {
+  Vec ey, e1, eD;
+};
+Reperes reperes_squelette(const EtatsCouches& et);
 Vec module_decharge(const Vec& p, const EtatsCouches& et);
 ValeurPente limite(const Vec& ep, const EtatsCouches& et);
 ValeurPente contact(const Vec& eps, const EtatsCouches& et, const Vec& s_fix);

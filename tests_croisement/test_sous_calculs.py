@@ -87,3 +87,22 @@ def test_etat_inspecteur():
     ref = tg.kwei(tg.fraction_eau(np.asarray(et["M"])), mat[c]["Tg_sec_C"]["valeur"], mat["eau"]["Tg_C"]["valeur"],
                   mat[c]["k_lignine_en_place"]["valeur"], mat[cle]["q"]["valeur"])
     np.testing.assert_allclose(et["Tg_C"], ref, rtol=1e-12)
+
+
+def test_etat_pores_ouverts():
+    """J8 : etat()["pores_ouverts"] = facteur de porosité du bloc séchage de la référence (integrateur.py :
+    facteur_porosite(ε, 1 − α ρr), ρr = ρ0 / ρ_paroi), pendant la charge et à la fin du maintien."""
+    from densif5.configuration import valeur
+    from densif5.hydrique.sechage import facteur_porosite
+    e = PHASE_A[7]
+    mat = CONFIG["materiau"]
+    eD = 1.0 - valeur(mat, "solide_cellulaire.alpha_densification") * e.rho0 / valeur(mat, "rho_paroi")
+    s = dc.Simulation(e, CONFIG, avec_maintien=True)
+    assert np.all(s.etat()["pores_ouverts"] == 1.0)                   # rien n'est comprimé pendant la pose
+    vus = 0
+    while not s.termine:
+        s.pas()
+        et = s.etat()
+        np.testing.assert_allclose(et["pores_ouverts"], facteur_porosite(et["eps"], eD), rtol=1e-12, atol=0)
+        vus += 1
+    assert vus > 100 and et["pores_ouverts"].min() < 0.5                # les pores se ferment en fin de charge

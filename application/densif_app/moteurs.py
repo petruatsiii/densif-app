@@ -100,10 +100,24 @@ def libelle_essai(e) -> str:
     return f"{e.etiquette(avec_code=False)} ({e.code})"
 
 
-def simulation(essai, avec_maintien: bool = True):
-    """Simulation C++ reprenable d'une pièce (charge + maintien) avec la configuration de référence."""
+def simulation(essai, avec_maintien: bool = True, config: dict | None = None):
+    """Simulation C++ reprenable d'une pièce (charge + maintien) avec la configuration de référence (ou config)."""
     import densif_core
-    return densif_core.Simulation(essai, configuration(), avec_maintien=avec_maintien)
+    return densif_core.Simulation(essai, configuration() if config is None else config, avec_maintien=avec_maintien)
+
+
+def config_protocole(**reglages) -> dict:
+    """Copie de la configuration de référence dont on change des réglages du protocole (config/projet.json,
+    « protocole » : par exemple mise_en_place_s). La référence n'est jamais modifiée."""
+    import copy
+    ref = configuration()["projet"]["protocole"]
+    inconnus = set(reglages) - set(ref)
+    if inconnus:
+        raise ValueError(f"réglages du protocole inconnus : {sorted(inconnus)}")
+    cfg = dict(configuration())
+    cfg["projet"] = copy.deepcopy(cfg["projet"])
+    cfg["projet"]["protocole"].update({k: float(v) for k, v in reglages.items()})
+    return cfg
 
 
 def duree_reference(essai, avec_maintien: bool = True) -> float:
@@ -201,28 +215,33 @@ GRANDEURS_COUCHES = [("T_C", "température T", "°C"), ("M", "humidité M", "%")
                      ("E_MPa", "module de paroi E", "MPa"), ("E_r_MPa", "module des parois effondrées E_r", "MPa"),
                      ("eps", "déformation ε", "—"), ("eps_p", "déformation visqueuse ε_p", "—"),
                      ("rho_kg_m3", "masse volumique anhydre de la couche ρ0 h0/h", "kg/m³"),
-                     ("h_mm", "épaisseur de la couche h", "mm")]
+                     ("h_mm", "épaisseur de la couche h", "mm"),
+                     ("pores_ouverts", "porosité ouverte à la vapeur (1 = lumens ouverts, 0 = fermés)", "—")]
 
 
-def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=None) -> dict:
+def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=None, config: dict | None = None) -> dict:
     """Calcul C++ pas à pas (Simulation.pas) avec relevé de Simulation.etat() après chaque pas.
-    Renvoie {"t_s": (n,), "sigma_MPa": (n,), "phase": [n], "z0_mm": (N,), clé: (n, N) pour GRANDEURS_COUCHES}.
+    Renvoie {"t_s": (n,), "sigma_MPa": (n,), "phase": [n], "z0_mm": (N,), clé: (n, N) pour GRANDEURS_COUCHES,
+    et aussi Tg_C, sc_MPa, eD (n, N) ; NaN avant le premier bloc « modules »}.
     avancement(t_s, phase) est appelé de temps en temps ; arret() → True interrompt le calcul (None renvoyé)."""
     import numpy as np
-    sim = simulation(essai, avec_maintien)
-    lignes, t, s, ph = {k: [] for k, _, _ in GRANDEURS_COUCHES}, [], [], []
+    sim = simulation(essai, avec_maintien, config)
+    lignes, t, s, ph, tg = {k: [] for k, _, _ in GRANDEURS_COUCHES}, [], [], [], []
+    extra = {"sc_MPa": [], "eD": []}             # contrainte d'effondrement et déformation de densification
     n = 0
     while sim.prochain_bloc:                     # (termine ne passe à vrai qu'au pas() suivant la fin)
         sim.pas()
         et = sim.etat()
         N = len(et["T_C"])
-        for k in ("T_C", "M", "eps", "eps_p", "h_mm"):
+        for k in ("T_C", "M", "eps", "eps_p", "h_mm", "pores_ouverts"):
             lignes[k].append(np.asarray(et[k], float))
         lignes["T_moins_Tg"].append(np.asarray(et["T_C"]) - np.asarray(et["Tg_C"]))
+        for k in ("sc_MPa", "eD"):
+            extra[k].append(np.full(N, np.nan) if et[k] is None else np.asarray(et[k], float))
         for k in ("E_MPa", "E_r_MPa"):
             lignes[k].append(np.full(N, np.nan) if et[k] is None else np.asarray(et[k], float))
         lignes["rho_kg_m3"].append(essai.rho0 / (1.0 - np.asarray(et["eps"])))     # masse anhydre conservée
-        t.append(et["t_s"]); s.append(et["sigma_MPa"]); ph.append(et["phase"])
+        t.append(et["t_s"]); s.append(et["sigma_MPa"]); ph.append(et["phase"]); tg.append(np.asarray(et["Tg_C"]))
         n += 1
         if avancement is not None and n % 50 == 0:
             avancement(et["t_s"], et["phase"])
@@ -230,7 +249,7 @@ def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=N
             return None
     d = {k: np.vstack(v) for k, v in lignes.items()}
     d.update(t_s=np.asarray(t), sigma_MPa=np.asarray(s), phase=ph, z0_mm=np.asarray(sim.resultat()["z0_mm"]),
-             e0_mm=essai.e0_mm)
+             e0_mm=essai.e0_mm, Tg_C=np.vstack(tg), **{k: np.vstack(v) for k, v in extra.items()})
     return d
 
 

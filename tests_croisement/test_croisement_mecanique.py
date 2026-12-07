@@ -187,3 +187,16 @@ def test_pas_deux_branches_et_force(etats, nom, s_fix):
             b = dc.pas_force_deux(sig, ref[2], ref[1], ref[4], sf, c, 0.05, 0.08)
             for x, y in zip(b, a):
                 proche(x, y)
+
+
+@pytest.mark.parametrize("nom", ["ref", "gibson", "additive_m", "b_dens"])
+def test_reperes_squelette(etats, nom):
+    """J8 (animation des cellules) : repères du squelette = expressions de viscosite.squelette de la référence
+    (ε_y = σ_c (1 − δ) / E, ε_1 = ε_D (1 − D^(−1/m))) ; le squelette est linéaire (E ε) jusqu'à ε_y."""
+    et = etats[nom]
+    r = dc.reperes_squelette(etats_cpp(et))
+    proche(r["ey"], et.sc * (1 - et.delta) / et.E)
+    proche(r["e1"], et.eD * (1.0 - et.D ** (-1.0 / et.m)))
+    proche(r["eD"], et.eD * np.ones(N))
+    s, _ = vi.squelette(0.999 * r["ey"], et)
+    proche(s, et.E * 0.999 * r["ey"])
