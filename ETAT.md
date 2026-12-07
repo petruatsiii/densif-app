@@ -1,5 +1,7 @@
 # État d'avancement
 
+Session en cours : 07/12/2026 06:16 (Europe/Brussels)
+
 **EN ATTENTE DE REVUE (fin de J7)** : l'utilisateur publie v0.7.0 (github.com → Releases → « Draft a new release »
 → étiquette v0.7.0 créée sur main → « Publish ») et revoit le grand schéma (et l'ergonomie de v0.5.0 s'il ne l'a
 pas encore fait : v0.5.0 n'a pas été publiée, v0.7.0 la contient). Construction d'essai des installateurs : voir J7.
