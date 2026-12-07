@@ -1,8 +1,20 @@
 # État d'avancement
 
-**EN ATTENTE DE REVUE (fin de J7)** : l'utilisateur publie v0.7.0 (github.com → Releases → « Draft a new release »
-→ étiquette v0.7.0 créée sur main → « Publish ») et revoit le grand schéma (et l'ergonomie de v0.5.0 s'il ne l'a
-pas encore fait : v0.5.0 n'a pas été publiée, v0.7.0 la contient ; v0.7.0 contient aussi les animations de J8).
+**EN ATTENTE DE DÉCISION DE L'UTILISATEUR (revue de v0.7.0 reçue le 07/12/2026)** : v0.7.0 est publiée
+(étiquette v0.7.0, installateurs joints par le run 47814948408 de `publication.yml`). Remarques de l'utilisateur :
+« on ne comprend rien au schéma, il faut un schéma pédagogique complet » ; l'application montre trop
+d'informations et manque d'organisation ; il veut un bon fil conducteur, compréhensible de loin et creusable en
+détail ; pour le schéma : à chaque étape, savoir ce qu'on a calculé, pourquoi, et ce qu'on transmet à l'étape
+suivante. Proposition faite (page « Refonte de densif-app », envoyée dans la conversation) : application en trois
+niveaux (Accueil → Découvrir / Comprendre / Approfondir), pièce active partagée et calculée dès l'ouverture,
+grand schéma remplacé par un « parcours d'un pas de temps » de 10 stations (0 pièce, 1 chauffer, 2 sécher,
+3 ramollir, 4 paroi, 5 cellules, 6 écraser, 7 pas suivant, 8 ouvrir, 9 comparer à la mesure), chacune « reçu /
+calculé / transmis » avec les valeurs de `Simulation.etat()` ; J9 remplacée par R1 (navigation, accueil),
+R2 (parcours), R3 (Découvrir · écraser une pièce), R4 (explications par station, histoire, glossaire),
+R5 (constantes lisibles). Questions posées : public du niveau 1 ; parcours sur vraies valeurs ou générique ;
+garder l'ancien schéma au niveau 3 ; accord pour remplacer J9 par R1–R5.
+**Ne pas commencer J9 ni R1 avant la réponse de l'utilisateur** ; une fois sa réponse reçue, mettre PLAN.md à
+jour (R1–R5) puis commencer R1.
 Construction d'essai des 3 installateurs sur main avec J8 : verte (run 47759373960, Linux, Windows, macOS ;
 `--verifier` ouvre les 11 pages et les 8 animations).
 **J8 — animations : terminée (porte franchie, 07/12/2026).** J0 à J8 terminées. J9 (explications) attend la revue :
