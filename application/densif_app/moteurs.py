@@ -539,3 +539,36 @@ def valider(journal=None, plis=None, max_evaluations=None, arret=None) -> dict:
         res["duree_s"] += r["duree_s"]
     res["incertitudes"] = validation.incertitudes(res["plis"])
     return res
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Grand schéma (J7) : description dans contenu/schema/graphe.json, textes repris de la documentation de la référence
+# ---------------------------------------------------------------------------------------------------------------
+def schema() -> dict:
+    """Blocs, sous-blocs et flèches du grand schéma (contenu/schema/graphe.json)."""
+    import json
+    f = chemins.dossier_contenu() / "schema" / "graphe.json"
+    return json.loads(f.read_text(encoding="utf-8"))
+
+
+def extrait(ex: dict) -> str:
+    """Texte repris tel quel de reference_python/documentation/<fichier> : la section dont le titre commence par
+    ex["section"], de la ligne qui contient ex["debut"] à la première ligne suivante qui contient ex["fin"] (sans
+    « debut » : toute la section ; sans « fin » : la seule ligne de « debut »). ValueError si introuvable."""
+    lignes = (chemins.dossier_reference() / "documentation" / ex["fichier"]).read_text(encoding="utf-8").splitlines()
+    i0 = next((i for i, l in enumerate(lignes) if l.startswith(ex["section"])), None)
+    if i0 is None:
+        raise ValueError(f"section introuvable : {ex['section']} ({ex['fichier']})")
+    i1 = next((i for i in range(i0 + 1, len(lignes)) if lignes[i].startswith("## ")), len(lignes))
+    sec = lignes[i0 + 1:i1]
+    if "debut" not in ex:
+        return "\n".join(sec).strip()
+    a = next((i for i, l in enumerate(sec) if ex["debut"] in l), None)
+    if a is None:
+        raise ValueError(f"début introuvable dans {ex['section']} : {ex['debut']}")
+    if "fin" not in ex:
+        return sec[a]
+    b = next((i for i in range(a, len(sec)) if ex["fin"] in sec[i]), None)
+    if b is None:
+        raise ValueError(f"fin introuvable dans {ex['section']} : {ex['fin']}")
+    return "\n".join(sec[a:b + 1])

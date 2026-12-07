@@ -37,6 +37,15 @@ class FenetrePrincipale(QMainWindow):
             f"Moteur C++ {v.moteur_cpp or 'absent'} · modèle {v.modele_cpp or '—'} · référence Python "
             f"{v.reference_python or 'absente'}")
         self.navigation.setCurrentRow(len(PAGES))
+        sc, co = self.pages.get("schema"), self.pages.get("constantes")
+        if hasattr(sc, "ouvrir_constante") and hasattr(co, "montrer"):
+            sc.ouvrir_constante.connect(self.montrer_constante)
+
+    def montrer_constante(self, chemin: str) -> None:
+        """Depuis le grand schéma : ouvre la page Constantes sur la constante demandée."""
+        ids = [i for i, *_ in PAGES]
+        self.navigation.setCurrentRow(ids.index("constantes"))
+        self.pages["constantes"].montrer(chemin)
 
     @staticmethod
     def _page(ident: str):
@@ -56,6 +65,9 @@ class FenetrePrincipale(QMainWindow):
         if ident == "validation":
             from .validation import PageValidation
             return PageValidation()
+        if ident == "schema":
+            from .schema import PageSchema
+            return PageSchema()
         if ident == "donnees":
             from .donnees import PageDonnees
             return PageDonnees()

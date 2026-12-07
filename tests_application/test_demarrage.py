@@ -24,6 +24,11 @@ def test_fenetre(app):
     for i in range(f.pile.count()):
         f.navigation.setCurrentRow(i)
         assert f.pile.currentIndex() == i
+    # grand schéma → page Constantes sur la constante demandée
+    f.pages["schema"].choisir("eyring")
+    f.pages["schema"]._modifier()
+    assert f.pile.currentWidget() is f.pages["constantes"]
+    assert f.pages["constantes"].courante["chemin"] == "viscosite.C"
     f.close()
 
 

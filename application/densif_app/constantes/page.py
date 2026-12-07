@@ -245,6 +245,19 @@ class PageConstantes(QWidget):
         else:
             self.fiche.setHtml("<p>Aucune constante ne correspond.</p>")
 
+    def montrer(self, chemin: str) -> None:
+        """Sélectionne la constante `chemin` (onglet Constantes, filtre sur son nom)."""
+        if not self.liste:
+            self.remplir()
+        self.onglets.setCurrentIndex(0)
+        self.statut.setCurrentIndex(0)
+        self.recherche.setText(chemin)
+        for i, c in enumerate(self.visibles):
+            if c["chemin"] == chemin:
+                self.table.setCurrentCell(i, 0)
+                self.choisir(i)
+                return
+
     # -- fiche et réglage --------------------------------------------------------------------------------------
     def choisir(self, r: int) -> None:
         if not 0 <= r < len(self.visibles):
