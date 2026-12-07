@@ -2,42 +2,41 @@
 
 Session en cours : 2026-12-07 03:15 (Europe/Brussels)
 
-
-
-
-
-
 **EN ATTENTE DE REVUE (fin de J5)** : l'utilisateur publie v0.5.0 (github.com → Releases → « Draft a new release »
-→ étiquette v0.5.0 créée sur main → « Publish ») et revoit l'ergonomie. Pendant la revue : J6 (n'en dépend pas).
-**Étape en cours : J6 — constantes, briques, validation** (voir PLAN.md). J0 à J5 terminées (portes franchies).
+→ étiquette v0.5.0 créée sur main → « Publish ») et revoit l'ergonomie. Pendant la revue : J6 (faite), puis J7.
+**Étape en cours : J7 — grand schéma interactif** (voir PLAN.md). J0 à J6 terminées (portes franchies).
 Dernière mise à jour : 07/12/2026.
 
 ## Prochaine action
-Ne pas toucher aux pages J5 avant le retour de l'utilisateur (sauf défaut). Si ses remarques arrivent (ETAT, issue ou
-message), les traiter d'abord. Sinon, finir J6 :
-1. **Briques activables** (page Constantes, ou onglet à côté) : les choix de `reference_python/config/modele.json`
-   (tg lignine / hémicelluloses : kwei | gordon_taylor_v4 ; paroi.loi, paroi.matrice ; effondrement ; densification ;
-   viscosite ; hydrique ; gonflement_paroi ; liste des `_choix_*` de chaque clé) et les briques coupées par une
-   constante nulle (mécanosorption `viscosite.mecanosorption`, seuil non local `solide_cellulaire.longueur_bande_mm`,
-   module des parois effondrées…) : copie de la configuration (comme `moteurs.config_modifiee`), effet C++ en
-   direct, avertissement si le moteur refuse une combinaison (message du moteur). Vérifier dans `bindings/
-   configuration.cpp` quelles options le C++ prend en charge (erreur claire sinon) ; ne rien inventer.
-2. **Fiches** `contenu/constantes/` : la page lit déjà valeur, unité, statut, source, note, plage dans
-   `materiau_peuplier.json`. Une fiche Markdown par constante pour le « sens physique » et « l'effet d'une
-   variation » UNIQUEMENT si le texte vient de `reference_python/documentation/` ou des documents de
-   `references_app/documents/` (page ou équation citée) ; sinon la page affiche « source à compléter ». L'effet
-   d'une variation peut être MESURÉ par le C++ (σ fin de charge et e_après à ±10 %), sans texte inventé.
-3. **Validation** (page faite) : ajouter planchers des critères de forme (`densif5.analyse.forme.plancher`, mesures
-   seules), début de courbe (ε ≤ 0.12), maintiens r(t) mesurés/prévus par pli, avertissements hors domaine (pièce
-   simulée hors des conditions des phases A/B/C : humidité, température, densité). Garder le résultat de la
-   dernière validation dans le dossier utilisateur (pickle ou JSON) pour ne pas relancer 8 min.
-4. Porte J6 (tests complets en arrière-plan avec `nohup`, ≈ 16 min ; CI), puis J7 (grand schéma, REVUE).
+Si des remarques de l'utilisateur sur v0.5.0 arrivent (ETAT, issue ou message), les traiter d'abord. Sinon, J7 :
+voir la section J7 ci-dessous (« Fait ») pour ce qui est déjà en place, et PLAN.md pour la liste complète.
 Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
 recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
-### J6 — constantes, validation (en cours, 07/12/2026)
+### J6 — constantes, briques, validation (07/12/2026, porte franchie)
+- **Briques** (onglet de la page Constantes) : `moteurs.briques()` lit la liste dans la configuration de référence :
+  11 choix de `config/modele.json` (options = `_choix_*` du fichier ; `thermique` grisé : sert au seul diagnostic E0),
+  `gonflement_paroi` oui / non / « initiale » (E4h, rejetée, JOURNAL_V5.md), 4 options texte du matériau
+  (transition de la paroi, module des parois effondrées, module de la mécanosorption, forme de la recouvrance), et
+  15 briques coupées par une constante nulle (note « 0 = … » de materiau_peuplier.json + mécanosorption et seuil non
+  local) : celles actives dans la référence se coupent (→ 0), les autres renvoient à l'onglet Constantes.
+  `config_modifiee(valeurs, choix)` (copie ; la référence n'est jamais modifiée), effet C++ en direct, message du
+  moteur s'il refuse, « aucun effet sur cette pièce » si rien ne change ; jeux sauvés avec constantes ET briques.
+  Croisement : chaque option (23 variantes) C++ = Python sur une pièce (écart σ ≤ 3.2e-14 relatif ; épaisseur après
+  ≤ 1e-3 mm), `tests_application/test_briques.py`.
+- **Fiches** `contenu/constantes/<chemin>.md` (11 constantes calibrées ou clés : Es_v, κ, α, n_ρ, Tg sèche, k de
+  Kwei, s, s_r, s_rE, ℓ, C) : sens physique = extraits de `MODELE_PHYSIQUE.md` avec le § cité ; un test vérifie
+  que chaque ligne citée y figure mot pour mot. Sans fiche : « source à compléter ». **Effet de ±10 % mesuré** par le
+  C++ (`moteurs.effet_variation` : σ fin de charge, épaisseur après sortie, sensibilité d ln σ / d ln x).
+- **Validation** : onglets Forme (10 critères de `densif5.analyse.forme`, RMS, plancher sur les mesures seules,
+  rapport, biais), Courbes (+ début de courbe ε ≤ 0.12), Maintiens (r(t) mesuré / prévu par pièce, échelle log) ;
+  dernier résultat gardé dans le dossier utilisateur (`validation/derniere_validation.pickle`, relu à l'ouverture si
+  même modèle C++ et même configuration, empreinte SHA-256) ; avertissement hors domaine
+  (`moteurs.hors_domaine`, DOMAINE de `resolution/simulation_libre.py`) dans Validation et Simulateur.
+- Porte : `python outils/tests.py` complet vert (C++ 27, croisement 355, application 55, référence 130 dont lents ;
+  ≈ 15 min) ; CI verte.
 - Page **Constantes** : les 89 entrées de `materiau_peuplier.json` (référence jamais modifiée) : recherche, filtre
   par statut (LIT, DER, CAL, PROP, HYP, MES), fiche (valeur, unité, statut, source — « source à compléter » si
   absente —, vérification, plage de la littérature, calibration, note), curseur (plage de la littérature, échelle
