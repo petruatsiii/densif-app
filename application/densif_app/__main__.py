@@ -89,6 +89,10 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication
     from .fenetre import FenetrePrincipale
     app = QApplication(sys.argv)
+    # Ramasse-miettes seulement dans le fil de l'interface (toutes les secondes) : déclenché dans un fil de calcul, il
+    # pourrait y détruire des objets Qt et bloquer l'application (PySide6). Outil prévu par pyqtgraph pour cela.
+    from pyqtgraph.util.garbage_collector import GarbageCollector
+    ramasse_miettes = GarbageCollector(interval=1.0)  # noqa: F841  (doit vivre jusqu'à la fin)
     app.setApplicationName("Densification du peuplier")
     app.setOrganizationName("densif-app")
     from . import theme

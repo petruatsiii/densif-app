@@ -18,9 +18,9 @@ import numpy as np
 
 from . import chemins
 
-# Bibliothèques importées ici une fois pour toutes, et non dans les fonctions : ces fonctions tournent aussi dans des
-# fils de calcul (QThread), et une instruction « import » exécutée dans un fil pendant que le fil principal dessine
-# peut bloquer les deux (crochet d'import de PySide6, observé avec PySide6 6.12.1 : test_interieur::test_page figé).
+# Bibliothèques importées ici une fois pour toutes, et non dans les fonctions (qui tournent aussi dans des fils de
+# calcul). Le blocage observé le 07/12/2026 (test_interieur::test_page figé) venait du ramasse-miettes déclenché dans
+# un fil de calcul : voir __main__.main (GarbageCollector) et tests_application/conftest.py.
 try:
     import densif_core
     _ERREUR_CPP = None
