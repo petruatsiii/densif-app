@@ -5,37 +5,63 @@ Session en cours : 2026-12-07 00:15 (Europe/Brussels)
 
 
 
-**Étape en cours : J3 — calibration et validation croisée en C++ parallèle** (voir PLAN.md).
-Dernière mise à jour : 07/12/2026, J3 : parties 1 à 5 faites (reste la validation croisée complète).
+**Étape en cours : J5 — simulateur, intérieur de la pièce, données** (voir PLAN.md). J3 et J4 terminées.
+Dernière mise à jour : 07/12/2026.
 
 ## Prochaine action
-Finir J3 : parties 6 à 8 (tout ce qui simule est déjà en C++ : résidus, Levenberg-Marquardt, `evaluer`, relaxations,
-états d'ouverture, λ et M_c).
-6. **Validation croisée par réplicat** (`cmd_valider`, `reference_python/main.py` l. 194). Décision d'architecture
-   prise le 07/12 : l'orchestration (plis, assemblage des résultats, statistiques sur les mesures) va dans une
-   partie Python du paquet du moteur, pas dans `application/`. Faire de `densif_core` un paquet : extension
-   renommée `densif_core._noyau` (pybind11), `moteur/python/densif_core/__init__.py` qui réexporte tout
-   (`from ._noyau import *`, `import densif_core` inchangé pour les tests et l'interface) et
-   `densif_core/validation.py` ; scikit-build-core : `wheel.packages = ["python/densif_core"]`, `install(TARGETS
-   densif_core DESTINATION densif_core)`. Vérifier PyInstaller (`packaging/`) et la CI publication (construction
-   d'essai) après ce changement.
-   `validation.valider(config, lignes)` : `decoupage.plis_replicats` (sélection des pièces, densif5) ; par pli :
-   `Calibration(cal).calibrer()` → `Calibration(test).evaluer(params)` (RMS et biais) → maintiens
-   (`relaxations` contre `maintien.relaxation_mesuree`) → ouverture : constantes `ouverture.calibrer_complete(cal)`
-   (ajustement sur les courbes MESURÉES, sans simulation : appel de la référence acceptable, ou portage sur le LM
-   C++), `calibrer_ouverture(..., constantes=k_o)`, puis `ouverture_complete` des pièces test → protocole standard
-   (`simuler_cycles`). Pas de figures ici (J6). Avancement affiché (journal).
-7. Comparaison avec `reference_python/references_app/validation_E14/validation_croisee_courbes_E14.json` (tolérance
-   « calibration » : ± 0.002 en log10 sur les erreurs de validation, constantes de chaque pli dans les intervalles à
-   95 % de Python) ; si le JSON ne suffit pas, relancer le `valider` Python en arrière-plan (`nohup`, ≈ 1 h ;
-   les appels au premier plan sont coupés à 10 min).
-8. Porte J3 : tests complets, CI, ETAT (durée de la validation croisée C++ contre Python).
-Piste de vitesse : le bloc « modules » (`etats_couches`) prend 60 % du temps C++ ; Tg (Kwei) y est recalculée deux
-fois par couche et par pas — la partager donne le même résultat au bit près.
+J5 (fin de J5 = REVUE UTILISATEUR, voir CLAUDE.md « Quand s'arrêter »). Ordre proposé :
+1. **Conditions initiales libres** : le moteur lit sur l'objet essai les attributs `e0_mm, rho0, M0_pct,
+   T_initiale_C, T_plateaux_C, W0_mm, L0_mm, v_mm_min, t_maintien_min, taux_compression` (+ `historique_M`
+   optionnel ; `moteur/bindings/configuration.cpp`). Créer dans `application/densif_app/moteurs.py` un petit objet
+   « essai libre » (dataclass avec ces attributs, `courbe=None`, `e_apres_mm=None`, `code="libre"`), prérempli depuis
+   une pièce réelle choisie ; test : essai libre recopié d'une pièce = même résultat C++ au bit près.
+2. **Simulateur** (`application/densif_app/simulateur/`) : formulaire (humidité, densité, dimensions, températures,
+   vitesse, taux, maintien), protocole standard (`densif_core.protocole_standard`) ou libre (éditeur de segments :
+   charge, maintien, decharge, maintien_force, sortie → `densif_core.simuler_cycles`, messages d'erreur du moteur),
+   calcul dans un QThread (réutiliser `suivi/calcul.py` ; pour les cycles, appel unique hors fil principal), courbes
+   σ(ε), σ(t), épaisseur(t) avec pyqtgraph, mesure superposée si la pièce de départ est réelle.
+3. **Intérieur** : cartes espace-temps (T, M, T − Tg, ε, densité, σ) depuis `simuler_charge(...)` (T_couches,
+   M_couches, eps_couches par pas) ; pour T − Tg et les modules par pas, faire enregistrer par le C++ ce que
+   `Simulation.etat()` donne déjà (Tg_C, E, E_r, sc) à chaque pas (option, pour ne pas ralentir la calibration),
+   profils animés avec curseur de temps, schéma de la pièce qui s'écrase couche par couche (QGraphicsView).
+4. **Données** : essais des phases A, B, C (`moteurs.essais()`), pièces désignées par leurs conditions, code entre
+   parenthèses (`moteurs.libelle_essai`), courbe mesurée et prédiction C++ superposées.
+5. Tests (tests_application) : chaque page s'ouvre et calcule sans écran ; essai libre = essai réel ; éditeur de
+   protocole → mêmes segments que `protocole_standard`. Porte J5 complète, puis REVUE : construction d'essai
+   (`gh workflow run publication.yml ...`), « EN ATTENTE DE REVUE » ici, demander à l'utilisateur de publier
+   v0.5.0 ; pendant la revue, avancer J6 (n'en dépend pas).
+Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 à 60 % du temps C++ ; Tg (Kwei) y
+est recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
-### J3 — calibration (en cours, 06/12/2026)
+### J4 — suivi du calcul (07/12/2026)
+- C++ : `Simulation.sous_calcul()` calcule un seul bloc du pas en cours (modules, mecanique, thermique, sechage ;
+  `prochain_bloc`, `pas_en_cours`) ; `pas()` = suite de sous-calculs, même code, résultats identiques au bit près
+  (`test_sous_calculs.py` : 3 pièces avec maintien, nombres de pas et d'itérations de Newton égaux). `etat()` donne
+  en plus Tg de la paroi (Kwei en place) par couche, E, E_r, σc, εD du dernier bloc modules, dt.
+- Application : page « Suivi du calcul » (`application/densif_app/suivi/`) : calcul dans un QThread par tranches de
+  50 ms (pause entre deux tranches), lancer / pause / pas suivant / sous-calcul suivant, temps par bloc (bloc
+  suivant surligné), pas, itérations de Newton, durée C++, comparaison avec le moteur Python (bouton, fil séparé),
+  ce que le bloc calculé reçoit et renvoie et les grandeurs qu'il a modifiées, inspecteur couche par couche
+  (T, M, Tg, T − Tg, E, E_r, σc, ε, ε_p, h), σ(t) en direct. Lecture des essais et de la configuration par
+  `moteurs.essais()` / `moteurs.configuration()`.
+- Tests : `tests_application/test_suivi.py` (pas à pas + sous-calculs + continu = calcul d'un coup au bit près ;
+  minuteur du fil principal jamais bloqué plus de 0.5 s pendant un calcul ; pause et reprise ; page pilotée sans
+  écran).
+
+### J3 — calibration et validation croisée (06-07/12/2026, porte franchie)
+- Partie 6 : `densif_core` est un paquet : extension `densif_core._noyau` + `densif_core/validation.py`
+  (`valider`, `evaluer_pli`) : plis par réplicat (`decoupage.plis_replicats`), calibration LM C++, courbes test
+  (`evaluer`, critères de forme), maintiens test (`relaxations`), ouverture (constantes E9 ajustées sur les courbes
+  MESURÉES par `ouverture.calibrer_complete` de la référence, λ et M_c en C++, `etats_ouverture` +
+  `ouverture_complete`), essais complets (`simuler_cycles`), incertitudes de prédiction (sans rien écrire). La
+  lecture des mesures reprend les fonctions de densif5 (aucune simulation Python). PyInstaller : `_noyau` et
+  `validation` déclarés ; construction d'essai des 3 installateurs verte.
+- Partie 7 : `test_croisement_validation.py` : un pli à paramètres fixés contre courbes.evaluer, maintien.evaluer,
+  ouverture.calibrer et ouverture.evaluer (écarts ≈ 1e-15) ; validation croisée complète (test lent,
+  `DENSIF_TESTS_LENTS=1`, posé par `python outils/tests.py` sans `--rapide`) contre
+  `validation_croisee_courbes_E14.json` et JOURNAL_V5.md (E14) : voir les chiffres.
 - Partie 1 : `moteur/.../calibration/residus` : application d'un paramètre de calibration par son nom (35 noms de
   `courbes.CHEMINS`, même effet que `_cfg_params` + relecture), résidus d'une pièce (`ecarts_piece` : charge en
   log10 σ et maintiens en log10 r(t), calibration conjointe), résidus de toutes les pièces sur `std::thread`
@@ -130,7 +156,12 @@ Non porté : profil d'humidité initial E7 (option désactivée) et calibration 
 | J3 : une évaluation de calibration, durée | Python 18.2 s (en série), C++ 1.78 s en série (× 10.2), 1.03 s sur 2 cœurs (× 17.7) |
 | J3 : calibration complète (54 pièces, 11 paramètres, départ à +15 %), LM C++ | 13 itérations, 172 évaluations, 138 s (2 cœurs) |
 | J3 : même problème, scipy.least_squares sur les résidus C++ | 19 évaluations de f (+ jacobiens), 146 s |
-| durée des tests complets (local, 2 cœurs) | ≈ 4.5 min |
+| J3 : validation croisée, RMS log10 des plis réplicat 1 / 2 / 3, C++ (Python E14) | 0.0652 / 0.0690 / 0.0635 (0.0652 / 0.0689 / 0.0636), écarts ≤ 2e-5 |
+| J3 : validation croisée, constantes des 3 plis (33 valeurs) | écart max 0.32 % (n_rho), toutes à ≤ 1.5 % de leur demi-intervalle à 95 % |
+| J3 : validation croisée, courbe (moyenne) / maintiens / e_après | 0.05792 / 0.0239 / 0.401 mm (Python : 0.05792 / 0.0240 / 0.401 mm) |
+| J3 : validation croisée complète en C++ (4 plis dont « autres phases », 2 cœurs) | 503 s (3 plis réplicat : 372 s) ; Python : « ≈ 1 h » (main.py, non remesuré) |
+| J3 : un pli réduit (11 pièces cal., 8 test, sans calibration), C++ / Python | 1.3 s contre 11.2 s : × 8.3 |
+| durée des tests complets (local, 2 cœurs, validation croisée complète comprise) | ≈ 15 min |
 
 ## Blocages
 Aucun.

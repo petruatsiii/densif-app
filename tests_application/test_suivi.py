@@ -88,8 +88,8 @@ def test_pas_a_pas_comme_un_coup(app, essai):
 
 
 def test_interface_reactive(app, essai):
-    """Pendant un calcul long (pas de temps 20 fois plus fin), la boucle d'événements du fil principal tourne."""
-    sim = dc.Simulation(essai, moteurs.configuration(), avec_maintien=True, dt=0.005)
+    """Pendant un calcul long (pas de temps 100 fois plus fin), la boucle d'événements du fil principal tourne."""
+    sim = dc.Simulation(essai, moteurs.configuration(), avec_maintien=True, dt=0.001)
     ctrl = Controleur(sim)
     instants = []
     tic = QTimer()

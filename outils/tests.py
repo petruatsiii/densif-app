@@ -91,6 +91,8 @@ def main() -> int:
         etat = "OK" if code == 0 else "ÉCHEC"
         ok &= code == 0
         print(f"[{nom}] {etat} — {bilan} ({dt:.1f} s)", flush=True)
+        if code:                       # cause visible dans le journal (CI : le rapport est un « artifact »)
+            print("\n".join(sortie.strip().splitlines()[-80:]), flush=True)
         lignes.append(f"| {nom} | {etat} | {bilan} | {dt:.1f} |")
         details.append(f"## {nom}\n\n```\n{sortie[-20000:]}\n```\n")
     rapport = ["# Rapport des tests", "", f"Date : {datetime.now():%d/%m/%Y %H:%M} · Python {sys.version.split()[0]} · "
