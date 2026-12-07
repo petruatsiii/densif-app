@@ -109,6 +109,7 @@ class PageSuivi(QWidget):
         lg.addWidget(self.bloc_texte, 1)
         try:
             import pyqtgraph as pg
+            pg.setConfigOptions(background="w", foreground="k", antialias=True)
             self.graphe = pg.PlotWidget()
             self.graphe.setLabel("bottom", "temps (s)")
             self.graphe.setLabel("left", "σ (MPa)")

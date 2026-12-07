@@ -113,3 +113,66 @@ def duree_reference(essai, avec_maintien: bool = True) -> float:
     t0 = time.perf_counter()
     integrateur.simuler_charge(essai, configuration(), avec_maintien=avec_maintien)
     return time.perf_counter() - t0
+
+
+# Conditions d'un essai modifiables dans le simulateur (attributs lus par le moteur C++), avec leur unité
+CONDITIONS = [("M0_pct", "humidité initiale M0", "%"), ("rho0", "masse volumique anhydre ρ0", "kg/m³"),
+              ("e0_mm", "épaisseur e0", "mm"), ("W0_mm", "largeur W0", "mm"), ("L0_mm", "longueur L0", "mm"),
+              ("T_initiale_C", "température initiale de la pièce", "°C"),
+              ("T_plateaux_C", "température des plateaux", "°C"), ("v_mm_min", "vitesse de la traverse", "mm/min"),
+              ("taux_compression", "taux de compression (course / e0)", "—"),
+              ("t_maintien_min", "durée du maintien", "min")]
+
+
+def essai_libre(base, **conditions):
+    """Essai à conditions libres : copie d'une pièce réelle (base) dont on change des conditions (CONDITIONS).
+    Sans courbe ni mesure d'épaisseur : c'est une prévision."""
+    import dataclasses
+    inconnues = set(conditions) - {k for k, _, _ in CONDITIONS}
+    if inconnues:
+        raise ValueError(f"conditions inconnues : {sorted(inconnues)}")
+    c = {k: float(v) for k, v in conditions.items()}
+    if c.get("taux_compression", 0.6) <= 0 or c.get("e0_mm", 1.0) <= 0 or c.get("v_mm_min", 1.0) <= 0:
+        raise ValueError("taux de compression, épaisseur et vitesse doivent être positifs")
+    return dataclasses.replace(base, code="libre", courbe=None, e_apres_mm=None, W_apres_mm=None, L_apres_mm=None,
+                               m_apres_g=None, **c)
+
+
+def conditions_de(essai) -> dict:
+    """Valeurs des CONDITIONS d'un essai (taux : 0.60 par défaut, comme le protocole)."""
+    d = {k: getattr(essai, k) for k, _, _ in CONDITIONS}
+    d["taux_compression"] = d["taux_compression"] or 0.60
+    return d
+
+
+def mesures(essai) -> dict | None:
+    """Mesures d'une pièce (lecture des courbes de presse par la référence) : charge σ(ε), relaxation pendant le
+    maintien r(t) = σ(t)/σ(fin de charge), épaisseur après sortie. None sans courbe."""
+    if essai.courbe is None:
+        return None
+    chemins.activer_reference()
+    import numpy as np
+    from densif5.analyse import indicateurs
+    from densif5.calibration import maintien
+    cfg = configuration()
+    eps, sig = indicateurs.courbe_charge(essai, cfg["projet"]["mesure"])
+    d = {"eps": eps, "sigma_MPa": sig, "e_apres_mm": essai.e_apres_mm, "t_maintien_s": None, "r_maintien": None}
+    if maintien.avec_maintien([{"essai": essai}]):
+        g = np.linspace(0.0, essai.courbe.duree_maintien_s - 1.0, 200)
+        d["t_maintien_s"], d["r_maintien"] = g, maintien.relaxation_mesuree(essai, g)
+    return d
+
+
+def prediction(essai) -> dict:
+    """Prévision C++ depuis les seules conditions initiales (calibration de référence) : charge, maintien,
+    épaisseur après sortie (état à l'ouverture + courbes d'ouverture en forme fermée)."""
+    import densif_core
+    cfg = configuration()
+    r = densif_core.simuler_charge(essai, cfg, avec_maintien=essai.t_maintien_min > 0)
+    d = {"eps": r["course_bois_mm"] / r["e0_mm"], "sigma_MPa": r["sigma_MPa"], "t_maintien_s": None,
+         "r_maintien": None}
+    if r["sigma_maintien_MPa"] is not None and len(r["sigma_maintien_MPa"]):
+        d["t_maintien_s"], d["r_maintien"] = r["t_maintien_s"], r["sigma_maintien_MPa"] / r["sigma_MPa"][-1]
+    et = densif_core.etat_ouverture(essai, cfg)
+    d["e_apres_mm"] = densif_core.ouverture_complete(essai, et, cfg)["epaisseur_apres_mm"]
+    return d

@@ -44,6 +44,9 @@ class FenetrePrincipale(QMainWindow):
         if ident == "suivi":
             from .suivi import PageSuivi
             return PageSuivi()
+        if ident == "donnees":
+            from .donnees import PageDonnees
+            return PageDonnees()
         return None
 
     def closeEvent(self, ev):
