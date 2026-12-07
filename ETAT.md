@@ -1,5 +1,7 @@
 # État d'avancement
 
+Session en cours : 2026-12-07 13:40 (Europe/Brussels)
+
 **EN ATTENTE DE DÉCISION DE L'UTILISATEUR (revue de v0.7.0 reçue le 07/12/2026)** : v0.7.0 est publiée
 (étiquette v0.7.0, installateurs joints par le run 47814948408 de `publication.yml`). Remarques de l'utilisateur :
 « on ne comprend rien au schéma, il faut un schéma pédagogique complet » ; l'application montre trop

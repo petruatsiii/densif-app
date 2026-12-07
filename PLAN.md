@@ -107,7 +107,7 @@ Publier `v0.5.0` ; revue de l'ergonomie par l'utilisateur. Pendant la revue : J6
 - Validation : validation croisée par réplicat, planchers, stabilité des constantes entre plis, figures (courbes,
   début de courbe, maintiens, recouvrance), intervalles à 95 %, avertissements hors domaine.
 
-### J7 — Grand schéma interactif ⏸ REVUE UTILISATEUR
+### J7 — Grand schéma interactif ⏸ REVUE UTILISATEUR (supprimé par la refonte, voir R2)
 Refait entièrement (celui de la synthèse PDF n'est pas assez clair). QGraphicsView ; description dans
 `contenu/schema/graphe.json` (blocs, sous-blocs, ports, flèches, grandeurs échangées, liens vers fiches et
 constantes). Zoom/déplacement, niveaux de détail (vue d'ensemble → blocs → sous-blocs → équations), fiches au
@@ -122,11 +122,33 @@ Les 8 animations (thermique, séchage, transition vitreuse, modules de paroi, ce
 viscosité et mécanosorption, ouverture ; détail dans le cahier des charges, point 11), réglables par curseurs,
 calculées par le moteur C++, accessibles depuis le bloc du schéma.
 
-### J9 — Explications
-Une page par bloc en deux niveaux (résumé simple / détail : équations, hypothèses, sources avec pages, chiffres de
-validation), histoire E0 → E14 (depuis JOURNAL_V5.md), briques rejetées, limites, mesures à faire, glossaire,
-infobulles sur chaque grandeur et constante, liens croisés explications ↔ constantes ↔ graphiques. Équations
-rendues en SVG (matplotlib mathtext) au moment de la construction. Contenu dans `contenu/explications/` (Markdown).
+### Refonte de l'ergonomie (R1 à R5, remplace J9) — décidée le 07/12/2026 après la revue de v0.7.0
+Remarques de l'utilisateur : schéma incompréhensible, trop d'informations affichées, pas de fil conducteur. Décisions
+(07/12/2026) : public = tout le monde, mais le niveau « Découvrir » doit être compréhensible par un jury ; parcours
+sur la pièce choisie avec les vraies valeurs du C++ ; l'ancien grand schéma (J7) est SUPPRIMÉ ; tout est fait d'un
+coup, avec une direction artistique soignée. La physique et le moteur C++ ne changent pas.
+- **DA** : thème commun (feuille de style Qt, palette, typographie, graphiques pyqtgraph assortis). Couleurs à sens
+  fixe partout : chaleur orange, eau bleu, matériau (bois) brun, mécanique gris ardoise.
+- **R1 — navigation** : Accueil (le modèle en une minute, trois portes), puis trois niveaux dans la barre de
+  gauche : Découvrir / Comprendre / Approfondir. Une pièce active choisie en haut de la fenêtre, partagée par les
+  pages, calculée dès l'ouverture : aucune page ne s'ouvre vide. « À propos » passe dans le menu Aide.
+  Test : chaque ancienne fonction reste atteignable ; aucune page n'est vide à l'ouverture.
+- **R2 — le parcours du modèle** (remplace le grand schéma) : 10 stations (0 pièce, 1 chauffer, 2 sécher,
+  3 ramollir, 4 paroi, 5 cellules, 6 écraser, 7 pas suivant, 8 ouvrir, 9 comparer à la mesure). Chaque station :
+  une question, ce qu'elle reçoit (et de quelle station), ce qu'elle calcule, ce qu'elle transmet, avec les valeurs
+  de la pièce active à l'instant choisi (curseur de temps), un profil dans l'épaisseur, détails repliés (extraits
+  de MODELE_PHYSIQUE.md, constantes, code), son animation, boutons « station précédente / suivante ». Ordre réel
+  du C++ rappelé (modules → mécanique → thermique → séchage : même boucle).
+  Test : chaque valeur affichée = `Simulation.etat()` (relevé) au bit près ; chaque extrait existe dans la doc.
+- **R3 — Découvrir · écraser une pièce** : quatre réglages (humidité, température des plateaux, vitesse,
+  compression), prévision face à la mesure, pièce animée, épaisseur finale, phrases de lecture.
+  Test : même résultat que le simulateur complet (qui passe dans Approfondir).
+- **R4 — explications** (ancien J9) : texte simple par station, équations repliées, histoire E0 → E14 (depuis
+  JOURNAL_V5.md), briques rejetées, limites, glossaire avec infobulles. Contenu dans `contenu/explications/`.
+  Test : chaque chiffre ou extrait cité existe mot pour mot dans la documentation de la référence.
+- **R5 — constantes lisibles** : nom français d'abord, sens, unité, puis clé de code et statut.
+  Test : toutes les constantes ont un nom.
+Après R1 à R5 : construction d'essai des installateurs, publication de v0.8.0 par l'utilisateur, revue.
 
 ### J10 — Compléments
 Analyse de sensibilité (moteur C++ parallèle), comparaison de deux scénarios, export CSV (point décimal, « ; ») et
