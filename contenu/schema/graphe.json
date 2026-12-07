@@ -112,7 +112,8 @@
     "solide_cellulaire.kappa",
     "solide_cellulaire.longueur_bande_mm",
     "solide_cellulaire.rho_rel_reference"
-   ]
+   ],
+   "animation": "cellulaire"
   },
   {
    "id": "mecanique",
@@ -152,7 +153,8 @@
     "solide_cellulaire.dispersion_effondrement",
     "viscosite.C",
     "viscosite.mecanosorption"
-   ]
+   ],
+   "animation": "serie"
   },
   {
    "id": "sechage",
@@ -189,7 +191,8 @@
    ],
    "constantes": [
     "hydrique.diffusivite_vapeur_m2_s"
-   ]
+   ],
+   "animation": "sechage"
   },
   {
    "id": "thermique",
@@ -231,7 +234,8 @@
     "thermique.conductivite_A",
     "thermique.conductivite_B",
     "thermique.conductivite_C"
-   ]
+   ],
+   "animation": "thermique"
   },
   {
    "id": "ouverture",
@@ -261,7 +265,8 @@
    ],
    "constantes": [
     "solide_cellulaire.recouvrance_contacts"
-   ]
+   ],
+   "animation": "ouverture"
   },
   {
    "id": "sorties",
@@ -358,7 +363,7 @@
    "valeurs": [
     "E_MPa"
    ],
-   "animation": "tg"
+   "animation": "paroi"
   },
   {
    "id": "elastique",
@@ -392,7 +397,8 @@
    ],
    "valeurs": [
     "E_r_MPa"
-   ]
+   ],
+   "animation": "paroi"
   },
   {
    "id": "cellulaire",
@@ -424,7 +430,8 @@
     "solide_cellulaire.exposant_densite",
     "solide_cellulaire.C_module",
     "solide_cellulaire.rho_rel_reference"
-   ]
+   ],
+   "animation": "cellulaire"
   },
   {
    "id": "effondrement",
@@ -458,7 +465,8 @@
    ],
    "valeurs": [
     "sc_MPa"
-   ]
+   ],
+   "animation": "paroi"
   },
   {
    "id": "densification",
@@ -493,7 +501,8 @@
    ],
    "valeurs": [
     "eD"
-   ]
+   ],
+   "animation": "cellulaire"
   },
   {
    "id": "serie",
@@ -523,7 +532,8 @@
    "constantes": [],
    "valeurs": [
     "sigma_MPa"
-   ]
+   ],
+   "animation": "serie"
   },
   {
    "id": "loi_couche",
@@ -557,7 +567,8 @@
    ],
    "valeurs": [
     "eps"
-   ]
+   ],
+   "animation": "cellulaire"
   },
   {
    "id": "eyring",
@@ -590,7 +601,8 @@
    ],
    "valeurs": [
     "eps_p"
-   ]
+   ],
+   "animation": "eyring"
   },
   {
    "id": "mecanosorption",
@@ -626,7 +638,8 @@
    ],
    "constantes": [
     "viscosite.mecanosorption"
-   ]
+   ],
+   "animation": "eyring"
   },
   {
    "id": "conduction",
@@ -657,7 +670,8 @@
    "constantes": [],
    "valeurs": [
     "T_C"
-   ]
+   ],
+   "animation": "thermique"
   },
   {
    "id": "proprietes",
@@ -693,7 +707,8 @@
     "thermique.conductivite_C",
     "thermique.c0_a",
     "thermique.c0_b"
-   ]
+   ],
+   "animation": "thermique"
   },
   {
    "id": "limites",
@@ -723,7 +738,8 @@
    ],
    "constantes": [
     "contact.resistance_m2K_W"
-   ]
+   ],
+   "animation": "thermique"
   },
   {
    "id": "equilibre",
@@ -750,7 +766,8 @@
      "fin": "Isotherme 🔵 Hailwood–Horrobin"
     }
    ],
-   "constantes": []
+   "constantes": [],
+   "animation": "sechage"
   },
   {
    "id": "limite_thermique",
@@ -779,7 +796,8 @@
      "fin": "la couche se refroidit d'autant (chaleur latente)."
     }
    ],
-   "constantes": []
+   "constantes": [],
+   "animation": "sechage"
   },
   {
    "id": "echappement",
@@ -809,7 +827,8 @@
    ],
    "constantes": [
     "hydrique.diffusivite_vapeur_m2_s"
-   ]
+   ],
+   "animation": "sechage"
   },
   {
    "id": "recouvrance",
@@ -839,7 +858,8 @@
    ],
    "constantes": [
     "solide_cellulaire.recouvrance_contacts"
-   ]
+   ],
+   "animation": "ouverture"
   },
   {
    "id": "parts",
@@ -871,7 +891,8 @@
     "solide_cellulaire.temps_recouvrance_differee_s",
     "solide_cellulaire.exposant_recouvrance_differee",
     "solide_cellulaire.exposant_forme_remontee"
-   ]
+   ],
+   "animation": "ouverture"
   }
  ],
  "fleches": [
