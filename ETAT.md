@@ -1,3 +1,5 @@
+Session en cours : 2026-12-07 15:16 (Europe/Brussels)
+
 # État d'avancement
 
 **Refonte de l'ergonomie R1 à R5 (remplace J9) : faite le 07/12/2026**, application 0.8.0. Décisions de
