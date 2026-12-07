@@ -10,11 +10,13 @@ import math
 import numpy as np
 
 from PySide6.QtCore import QThread, Qt, QTimer, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
                                QLineEdit, QPushButton, QScrollArea, QSlider, QSplitter, QTableWidget, QTableWidgetItem,
                                QTabWidget, QTextBrowser, QVBoxLayout, QWidget)
 
 from .. import moteurs
+from ..theme import STATUT
 
 PAS_CURSEUR = 1000
 
@@ -100,7 +102,7 @@ class PageConstantes(QWidget):
         lg = QVBoxLayout(gauche)
         filtres = QHBoxLayout()
         self.recherche = QLineEdit()
-        self.recherche.setPlaceholderText("rechercher (nom, source, note)…")
+        self.recherche.setPlaceholderText("rechercher (nom, clé, source, note)…")
         self.recherche.textChanged.connect(self.filtrer)
         self.statut = QComboBox()
         self.statut.addItem("tous les statuts", "")
@@ -110,8 +112,8 @@ class PageConstantes(QWidget):
         filtres.addWidget(self.recherche, 1)
         filtres.addWidget(self.statut)
         lg.addLayout(filtres)
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["constante", "valeur", "unité", "statut"])
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(["constante", "valeur", "unité", "statut", "clé de code"])
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
@@ -184,7 +186,7 @@ class PageConstantes(QWidget):
         lp.addWidget(self.piece, 1)
         ld.addLayout(lp)
         import pyqtgraph as pg
-        pg.setConfigOptions(background="w", foreground="k", antialias=True)
+        from ..theme import options_graphes; options_graphes()
         self.g = pg.PlotWidget(title="Charge prévue : référence (noir) et modifiée (rouge : constantes, briques)")
         self.g.setLabel("bottom", "ε (déformation nominale du bois)")
         self.g.setLabel("left", "σ (MPa)")
@@ -217,23 +219,41 @@ class PageConstantes(QWidget):
         self.piece.blockSignals(True)
         for e in self._essais:
             self.piece.addItem(moteurs.libelle_essai(e))
+        self._sur_piece_active()
         self.piece.blockSignals(False)
         self._jeux()
         self._construire_briques()
         self.filtrer()
         self.planifier()                   # courbe de référence dès l'ouverture
 
+    def _sur_piece_active(self) -> None:
+        from ..piece_active import piece_active
+        codes = [e.code for e in self._essais]
+        c = piece_active().essai().code
+        if c in codes:
+            self.piece.setCurrentIndex(codes.index(c))
+
+    def piece_changee(self, _e=None) -> None:
+        if self._essais is not None and self.piece.count():
+            self._sur_piece_active()
+
     def filtrer(self) -> None:
         t, st = self.recherche.text().lower(), self.statut.currentData()
         self.visibles = [c for c in self.liste if (not st or c["statut"] == st)
-                         and (not t or t in (c["chemin"] + c["source"] + c["note"]).lower())]
+                         and (not t or t in (c["chemin"] + moteurs.nom_constante(c["chemin"]) + c["source"]
+                                             + c["note"]).lower())]
         self.table.setRowCount(len(self.visibles))
         for i, c in enumerate(self.visibles):
             v = self.modifs.get(c["chemin"], c["valeur"])
-            for j, x in enumerate((c["chemin"], f"{v:.6g}" + (" *" if c["chemin"] in self.modifs else ""),
-                                   c["unite"], c["statut"])):
+            for j, x in enumerate((moteurs.nom_constante(c["chemin"]),
+                                   f"{v:.6g}" + (" *" if c["chemin"] in self.modifs else ""),
+                                   c["unite"], c["statut"], c["chemin"])):
                 it = QTableWidgetItem(x)
                 it.setToolTip(c["note"] or c["source"])
+                if j == 3:
+                    it.setForeground(QColor(STATUT.get(x, "#6e685f")))
+                if j == 4:
+                    it.setForeground(QColor("#6e685f"))
                 self.table.setItem(i, j, it)
         self.table.resizeColumnToContents(0)
         self.courante = None
@@ -272,7 +292,8 @@ class PageConstantes(QWidget):
         c["unite"] = "" if c["unite"] in ("-", "—") else c["unite"]
         v = self.modifs.get(c["chemin"], self.ref[c["chemin"]])
         st = moteurs.STATUTS.get(c["statut"], c["statut"] or "statut à compléter")
-        h = [f"<h3>{c['chemin']}</h3>",
+        h = [f"<h3>{moteurs.nom_constante(c['chemin'])}</h3>",
+             f"<p style='color:#6e685f'>clé de code : <code>{c['chemin']}</code></p>",
              f"<p><b>Valeur de référence</b> : {self.ref[c['chemin']]:.6g} {c['unite']}"
              + (f" · <b>valeur essayée</b> : <span style='color:#b00'>{v:.6g}</span>" if c["chemin"] in self.modifs
                 else "") + "</p>",

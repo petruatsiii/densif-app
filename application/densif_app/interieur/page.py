@@ -74,7 +74,7 @@ class PageInterieur(QWidget):
         lay.addLayout(haut)
 
         import pyqtgraph as pg
-        pg.setConfigOptions(background="w", foreground="k", antialias=True)
+        from ..theme import options_graphes; options_graphes()
         sp = QSplitter(Qt.Horizontal)
         gauche = QWidget()
         lg = QVBoxLayout(gauche)
@@ -129,6 +129,37 @@ class PageInterieur(QWidget):
         super().showEvent(ev)
         if self.choix.count() == 0:
             self.remplir()
+        if self.d is None and self._calcul is None:
+            self._depuis_piece_active()
+
+    def _depuis_piece_active(self) -> None:
+        """Pièce suivie (refonte R1) : même relevé C++ que le parcours, partagé ; calculé s'il manque."""
+        from ..piece_active import piece_active
+        pa = piece_active()
+        codes = [e.code for e in self._essais]
+        if pa.essai().code in codes:
+            self.choix.setCurrentIndex(codes.index(pa.essai().code))
+        self.maintien.setChecked(True)
+        d = pa.releve()
+        if d is not None:
+            self._fini(d)
+        else:
+            self.etat.setText("calcul de la pièce suivie (moteur C++)…")
+            pa.releve_pret.connect(self._releve_partage)
+
+    def _releve_partage(self, d) -> None:
+        from ..piece_active import piece_active
+        try:
+            piece_active().releve_pret.disconnect(self._releve_partage)
+        except (RuntimeError, TypeError):
+            pass
+        if self._calcul is None:
+            self._fini(d)
+
+    def piece_changee(self, _e=None) -> None:
+        self.d = None
+        if self.isVisible():
+            self._depuis_piece_active()
 
     def remplir(self) -> None:
         if self._essais is None:
@@ -158,7 +189,8 @@ class PageInterieur(QWidget):
         self.b_calculer.setEnabled(True)
 
     def _fini(self, d: dict) -> None:
-        self._liberer()
+        if self._calcul is not None:
+            self._liberer()
         self.d = d
         self.etat.setText(f"{len(d['t_s'])} instants × {d['T_C'].shape[1]} couches")
         self.courbe_s.setData(d["t_s"], d["sigma_MPa"])

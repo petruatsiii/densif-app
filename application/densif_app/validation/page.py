@@ -87,7 +87,7 @@ class PageValidation(QWidget):
         lg.addStretch(1)
         sp.addWidget(g)
         import pyqtgraph as pg
-        pg.setConfigOptions(background="w", foreground="k", antialias=True)
+        from ..theme import options_graphes; options_graphes()
         self.g = pg.PlotWidget(title="Charge : mesure (bleu) et prévision (noir)")
         self.g.setLabel("bottom", "ε")
         self.g.setLabel("left", "σ (MPa)")

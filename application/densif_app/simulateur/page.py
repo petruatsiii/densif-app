@@ -84,7 +84,7 @@ class PageSimulateur(QWidget):
         lg.addWidget(self.message)
         sp.addWidget(gauche)
         import pyqtgraph as pg
-        pg.setConfigOptions(background="w", foreground="k", antialias=True)
+        from ..theme import options_graphes; options_graphes()
         droite = QWidget()
         ld = QVBoxLayout(droite)
         self.g_sigma = pg.PlotWidget(title="Contrainte")
@@ -109,6 +109,21 @@ class PageSimulateur(QWidget):
         super().showEvent(ev)
         if self.base.count() == 0:
             self.remplir()
+        if self.resultat is None and self._calcul is None:
+            self.piece_changee()
+
+    def piece_changee(self, _e=None) -> None:
+        """Pièce suivie (refonte R1) : reprise comme pièce de départ et calculée dès l'ouverture."""
+        from ..piece_active import piece_active
+        if self.base.count() == 0:
+            return
+        codes = [e.code for e in self._essais]
+        c = piece_active().essai().code
+        if c in codes and self.base.currentIndex() != codes.index(c):
+            self.base.setCurrentIndex(codes.index(c))
+        self.resultat = None
+        if self.isVisible():
+            self.calculer()
 
     def remplir(self) -> None:
         if self._essais is None:

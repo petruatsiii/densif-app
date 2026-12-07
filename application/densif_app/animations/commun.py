@@ -26,7 +26,7 @@ def valeur_materiau(chemin: str) -> float:
 
 def graphe(titre: str, x: str, y: str, log_y: bool = False):
     import pyqtgraph as pg
-    pg.setConfigOptions(background="w", foreground="k", antialias=True)
+    from ..theme import options_graphes; options_graphes()
     g = pg.PlotWidget(title=titre)
     g.setLabel("bottom", x)
     g.setLabel("left", y)

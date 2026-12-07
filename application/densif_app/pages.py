@@ -6,19 +6,27 @@ from PySide6.QtWidgets import QLabel, QPushButton, QTextBrowser, QVBoxLayout, QW
 
 from . import moteurs
 
-# (identifiant, titre, étape du plan, description)
+# Navigation en trois niveaux (refonte R1) : (identifiant, titre, niveau, étape du plan, description).
+# Niveau : "" (accueil), "Découvrir", "Comprendre", "Approfondir".
+NIVEAUX = ["Découvrir", "Comprendre", "Approfondir"]
 PAGES = [
-    ("simulateur", "Simulateur", "J5", "Conditions initiales libres, protocole standard ou libre, résultats en direct."),
-    ("interieur", "Intérieur de la pièce", "J5", "T, M, T − Tg, modules, déformations, densité, contrainte dans "
-                                                 "l'épaisseur et dans le temps."),
-    ("donnees", "Données", "J5", "Essais des phases A, B et C, courbes mesurées superposées aux prédictions."),
-    ("constantes", "Constantes", "J6", "Valeur, unité, sens physique, statut, source ; curseurs ; briques activables."),
-    ("validation", "Validation", "J6", "Validation croisée par réplicat, planchers, intervalles à 95 %."),
-    ("schema", "Grand schéma", "J7", "Schéma interactif du modèle : zoom, niveaux de détail, fiches par bloc."),
-    ("animations", "Animations", "J8", "Ce que modélise chaque équation, calculé par le moteur C++."),
-    ("explications", "Explications", "J9", "Le modèle bloc par bloc, histoire E0 → E14, limites, glossaire."),
-    ("suivi", "Suivi du calcul", "J4", "Chronométrage par bloc, pas à pas, inspecteur des couches."),
-    ("outils", "Outils", "J10", "Sensibilité, comparaison de scénarios, export, prédiction à l'aveugle."),
+    ("accueil", "Accueil", "", "R1", "Le modèle en une minute."),
+    ("decouvrir", "Écraser une pièce", "Découvrir", "R3", "Quatre réglages, la prévision face à la mesure."),
+    ("parcours", "Le parcours du modèle", "Comprendre", "R2",
+     "Un pas de temps station par station : ce qu'on calcule, pourquoi, ce qu'on transmet."),
+    ("animations", "Animations", "Comprendre", "J8", "Ce que modélise chaque équation, calculé par le moteur C++."),
+    ("histoire", "Histoire du modèle", "Comprendre", "R4", "E0 → E14 : ce qui a été essayé, gardé, rejeté."),
+    ("glossaire", "Glossaire", "Comprendre", "R4", "Les mots du modèle, en clair."),
+    ("simulateur", "Simulateur complet", "Approfondir", "J5",
+     "Conditions initiales libres, protocole standard ou libre, résultats en direct."),
+    ("interieur", "Intérieur de la pièce", "Approfondir", "J5", "T, M, T − Tg, modules, déformations, densité, "
+                                                                 "contrainte dans l'épaisseur et dans le temps."),
+    ("donnees", "Données", "Approfondir", "J5", "Essais des phases A, B et C, courbes mesurées et prévues."),
+    ("constantes", "Constantes et briques", "Approfondir", "J6",
+     "Valeur, unité, sens physique, statut, source ; curseurs ; briques activables."),
+    ("validation", "Validation", "Approfondir", "J6", "Validation croisée par réplicat, planchers, intervalles à 95 %."),
+    ("suivi", "Suivi du calcul", "Approfondir", "J4", "Chronométrage par bloc, pas à pas, inspecteur des couches."),
+    ("outils", "Outils", "Approfondir", "J10", "Sensibilité, comparaison de scénarios, export, prédiction à l'aveugle."),
 ]
 
 

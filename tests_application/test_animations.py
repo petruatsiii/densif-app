@@ -1,5 +1,5 @@
 """J8 : animations. Chaque valeur affichée vient du moteur C++ (comparée au bit près à un appel direct) ; chaque
-animation s'ouvre depuis le bloc du schéma ; les curseurs relancent le calcul."""
+animation s'ouvre depuis une station du parcours du modèle ; les curseurs relancent le calcul."""
 import densif_core as dc
 import numpy as np
 import pytest
@@ -30,14 +30,11 @@ def _egal(a: dict, b: dict):
         np.testing.assert_array_equal(a[k], b[k], err_msg=k)
 
 
-def test_huit_animations_et_schema():
-    """Les 8 animations du cahier des charges (point 11), chacune rattachée à un bloc du schéma."""
+def test_huit_animations_et_parcours():
+    """Les 8 animations du cahier des charges (point 11), chacune accessible depuis une station du parcours."""
     assert len(ANIMATIONS) == 8 and len({a.bloc for a in ANIMATIONS}) == 8
-    blocs = moteurs.schema()["blocs"]
-    ids = {b["id"] for b in blocs}
-    blocs_anim = {b["animation"] for b in blocs if b.get("animation")}
-    assert {a.bloc for a in ANIMATIONS} <= ids
-    assert blocs_anim == {a.bloc for a in ANIMATIONS}             # chaque animation est accessible du schéma
+    blocs_anim = {b for s in moteurs.parcours()["stations"] for b in s["animations"]}
+    assert blocs_anim == {a.bloc for a in ANIMATIONS}
 
 
 def test_transition_vitreuse(app, p):
@@ -194,20 +191,22 @@ def test_ouverture(app):
     a.arreter()
 
 
-def test_page_et_schema(app):
+def test_page_et_parcours(app):
     from densif_app.fenetre import FenetrePrincipale
     f = FenetrePrincipale()
-    attendu = {"tg": AnimationTransitionVitreuse, "conduction": AnimationThermique, "echappement": AnimationSechage,
-               "elastique": AnimationModulesParoi, "densification": AnimationCellules, "serie": AnimationCouchesSerie,
-               "mecanosorption": AnimationViscosite, "parts": AnimationOuverture}
-    for bloc, cls in attendu.items():
-        f.pages["schema"].choisir(bloc)
-        assert f.pages["schema"].b_animation.isEnabled(), bloc
-        f.pages["schema"].b_animation.click()
-        assert f.pile.currentWidget() is f.pages["animations"]
-        assert isinstance(f.pages["animations"].pile.currentWidget(), cls), bloc
-    f.pages["schema"].choisir("entrees")
-    assert not f.pages["schema"].b_animation.isEnabled()
+    pc = f.pages["parcours"]
+    classe = {a.bloc: a for a in ANIMATIONS}
+    vus = set()
+    for i, s in enumerate(pc.stations):
+        pc.choisir(i)
+        boutons = pc.boutons_animation()
+        assert len(boutons) == len(s["animations"]), s["id"]
+        for b, bloc in zip(boutons, s["animations"]):
+            b.click()
+            assert f.pile.currentWidget() is f.pages["animations"]
+            assert isinstance(f.pages["animations"].pile.currentWidget(), classe[bloc]), bloc
+            vus.add(bloc)
+    assert vus == set(classe)
     f.close()
 
 

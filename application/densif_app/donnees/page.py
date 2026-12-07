@@ -32,7 +32,7 @@ class PageDonnees(QWidget):
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
         ld.addWidget(self.info)
         import pyqtgraph as pg
-        pg.setConfigOptions(background="w", foreground="k", antialias=True)
+        from ..theme import options_graphes; options_graphes()
         self.g_charge = pg.PlotWidget(title="Charge : contrainte et déformation du bois")
         self.g_charge.setLabel("bottom", "ε (déformation nominale du bois)")
         self.g_charge.setLabel("left", "σ (MPa)")
@@ -71,7 +71,14 @@ class PageDonnees(QWidget):
             self.liste.addItem((f"{e.phase} · " if ph is None else "") + moteurs.libelle_essai(e))
             self.liste.item(self.liste.count() - 1).setToolTip(moteurs.libelle_essai(e))
         if self.visibles:
-            self.liste.setCurrentRow(0)
+            from ..piece_active import piece_active
+            codes = [e.code for e in self.visibles]
+            c = piece_active().essai().code
+            self.liste.setCurrentRow(codes.index(c) if c in codes else 0)
+
+    def piece_changee(self, _e=None) -> None:
+        if self._essais is not None:
+            self.filtrer()
 
     def afficher(self, i: int) -> None:
         if not 0 <= i < len(self.visibles):

@@ -55,7 +55,7 @@ class AnimationTransitionVitreuse(_AnimationMinuteur):
     def __init__(self):
         super().__init__()
         import pyqtgraph as pg
-        pg.setConfigOptions(background="w", foreground="k", antialias=True)
+        from ..theme import options_graphes; options_graphes()
         self.p = parametres_reference()
         lay = QVBoxLayout(self)
         lay.addWidget(_explication("La paroi est vitreuse (raide) quand T < Tg(M) et caoutchoutique (molle) au-dessus. "

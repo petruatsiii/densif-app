@@ -561,13 +561,44 @@ def valider(journal=None, plis=None, max_evaluations=None, arret=None) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Grand schéma (J7) : description dans contenu/schema/graphe.json, textes repris de la documentation de la référence
+# Parcours du modèle (refonte R2), glossaire (R4), noms des constantes (R5) : contenu/, textes repris de la
+# documentation de la référence par « extrait »
 # ---------------------------------------------------------------------------------------------------------------
-def schema() -> dict:
-    """Blocs, sous-blocs et flèches du grand schéma (contenu/schema/graphe.json)."""
+def _json_contenu(*parties):
     import json
-    f = chemins.dossier_contenu() / "schema" / "graphe.json"
-    return json.loads(f.read_text(encoding="utf-8"))
+    return json.loads((chemins.dossier_contenu().joinpath(*parties)).read_text(encoding="utf-8"))
+
+
+def parcours() -> dict:
+    """Stations du parcours du modèle (contenu/parcours/stations.json)."""
+    return _json_contenu("parcours", "stations.json")
+
+
+def glossaire() -> list[dict]:
+    """Termes du glossaire (contenu/explications/glossaire.json)."""
+    return _json_contenu("explications", "glossaire.json")["termes"]
+
+
+def noms_constantes() -> dict:
+    """Nom en français de chaque constante (contenu/constantes/noms.json)."""
+    if "noms" not in _CACHE:
+        _CACHE["noms"] = _json_contenu("constantes", "noms.json")["noms"]
+    return _CACHE["noms"]
+
+
+def nom_constante(chemin: str) -> str:
+    return noms_constantes().get(chemin, chemin)
+
+
+def section_documentation(fichier: str, debut_titre: str) -> str:
+    """Section entière d'un document de reference_python/documentation/ (titre exclu), reprise telle quelle."""
+    return extrait({"fichier": fichier, "section": debut_titre})
+
+
+def sections_journal() -> list[tuple[str, str]]:
+    """Étapes E0 → E14 du journal du modèle (JOURNAL_V5.md) : (titre de la section, titre complet de la ligne)."""
+    lignes = (chemins.dossier_reference() / "documentation" / "JOURNAL_V5.md").read_text(encoding="utf-8").splitlines()
+    return [(l[3:].split(" — ")[0].strip(), l) for l in lignes if l.startswith("## E")]
 
 
 def extrait(ex: dict) -> str:

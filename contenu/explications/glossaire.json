@@ -1,0 +1,210 @@
+{
+ "_aide": "Glossaire (refonte R4) : définitions en mots simples, sans chiffre. « symboles » : écritures reconnues dans les textes pour les infobulles.",
+ "termes": [
+  {
+   "terme": "Couche",
+   "symboles": [
+    "couche",
+    "couches"
+   ],
+   "definition": "Le modèle découpe l'épaisseur de la pièce en fines tranches empilées entre les plateaux. Chaque couche a sa température, son humidité et son écrasement, suivis à chaque pas de temps."
+  },
+  {
+   "terme": "Pas de temps",
+   "symboles": [
+    "pas de temps",
+    "dt"
+   ],
+   "definition": "Petit intervalle de temps sur lequel le modèle avance d'un coup. Il refait tout le parcours (chauffer, sécher, ramollir, écraser) à chaque pas."
+  },
+  {
+   "terme": "Humidité M",
+   "symboles": [
+    "M",
+    "M0",
+    "humidité"
+   ],
+   "definition": "Masse d'eau contenue dans le bois, en pourcentage de la masse du bois sec (anhydre). M0 est l'humidité au début de l'essai."
+  },
+  {
+   "terme": "Masse volumique anhydre ρ0",
+   "symboles": [
+    "ρ0",
+    "ρ"
+   ],
+   "definition": "Masse du bois sec par unité de volume de la pièce avant écrasement. Quand une couche s'écrase, sa masse reste la même mais son volume diminue : sa masse volumique augmente."
+  },
+  {
+   "terme": "Température de transition vitreuse Tg",
+   "symboles": [
+    "Tg"
+   ],
+   "definition": "Température autour de laquelle la lignine de la paroi passe d'un état dur (vitreux) à un état mou (caoutchoutique). L'eau l'abaisse."
+  },
+  {
+   "terme": "Écart T − Tg",
+   "symboles": [
+    "T − Tg",
+    "T*"
+   ],
+   "definition": "Différence entre la température d'une couche et sa transition vitreuse. Négatif : la paroi est vitreuse et raide. Positif : elle est molle. C'est la grandeur qui pilote la raideur dans le modèle."
+  },
+  {
+   "terme": "Vitreux, caoutchoutique",
+   "symboles": [
+    "vitreux",
+    "vitreuse",
+    "caoutchoutique"
+   ],
+   "definition": "Les deux états d'un polymère comme la lignine : dur et cassant sous Tg (vitreux), mou et déformable au-dessus (caoutchoutique)."
+  },
+  {
+   "terme": "Paroi cellulaire",
+   "symboles": [
+    "paroi",
+    "parois"
+   ],
+   "definition": "Enveloppe solide des cellules du bois, faite de cellulose, d'hémicelluloses et de lignine. C'est elle qui porte la charge."
+  },
+  {
+   "terme": "Module de paroi E",
+   "symboles": [
+    "E",
+    "module de paroi"
+   ],
+   "definition": "Raideur de la paroi : la contrainte qu'il faut pour la déformer. Elle chute quand la paroi passe Tg."
+  },
+  {
+   "terme": "Module des parois effondrées E_r",
+   "symboles": [
+    "E_r"
+   ],
+   "definition": "Raideur élastique des parois déjà effondrées, utilisée quand elles se déchargent (ouverture de la presse)."
+  },
+  {
+   "terme": "Solide cellulaire",
+   "symboles": [
+    "solide cellulaire",
+    "E*"
+   ],
+   "definition": "Matériau fait de cellules creuses, comme une mousse ou un nid d'abeilles. Le bois en est un : sa raideur dépend de celle de la paroi et de la part de matière dans le volume."
+  },
+  {
+   "terme": "Contrainte σ",
+   "symboles": [
+    "σ",
+    "contrainte"
+   ],
+   "definition": "Force de la presse divisée par la surface de la pièce, en MPa. Toutes les couches empilées portent la même contrainte."
+  },
+  {
+   "terme": "Contrainte d'effondrement σ_c",
+   "symboles": [
+    "σ_c"
+   ],
+   "definition": "Contrainte à partir de laquelle les cellules d'une couche flambent et s'effondrent. Une couche chaude et humide a un σ_c bas : elle s'écrase en premier."
+  },
+  {
+   "terme": "Écrasement ε",
+   "symboles": [
+    "ε",
+    "déformation"
+   ],
+   "definition": "Part de l'épaisseur perdue : 0 pour une couche intacte, 0.6 pour une couche réduite à 40 % de son épaisseur."
+  },
+  {
+   "terme": "Part visqueuse ε_p",
+   "symboles": [
+    "ε_p"
+   ],
+   "definition": "Part de l'écrasement qui vient de l'écoulement lent du bois sous charge, et qui ne revient pas à l'ouverture."
+  },
+  {
+   "terme": "Densification ε_D",
+   "symboles": [
+    "ε_D",
+    "densification"
+   ],
+   "definition": "Écrasement à partir duquel les parois effondrées se touchent : le bois devient alors beaucoup plus raide. L'eau liée, en gonflant la paroi, l'avance."
+  },
+  {
+   "terme": "Couches en série",
+   "symboles": [
+    "en série"
+   ],
+   "definition": "Les couches sont empilées : elles portent la même contrainte, et l'écrasement total imposé par la presse se partage entre elles."
+  },
+  {
+   "terme": "Viscosité d'Eyring",
+   "symboles": [
+    "Eyring",
+    "viscosité"
+   ],
+   "definition": "Loi qui décrit l'écoulement lent du bois sous charge : plus la contrainte est grande, plus il s'écoule vite. Elle explique que la force baisse pendant le maintien (relaxation)."
+  },
+  {
+   "terme": "Mécanosorption",
+   "symboles": [
+    "mécanosorption",
+    "mécanosorptif"
+   ],
+   "definition": "Fluage supplémentaire d'un bois qui sèche (ou s'humidifie) en étant chargé. Dans le modèle, il est proportionnel à l'eau perdue |dM|."
+  },
+  {
+   "terme": "Porosité ouverte",
+   "symboles": [
+    "pores",
+    "porosité"
+   ],
+   "definition": "Les cavités des cellules (lumens) laissent sortir la vapeur. Quand les cellules s'écrasent, elles se ferment et la vapeur s'échappe moins bien."
+  },
+  {
+   "terme": "Mise en place",
+   "symboles": [
+    "mise en place"
+   ],
+   "definition": "Temps pendant lequel la pièce est posée sur le plateau inférieur chaud avant que le plateau supérieur ne descende."
+  },
+  {
+   "terme": "Maintien",
+   "symboles": [
+    "maintien"
+   ],
+   "definition": "Après la charge, la presse garde l'écrasement atteint pendant une durée choisie ; la force diminue pendant ce temps."
+  },
+  {
+   "terme": "Recouvrance",
+   "symboles": [
+    "recouvrance"
+   ],
+   "definition": "Épaisseur que le bois reprend après l'ouverture de la presse, en partie tout de suite (part instantanée), en partie plus lentement (part différée)."
+  },
+  {
+   "terme": "Calibration",
+   "symboles": [
+    "calibration",
+    "calibrée"
+   ],
+   "definition": "Réglage de quelques constantes du modèle pour que ses prévisions collent au mieux aux essais d'un ensemble de pièces."
+  },
+  {
+   "terme": "Validation croisée",
+   "symboles": [
+    "validation croisée"
+   ],
+   "definition": "On calibre le modèle sur une partie des pièces et on le teste sur les autres, jamais vues ; on recommence en changeant de partie. L'erreur mesurée ainsi est celle d'une vraie prévision."
+  },
+  {
+   "terme": "Statut d'une constante",
+   "symboles": [
+    "LIT",
+    "DER",
+    "CAL",
+    "PROP",
+    "HYP",
+    "MES"
+   ],
+   "definition": "D'où vient sa valeur : LIT littérature, DER dérivée d'autres valeurs, CAL calibrée sur les essais, PROP proposée (hors littérature), HYP hypothèse, MES mesurée."
+  }
+ ]
+}

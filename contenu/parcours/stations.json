@@ -1,0 +1,703 @@
+{
+ "version": 1,
+ "_aide": "Parcours du modèle (refonte R2) : une station par étape d'un pas de temps. « simple » : texte en mots simples, sans chiffre ; « recu »/« calcule »/« transmis » : grandeurs échangées, « cle » = clé du relevé de Simulation.etat() (moteurs.releve_interieur) ; « extraits » : textes repris TELS QUELS de reference_python/documentation/ (vérifiés par un test) ; « constantes » : chemins de materiau_peuplier.json ; « animations » : blocs des animations (page Animations) de la station.",
+ "ordre_cpp": "Dans le moteur C++, un pas de temps calcule : modules des couches (stations 3 à 5) → mécanique (6) → thermique (1) → séchage (2). C'est la même boucle : le parcours la fait commencer par la chaleur, plus naturelle à expliquer.",
+ "stations": [
+  {
+   "id": "piece",
+   "numero": 0,
+   "titre": "La pièce",
+   "domaine": "bois",
+   "question": "Qu'a-t-on au départ ?",
+   "simple": "Tout part de la pièce de peuplier telle qu'elle a été mesurée avant l'essai : sa masse volumique, son humidité, sa température et ses dimensions, et du protocole de la presse : température des plateaux, vitesse de la traverse, écrasement visé et durée du maintien. Rien n'est calculé ici. Le modèle découpe ensuite l'épaisseur en fines couches, qui seront suivies une par une à chaque pas de temps.",
+   "recu": [],
+   "calcule": [],
+   "transmis": [
+    {
+     "vers": 1,
+     "grandeur": "température initiale et température des plateaux"
+    },
+    {
+     "vers": 2,
+     "grandeur": "humidité initiale M0"
+    },
+    {
+     "vers": 5,
+     "grandeur": "masse volumique anhydre ρ0"
+    },
+    {
+     "vers": 6,
+     "grandeur": "course imposée par la traverse (vitesse, écrasement visé)"
+    }
+   ],
+   "profil": [],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 1. Entrées d'une pièce"
+    }
+   ],
+   "constantes": [],
+   "code": [
+    "densif5/donnees/ (Excel, courbes) ; resolution/protocole.py"
+   ],
+   "animations": []
+  },
+  {
+   "id": "chauffer",
+   "numero": 1,
+   "titre": "Chauffer",
+   "domaine": "chaleur",
+   "question": "Où la chaleur est-elle arrivée dans la pièce ?",
+   "simple": "Les plateaux sont chauds et la pièce est froide : la chaleur entre par les deux faces et avance lentement vers le cœur. Pendant la mise en place, la pièce n'est posée que sur le plateau du bas. On calcule la température de chaque couche en faisant le bilan de la chaleur qui entre et qui sort de chacune. Plus une couche est écrasée et dense, mieux elle conduit la chaleur.",
+   "recu": [
+    {
+     "de": 0,
+     "grandeur": "température initiale, température des plateaux"
+    },
+    {
+     "de": 7,
+     "grandeur": "épaisseur h de chaque couche (pas précédent)",
+     "cle": "h_mm"
+    },
+    {
+     "de": 2,
+     "grandeur": "humidité M de chaque couche (pas précédent)",
+     "cle": "M"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "température T de chaque couche",
+     "cle": "T_C"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 2,
+     "grandeur": "T : une couche au-dessus de 100 °C peut sécher",
+     "cle": "T_C"
+    },
+    {
+     "vers": 3,
+     "grandeur": "T : comparée à la transition vitreuse",
+     "cle": "T_C"
+    }
+   ],
+   "profil": [
+    "T_C"
+   ],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 3. Thermique par couches",
+     "debut": "- Volumes finis",
+     "fin": "(éq. 4-15 à 4-18) 🔎."
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 3. Thermique par couches",
+     "debut": "- Protocole (`resolution/protocole.py`",
+     "fin": "rapport 130/170 °C de 0.83 à 0.85)."
+    }
+   ],
+   "constantes": [
+    "contact.resistance_m2K_W",
+    "thermique.c0_a",
+    "thermique.c0_b",
+    "thermique.conductivite_A",
+    "thermique.conductivite_B",
+    "thermique.conductivite_C"
+   ],
+   "code": [
+    "thermique/conduction_1d.py, conditions_limites.py",
+    "thermique/conduction_1d.py",
+    "materiau/proprietes_thermiques.py",
+    "thermique/conditions_limites.py ; resolution/protocole.py"
+   ],
+   "animations": [
+    "thermique"
+   ]
+  },
+  {
+   "id": "secher",
+   "numero": 2,
+   "titre": "Sécher",
+   "domaine": "eau",
+   "question": "Quelle eau quitte le bois chaud ?",
+   "simple": "Une couche qui dépasse 100 °C ne peut plus garder toute son eau : l'excès s'évapore, dans la limite de la chaleur disponible, puis la vapeur doit sortir par les bords de la pièce. Quand les cellules s'écrasent, les pores se ferment et la vapeur s'échappe moins bien. On obtient la nouvelle humidité de chaque couche et l'eau perdue pendant le pas.",
+   "recu": [
+    {
+     "de": 1,
+     "grandeur": "température T de chaque couche",
+     "cle": "T_C"
+    },
+    {
+     "de": 0,
+     "grandeur": "humidité initiale M0 (au premier pas)"
+    },
+    {
+     "de": 7,
+     "grandeur": "écrasement ε des couches (pas précédent), qui ferme les pores",
+     "cle": "eps"
+    },
+    {
+     "de": 5,
+     "grandeur": "début de la densification ε_D (pas précédent)",
+     "cle": "eD"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "humidité M de chaque couche",
+     "cle": "M"
+    },
+    {
+     "grandeur": "porosité ouverte à la vapeur (1 = ouverte, 0 = fermée)",
+     "cle": "pores_ouverts"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 3,
+     "grandeur": "M : l'eau abaisse la transition vitreuse",
+     "cle": "M"
+    },
+    {
+     "vers": 5,
+     "grandeur": "M : l'eau liée gonfle la paroi",
+     "cle": "M"
+    },
+    {
+     "vers": 6,
+     "grandeur": "eau perdue |dM| : fluage mécanosorptif"
+    },
+    {
+     "vers": 1,
+     "grandeur": "M : capacité et conductivité (pas suivant)",
+     "cle": "M"
+    }
+   ],
+   "profil": [
+    "M",
+    "pores_ouverts"
+   ],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 3b. Séchage des couches chaudes",
+     "debut": "- Une couche au-dessus de 100 °C",
+     "fin": "au-dessus de 100 °C ; la couche se refroidit d'autant (chaleur latente)."
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 3b. Séchage des couches chaudes",
+     "debut": "- Une couche au-dessus de 100 °C",
+     "fin": "Isotherme 🔵 Hailwood–Horrobin"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 3b. Séchage des couches chaudes",
+     "debut": "- **Limite thermique**",
+     "fin": "la couche se refroidit d'autant (chaleur latente)."
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 3b. Séchage des couches chaudes",
+     "debut": "- **Limite d'échappement**",
+     "fin": "se ferment à ε_D : une fois comprimée"
+    }
+   ],
+   "constantes": [
+    "hydrique.diffusivite_vapeur_m2_s"
+   ],
+   "code": [
+    "hydrique/sechage.py"
+   ],
+   "animations": [
+    "sechage"
+   ]
+  },
+  {
+   "id": "ramollir",
+   "numero": 3,
+   "titre": "Ramollir",
+   "domaine": "bois",
+   "question": "La lignine de la paroi est-elle dure ou molle ?",
+   "simple": "La lignine qui cimente la paroi des cellules passe d'un état vitreux, dur, à un état caoutchoutique, mou, autour de sa température de transition vitreuse Tg. L'eau abaisse cette Tg : un bois humide ramollit à plus basse température. Ce qui compte pour la suite est l'écart T − Tg de chaque couche : négatif, la paroi est vitreuse ; positif, elle est molle.",
+   "recu": [
+    {
+     "de": 2,
+     "grandeur": "humidité M de chaque couche",
+     "cle": "M"
+    },
+    {
+     "de": 1,
+     "grandeur": "température T de chaque couche",
+     "cle": "T_C"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "transition vitreuse Tg de la paroi",
+     "cle": "Tg_C"
+    },
+    {
+     "grandeur": "écart T − Tg",
+     "cle": "T_moins_Tg"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 4,
+     "grandeur": "T − Tg : fixe la raideur de la paroi",
+     "cle": "T_moins_Tg"
+    }
+   ],
+   "profil": [
+    "T_moins_Tg"
+   ],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 2. Transitions vitreuses",
+     "debut": "Tg(M) = ",
+     "fin": "fraction massique d'eau"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 2. Transitions vitreuses",
+     "debut": "Température réduite"
+    }
+   ],
+   "constantes": [
+    "paroi_en_place.Tg_sec_C",
+    "paroi_en_place.k_lignine_en_place",
+    "eau.Tg_C"
+   ],
+   "code": [
+    "materiau/tg.py"
+   ],
+   "animations": [
+    "tg"
+   ]
+  },
+  {
+   "id": "paroi",
+   "numero": 4,
+   "titre": "Paroi",
+   "domaine": "bois",
+   "question": "Quelle est la raideur de la paroi des cellules ?",
+   "simple": "La raideur de la paroi dépend de l'écart T − Tg : sous Tg elle baisse doucement, en passant Tg elle chute fortement. Le modèle distingue la raideur qui gouverne l'effondrement des cellules et celle, élastique, des parois déjà effondrées qui se déchargent.",
+   "recu": [
+    {
+     "de": 3,
+     "grandeur": "écart T − Tg de chaque couche",
+     "cle": "T_moins_Tg"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "module de paroi E",
+     "cle": "E_MPa"
+    },
+    {
+     "grandeur": "module des parois effondrées E_r",
+     "cle": "E_r_MPa"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 5,
+     "grandeur": "E : raideur du squelette cellulaire",
+     "cle": "E_MPa"
+    },
+    {
+     "vers": 6,
+     "grandeur": "E_r : décharge des parois effondrées",
+     "cle": "E_r_MPa"
+    }
+   ],
+   "profil": [
+    "E_MPa"
+   ],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 4. Mécanique d'une couche",
+     "debut": "- **Es(T, M) = Es_v",
+     "fin": "pente vitreuse s sous Tg"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 4b. Module élastique de la paroi",
+     "debut": "Es_el = Es_v",
+     "fin": "E_u   = "
+    }
+   ],
+   "constantes": [
+    "paroi_en_place.Es_v_MPa",
+    "paroi_en_place.ramollissement_vitreux_par_C",
+    "paroi_en_place.pente_transition_par_C",
+    "paroi_en_place.w_C",
+    "paroi_en_place.T_star_ref_C",
+    "paroi_en_place.pente_transition_elastique_par_C",
+    "paroi_en_place.ramollissement_vitreux_elastique_par_C"
+   ],
+   "code": [
+    "materiau/paroi.py",
+    "mecanique/loi_couche.py"
+   ],
+   "animations": [
+    "paroi"
+   ]
+  },
+  {
+   "id": "cellules",
+   "numero": 5,
+   "titre": "Cellules",
+   "domaine": "bois",
+   "question": "À partir de quelle contrainte les cellules s'effondrent-elles ?",
+   "simple": "Le bois est une mousse de cellules creuses. Comprimées, leurs parois fléchissent, puis flambent et s'effondrent rangée par rangée à une contrainte σ_c, puis se touchent : c'est la densification, qui commence à l'écrasement ε_D. σ_c vient de la raideur de la paroi et de la densité de la couche ; l'eau liée, qui gonfle la paroi, avance le début de la densification.",
+   "recu": [
+    {
+     "de": 4,
+     "grandeur": "module de paroi E",
+     "cle": "E_MPa"
+    },
+    {
+     "de": 7,
+     "grandeur": "masse volumique de chaque couche (pas précédent)",
+     "cle": "rho_kg_m3"
+    },
+    {
+     "de": 0,
+     "grandeur": "masse volumique anhydre ρ0 de la pièce"
+    },
+    {
+     "de": 2,
+     "grandeur": "humidité M (gonflement de la paroi)",
+     "cle": "M"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "contrainte d'effondrement σ_c",
+     "cle": "sc_MPa"
+    },
+    {
+     "grandeur": "début de la densification ε_D",
+     "cle": "eD"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 6,
+     "grandeur": "σ_c et ε_D : la loi de chaque couche",
+     "cle": "sc_MPa"
+    },
+    {
+     "vers": 2,
+     "grandeur": "ε_D : fermeture des pores (pas suivant)",
+     "cle": "eD"
+    }
+   ],
+   "profil": [
+    "sc_MPa"
+   ],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 4. Mécanique d'une couche",
+     "debut": "  E* = 1.50 Es ρr_ref³",
+     "fin": "la densité d'un peuplier varie"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 4. Mécanique d'une couche",
+     "debut": "- **seuil d'effondrement non local",
+     "fin": "calibré librement, ℓ monte vers 4 mm"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 4. Mécanique d'une couche",
+     "debut": "- **gonflement de la paroi par l'eau liée",
+     "fin": "lumens. Aucun paramètre."
+    }
+   ],
+   "constantes": [
+    "solide_cellulaire.exposant_densite",
+    "solide_cellulaire.C_module",
+    "solide_cellulaire.rho_rel_reference",
+    "solide_cellulaire.kappa",
+    "solide_cellulaire.longueur_bande_mm",
+    "solide_cellulaire.dispersion_effondrement",
+    "solide_cellulaire.alpha_densification",
+    "solide_cellulaire.D_densification",
+    "solide_cellulaire.M_saturation_parois_pct"
+   ],
+   "code": [
+    "materiau/solide_cellulaire.py",
+    "materiau/effondrement.py ; mecanique/loi_couche.py",
+    "mecanique/loi_couche.py"
+   ],
+   "animations": [
+    "cellulaire"
+   ]
+  },
+  {
+   "id": "ecraser",
+   "numero": 6,
+   "titre": "Écraser",
+   "domaine": "meca",
+   "question": "Comment l'écrasement se partage-t-il entre les couches ?",
+   "simple": "Les couches sont empilées entre les plateaux : elles portent toutes la même contrainte σ, et la course de la traverse se partage entre elles. Les couches les plus molles, celles dont σ_c est la plus basse, s'écrasent d'abord. À cela s'ajoute un écoulement visqueux qui dépend du temps, et un fluage supplémentaire dans les couches qui sèchent sous charge (mécanosorption).",
+   "recu": [
+    {
+     "de": 5,
+     "grandeur": "σ_c et ε_D de chaque couche",
+     "cle": "sc_MPa"
+    },
+    {
+     "de": 4,
+     "grandeur": "modules E et E_r",
+     "cle": "E_MPa"
+    },
+    {
+     "de": 0,
+     "grandeur": "course imposée par la traverse"
+    },
+    {
+     "de": 2,
+     "grandeur": "eau perdue |dM| (mécanosorption)"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "contrainte σ commune à toutes les couches",
+     "cle": "sigma_MPa"
+    },
+    {
+     "grandeur": "écrasement ε de chaque couche",
+     "cle": "eps"
+    },
+    {
+     "grandeur": "part visqueuse ε_p",
+     "cle": "eps_p"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 7,
+     "grandeur": "ε : nouvelle épaisseur des couches",
+     "cle": "eps"
+    },
+    {
+     "vers": 8,
+     "grandeur": "état des couches à l'ouverture"
+    },
+    {
+     "vers": 9,
+     "grandeur": "courbe de charge σ(t)",
+     "cle": "sigma_MPa"
+    }
+   ],
+   "profil": [
+    "eps",
+    "eps_p"
+   ],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 5. Viscosité et maintien",
+     "debut": "Élasto-viscoplasticité",
+     "fin": "(vitesse nominale de la phase A, convention)."
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 4. Mécanique d'une couche",
+     "debut": "- couches en série (même σ",
+     "fin": "(u = Σ h0 ε + σ A / k)"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 4. Mécanique d'une couche",
+     "debut": "- couche, loi **additive**",
+     "fin": "commence dès l'effondrement et domine près de ε_D."
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 5. Viscosité et maintien",
+     "debut": "- ε̇_p = ε̇_ref exp",
+     "fin": "(vitesse nominale de la phase A, convention)."
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 5. Viscosité et maintien",
+     "debut": "    dε_ms = μ (σ/E*) |dM|"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 5. Viscosité et maintien",
+     "debut": "- **Pourquoi** : pendant le maintien",
+     "fin": "contrainte ACCÉLÈRE le fluage"
+    }
+   ],
+   "constantes": [
+    "solide_cellulaire.dispersion_effondrement",
+    "viscosite.C",
+    "viscosite.mecanosorption"
+   ],
+   "code": [
+    "mecanique/couches_serie.py, viscosite.py",
+    "mecanique/couches_serie.py",
+    "mecanique/loi_couche.py",
+    "mecanique/viscosite.py"
+   ],
+   "animations": [
+    "serie",
+    "eyring"
+   ]
+  },
+  {
+   "id": "pas_suivant",
+   "numero": 7,
+   "titre": "Pas suivant",
+   "domaine": "meca",
+   "question": "Qu'est-ce qui a changé pour le pas suivant ?",
+   "simple": "Rien de nouveau n'est calculé ici : on rassemble ce qui repart dans la boucle. Les couches écrasées sont plus minces et plus denses, donc conduisent mieux la chaleur ; leurs pores se ferment, ce qui freine le séchage ; l'eau perdue a relevé leur Tg et les a raidies. Puis on avance d'un pas de temps et on recommence à « Chauffer », jusqu'à la fin du maintien.",
+   "recu": [
+    {
+     "de": 6,
+     "grandeur": "écrasement ε de chaque couche",
+     "cle": "eps"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "épaisseur h de chaque couche",
+     "cle": "h_mm"
+    },
+    {
+     "grandeur": "masse volumique de la couche ρ0 h0/h",
+     "cle": "rho_kg_m3"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 1,
+     "grandeur": "h et ρ : conduction de la chaleur",
+     "cle": "h_mm"
+    },
+    {
+     "vers": 5,
+     "grandeur": "ρ : densité de chaque couche",
+     "cle": "rho_kg_m3"
+    },
+    {
+     "vers": 2,
+     "grandeur": "pores fermés : séchage freiné",
+     "cle": "pores_ouverts"
+    }
+   ],
+   "profil": [
+    "rho_kg_m3"
+   ],
+   "extraits": [],
+   "constantes": [],
+   "code": [
+    "resolution/integrateur.py (C++ : resolution/integrateur.cpp, Simulation)"
+   ],
+   "animations": []
+  },
+  {
+   "id": "ouvrir",
+   "numero": 8,
+   "titre": "Ouvrir",
+   "domaine": "meca",
+   "question": "Que reprend le bois quand on ouvre la presse ?",
+   "simple": "Après le maintien, le plateau remonte, la force est suivie à 200 N, puis la pièce sort de la presse. La contrainte encore stockée dans les couches se libère : le bois reprend une partie de son épaisseur, tout de suite pendant la remontée, puis plus lentement pendant le suivi.",
+   "recu": [
+    {
+     "de": 6,
+     "grandeur": "état des couches à l'ouverture (ε, M, T, contrainte)"
+    }
+   ],
+   "calcule": [
+    {
+     "grandeur": "recouvrance instantanée et différée"
+    },
+    {
+     "grandeur": "épaisseur après sortie"
+    }
+   ],
+   "transmis": [
+    {
+     "vers": 9,
+     "grandeur": "épaisseur après sortie"
+    }
+   ],
+   "profil": [],
+   "extraits": [
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 5b. Ouverture : épaisseur après sortie",
+     "debut": "**Loi 🟠**",
+     "fin": "e_après = e0 − u_bois (1 − λ r_ouv)"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 5b. Ouverture : épaisseur après sortie",
+     "debut": "- **Mécanisme 🟠**",
+     "fin": "Δε = σ_ouv/K = λ r_ouv"
+    },
+    {
+     "fichier": "MODELE_PHYSIQUE.md",
+     "section": "## 5b. Ouverture : épaisseur après sortie",
+     "debut": "- **part instantanée φ R**",
+     "fin": "f(t) = 1 − exp(−(t/τ)^β)"
+    }
+   ],
+   "constantes": [
+    "solide_cellulaire.recouvrance_contacts",
+    "solide_cellulaire.fraction_recouvrance_instantanee",
+    "solide_cellulaire.temps_recouvrance_differee_s",
+    "solide_cellulaire.exposant_recouvrance_differee",
+    "solide_cellulaire.exposant_forme_remontee"
+   ],
+   "code": [
+    "calibration/ouverture.py ; mecanique/recouvrance.py"
+   ],
+   "animations": [
+    "ouverture"
+   ]
+  },
+  {
+   "id": "comparer",
+   "numero": 9,
+   "titre": "Comparer à la mesure",
+   "domaine": "meca",
+   "question": "Le modèle prévoit-il ce qu'on a mesuré ?",
+   "simple": "Le modèle n'a reçu que les conditions initiales de la pièce. On compare sa prévision à ce que la presse a enregistré : la courbe de charge, la relaxation pendant le maintien et l'épaisseur après sortie.",
+   "recu": [
+    {
+     "de": 6,
+     "grandeur": "courbe de charge σ(ε) prévue"
+    },
+    {
+     "de": 8,
+     "grandeur": "épaisseur après sortie prévue"
+    }
+   ],
+   "calcule": [],
+   "transmis": [],
+   "profil": [],
+   "extraits": [],
+   "constantes": [],
+   "code": [
+    "resolution/integrateur.py (Resultat)"
+   ],
+   "animations": []
+  }
+ ]
+}

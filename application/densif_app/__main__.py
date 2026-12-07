@@ -2,7 +2,7 @@
 
   --verifier FICHIER.json   contrôle sans fenêtre (intégration continue, installateurs) : versions des deux
                             moteurs, comparaison C++ / Python, lecture des essais, une pièce calculée par le C++,
-                            ouverture de chaque page ; code de sortie 0 si tout est cohérent.
+                            ouverture de chaque page et de chaque station du parcours ; code de sortie 0 si tout est cohérent.
 """
 import json
 import sys
@@ -45,9 +45,15 @@ def verifier_pages() -> dict:
     e = next(x for x in moteurs.essais() if x.phase == "A")
     p = moteurs.prediction(e)
     app = QApplication.instance() or QApplication([])
+    from . import theme
+    theme.appliquer(app)
     f = FenetrePrincipale()
-    for i in range(f.pile.count()):
-        f.navigation.setCurrentRow(i)
+    for ident in f.pages:
+        f.afficher(ident)
+        app.processEvents()
+    f.pages["parcours"].charger_bloquant()
+    for i in range(len(f.pages["parcours"].stations)):     # chaque station du parcours (valeurs C++)
+        f.pages["parcours"].choisir(i)
         app.processEvents()
     from .animations import ANIMATIONS
     for i in range(len(ANIMATIONS)):                 # chaque animation (calcul C++ compris)
@@ -55,7 +61,8 @@ def verifier_pages() -> dict:
         app.processEvents()
     f.close()
     return {"essais_lus": len(moteurs.essais()), "piece_calculee": e.code, "e_apres_prevu_mm": p["e_apres_mm"],
-            "pages_ouvertes": f.pile.count(), "animations_ouvertes": len(ANIMATIONS)}
+            "pages_ouvertes": f.pile.count(), "animations_ouvertes": len(ANIMATIONS),
+            "stations_ouvertes": len(f.pages["parcours"].stations)}
 
 
 def main() -> int:
@@ -66,6 +73,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Densification du peuplier")
     app.setOrganizationName("densif-app")
+    from . import theme
+    theme.appliquer(app)
     f = FenetrePrincipale()
     f.show()
     return app.exec()

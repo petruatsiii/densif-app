@@ -53,7 +53,7 @@ class _Comparaison(QThread):
 
 
 class PageSuivi(QWidget):
-    bloc_actif = Signal(str)        # bloc calculé (ou prochain bloc) : allume le grand schéma
+    bloc_actif = Signal(str)        # bloc calculé (ou prochain bloc)
 
     def __init__(self, essais=None):
         super().__init__()
@@ -111,7 +111,7 @@ class PageSuivi(QWidget):
         lg.addWidget(self.bloc_texte, 1)
         try:
             import pyqtgraph as pg
-            pg.setConfigOptions(background="w", foreground="k", antialias=True)
+            from ..theme import options_graphes; options_graphes()
             self.graphe = pg.PlotWidget()
             self.graphe.setLabel("bottom", "temps (s)")
             self.graphe.setLabel("left", "σ (MPa)")

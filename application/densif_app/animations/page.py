@@ -1,7 +1,7 @@
 """Animations (J8) : ce que modélise chaque équation, réglable par curseurs (cahier des charges, point 11). Chaque
 valeur affichée est calculée par le moteur C++ (densif_core) avec les constantes de la configuration de référence ;
-l'interface ne fait que dessiner. Chaque animation est rattachée à un bloc du grand schéma (attribut « bloc », clé
-« animation » de contenu/schema/graphe.json)."""
+l'interface ne fait que dessiner. Chaque animation est rattachée à un bloc (attribut « bloc ») ; les stations du parcours
+du modèle l'ouvrent par ce bloc (clé « animation » de contenu/parcours/stations.json)."""
 from __future__ import annotations
 
 from PySide6.QtWidgets import QHBoxLayout, QListWidget, QStackedWidget, QWidget
@@ -49,7 +49,7 @@ class PageAnimations(QWidget):
             self.liste.setCurrentRow(i)
 
     def montrer_bloc(self, bloc: str) -> bool:
-        """Ouvre l'animation attachée au bloc du grand schéma ; False s'il n'y en a pas."""
+        """Ouvre l'animation attachée au bloc (station du parcours) ; False s'il n'y en a pas."""
         for i, cls in enumerate(ANIMATIONS):
             if cls.bloc == bloc:
                 self.montrer(i)
