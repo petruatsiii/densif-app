@@ -1,37 +1,58 @@
 # État d'avancement
 
-Session en cours : 07/12/2026 06:16 (Europe/Brussels)
-
 **EN ATTENTE DE REVUE (fin de J7)** : l'utilisateur publie v0.7.0 (github.com → Releases → « Draft a new release »
 → étiquette v0.7.0 créée sur main → « Publish ») et revoit le grand schéma (et l'ergonomie de v0.5.0 s'il ne l'a
-pas encore fait : v0.5.0 n'a pas été publiée, v0.7.0 la contient). Construction d'essai des installateurs : voir J7.
-Pendant la revue : J8 (animations, n'en dépend pas).
-**Étape en cours : J8 — animations** (voir PLAN.md). J0 à J7 terminées (portes franchies).
+pas encore fait : v0.5.0 n'a pas été publiée, v0.7.0 la contient ; v0.7.0 contient aussi les animations de J8).
+Construction d'essai des installateurs : voir J7.
+**J8 — animations : terminée (porte franchie, 07/12/2026).** J0 à J8 terminées. J9 (explications) attend la revue :
+PLAN.md n'indique que J8 comme étape indépendante de la revue de J7.
 Dernière mise à jour : 07/12/2026.
 
 ## Prochaine action
-Si des remarques de l'utilisateur (v0.5.0 / v0.7.0) arrivent (ETAT, issue ou message), les traiter d'abord. Sinon,
-J8 : les 8 animations (cahier des charges point 11, `documentation/DEMARRAGE_APPLICATION.md`), réglables par curseurs,
-calculées par le C++, accessibles depuis le bloc du grand schéma (ajouter un bouton « Animation » dans la fiche du
-bloc, clé « animation » dans `contenu/schema/graphe.json`). Fonctions C++ déjà exposées utiles : `kwei`, `Tg`,
-`T_reduite`, `module_paroi_en_place`, `module_elastique`, `contrainte_effondrement`, `squelette`, `Plaque` +
-`pas_implicite`, `secher`, `facteur_porosite`, `pas_viscosite`, `etats_couches`, `Simulation`. Commencer par
-transition vitreuse (Tg(M) de Kwei, point (T, M) vitreux → caoutchoutique) et thermique (Plaque, 35 s de pose).
-Ne rien écrire de physique dans l'interface : chaque valeur affichée vient d'une fonction du moteur C++.
-Déjà fait (J8 (1)) : page Animations (`application/densif_app/animations/`, liste `ANIMATIONS`, chaque classe a
-`titre`, `bloc` et `arreter()`), animation « transition vitreuse » (Tg(M) de la paroi + Es(T), curseurs T et M,
-« Animer » 20 → 170 °C), bouton « Voir l'animation » de la fiche du schéma (clé « animation » de graphe.json :
-blocs tg et paroi). Nouveau lien C++ `Tg_paroi(M, p)` (même expression que `Simulation.etat()`), croisé au Python
-(`test_croisement_materiau.py::test_tg_paroi`, 1e-12). Suite : thermique, séchage, cellules, couches en série,
-viscosité et mécanosorption, ouverture ; puis porte J8 (tests complets, CI).
+1. Chercher des remarques de l'utilisateur sur v0.5.0 / v0.7.0 (ETAT.md, issues GitHub, message) et les traiter
+   d'abord. Vérifier si la version v0.7.0 a été publiée (`gh api repos/petruatsiii/densif-app/releases`).
+2. Tant que la revue n'est pas faite (ni publication, ni remarque, ni accord de l'utilisateur pour continuer) : ne
+   pas commencer J9 ; retirer le verrou et rappeler à l'utilisateur ce qui l'attend.
+3. Revue faite : J9 (explications, voir PLAN.md) : une page par bloc en deux niveaux, histoire E0 → E14 (depuis
+   `reference_python/documentation/JOURNAL_V5.md`), briques rejetées, limites, glossaire, infobulles, équations en SVG
+   (matplotlib mathtext) à la construction, contenu dans `contenu/explications/` (Markdown). Ne citer que des chiffres
+   et pages vérifiés dans la documentation de la référence ; sinon « source à compléter ».
+Version de l'application : laissée à 0.7.0 (le numéro doit correspondre à l'étiquette v0.7.0 que l'utilisateur va
+créer sur main) ; passer au numéro suivant seulement après sa publication.
 Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
-recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
+recalculée deux fois par couche et par pas (module_paroi puis la variante q du ramollissement) — la partager donne
+le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
-### J8 — animations (en cours, 07/12/2026)
-- Voir « Prochaine action » : page Animations et animation de la transition vitreuse faites ; tests
-  `tests_application/test_animations.py` (valeurs = C++ au bit près, ouverture depuis le schéma).
+### J8 — animations (07/12/2026, porte franchie)
+- Page **Animations** (`application/densif_app/animations/`) : 8 animations du cahier des charges (point 11), chacune
+  avec `titre`, `bloc` et `arreter()`, liste `ANIMATIONS` ; curseurs, bouton « Animer » ou « Lire l'essai » (curseur de
+  temps sur une grille régulière de 400 instants), calcul relancé 300 ms après le dernier réglage.
+  - `piece.py` (vraie simulation C++ de la pièce, `moteurs.releve_interieur` avec configuration modifiable ;
+    pièce de base = première pièce utilisable, conditions remplacées par les curseurs via `essai_libre`) :
+    **thermique** (durée de la pose 0–60 s via `moteurs.config_protocole(mise_en_place_s=…)`, plateaux, T initiale,
+    M0 : profil T(z), faces et cœur T(t), pièce colorée avec plateau supérieur absent pendant la pose),
+    **séchage** (profil M(z) et porosité ouverte, M(t) face / quart / cœur, bande noire = pores fermés),
+    **couches en série** (σ_c(z) de chaque couche contre σ, ε(z) et ε_D, pièce écrasée colorée par ε),
+    **viscosité et mécanosorption** (σ(t) référence / mécanosorption coupée par `config_modifiee`, ε_p(z),
+    deux amortisseurs : tige = ε_p moyenne, flèche = σ).
+  - `materiau.py` (une couche) : **transition vitreuse** (J8 (1)), **modules de paroi** (Es, E, E_r, σ_c et ε_y en
+    fonction de T, Tg, curseurs M et ρ0), **cellules** (squelette σ(ε) de la couche, repères ε_y, ε_1, ε_D, nid
+    d'abeilles dessiné dont les rangées fléchissent, flambent une à une puis se touchent ; le dessin n'est qu'une
+    illustration réglée sur les repères du moteur).
+  - `ouverture.py` : **ouverture** (`etat_ouverture` + `ouverture_complete` : Δ(t) du suivi, parts instantanée et
+    différée pour 8 durées de maintien 0–20 min, pièce dont les parois s'écartent).
+- C++ (nouveau, croisé au Python) : `Simulation.etat()["pores_ouverts"]` = facteur de porosité du bloc séchage
+  (`test_sous_calculs.py::test_etat_pores_ouverts`, 1e-12) ; `densif_core.reperes_squelette(et)` = ε_y, ε_1, ε_D
+  du squelette (`test_croisement_mecanique.py::test_reperes_squelette`, 4 variantes). `releve_interieur` relève
+  aussi Tg, σ_c, ε_D et la porosité ouverte (nouvelle grandeur de la page Intérieur).
+- Schéma : clé « animation » sur 23 blocs (vue d'ensemble et sous-blocs) ; bouton « Voir l'animation » de la fiche.
+- `--verifier` ouvre aussi chaque animation (calcul C++ compris) : 11 pages, 8 animations.
+- Tests : `tests_application/test_animations.py` (11 tests : valeurs dessinées = appel C++ direct au bit près,
+  configuration de référence intacte, ouverture depuis le schéma pour chaque animation, lecture).
+- Porte : `python outils/tests.py` complet vert (C++ 27, croisement 362, application 71, référence 130 dont lents ;
+  ≈ 15 min) ; CI verte (run 47757281863).
 
 ### J7 — grand schéma interactif (07/12/2026, porte franchie, EN ATTENTE DE REVUE)
 - `contenu/schema/graphe.json` : 8 blocs de vue d'ensemble (entrées, boucle d'un pas : modules → mécanique →
@@ -235,6 +256,7 @@ Non porté : profil d'humidité initial E7 (option désactivée) et calibration 
 | J3 : validation croisée complète en C++ (4 plis dont « autres phases », 2 cœurs) | 503 s (3 plis réplicat : 372 s) ; Python : « ≈ 1 h » (main.py, non remesuré) |
 | J3 : un pli réduit (11 pièces cal., 8 test, sans calibration), C++ / Python | 1.3 s contre 11.2 s : × 8.3 |
 | durée des tests complets (local, 2 cœurs, validation croisée complète comprise) | ≈ 15 min |
+| J8 : calcul d'une animation sur pièce (relevé de etat() après chaque pas, 60 couches) | 0.04 s (charge seule, 718 pas) à 0.08 s (maintien 20 min, 1361 pas) ; ouverture (9 états à l'ouverture) 0.6 s |
 
 ## Blocages
 Aucun.
