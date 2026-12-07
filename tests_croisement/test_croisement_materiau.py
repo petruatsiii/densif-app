@@ -116,3 +116,19 @@ def test_choix_inconnu_refuse(config):
     p = dc.parametres(config["materiau"], config["modele"])
     with pytest.raises(ValueError):
         dc.Tg(10.0, "cellulose", p)
+
+
+@pytest.mark.parametrize("modele", [{}, {"paroi.loi": "constituants"}], ids=["en_place", "constituants"])
+def test_tg_paroi(modele):
+    """Tg de la paroi (animations, Simulation.etat) : Kwei de la lignine en place comme module_paroi_en_place de la
+    référence (Tg_sec_C et k_lignine_en_place de paroi_en_place, q et Tg de l'eau) ; lignine isolée sinon."""
+    cfg = variante(config_de_reference(), modele=modele)
+    mat, mod = cfg["materiau"], cfg["modele"]
+    p = dc.parametres(mat, mod)
+    if mod["paroi"]["loi"] == "en_place":
+        c = mat["paroi_en_place"]
+        ref = tg.kwei(tg.fraction_eau(M), c["Tg_sec_C"]["valeur"], mat["eau"]["Tg_C"]["valeur"],
+                      c["k_lignine_en_place"]["valeur"], mat["tg_lignine"]["q"]["valeur"])
+    else:
+        ref = tg.Tg(M, "lignine", mat, mod)
+    proche(dc.Tg_paroi(M, p), ref, rtol=1e-12)

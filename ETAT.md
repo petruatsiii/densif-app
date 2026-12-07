@@ -2,19 +2,47 @@
 
 Session en cours : 2026-12-07 03:15 (Europe/Brussels)
 
-**EN ATTENTE DE REVUE (fin de J5)** : l'utilisateur publie v0.5.0 (github.com → Releases → « Draft a new release »
-→ étiquette v0.5.0 créée sur main → « Publish ») et revoit l'ergonomie. Pendant la revue : J6 (faite), puis J7.
-**Étape en cours : J7 — grand schéma interactif** (voir PLAN.md). J0 à J6 terminées (portes franchies).
+**EN ATTENTE DE REVUE (fin de J7)** : l'utilisateur publie v0.7.0 (github.com → Releases → « Draft a new release »
+→ étiquette v0.7.0 créée sur main → « Publish ») et revoit le grand schéma (et l'ergonomie de v0.5.0 s'il ne l'a
+pas encore fait : v0.5.0 n'a pas été publiée, v0.7.0 la contient). Construction d'essai des installateurs : voir J7.
+Pendant la revue : J8 (animations, n'en dépend pas).
+**Étape en cours : J8 — animations** (voir PLAN.md). J0 à J7 terminées (portes franchies).
 Dernière mise à jour : 07/12/2026.
 
 ## Prochaine action
-Si des remarques de l'utilisateur sur v0.5.0 arrivent (ETAT, issue ou message), les traiter d'abord. Sinon, J7 :
-voir la section J7 ci-dessous (« Fait ») pour ce qui est déjà en place, et PLAN.md pour la liste complète.
+Si des remarques de l'utilisateur (v0.5.0 / v0.7.0) arrivent (ETAT, issue ou message), les traiter d'abord. Sinon,
+J8 : les 8 animations (cahier des charges point 11, `documentation/DEMARRAGE_APPLICATION.md`), réglables par curseurs,
+calculées par le C++, accessibles depuis le bloc du grand schéma (ajouter un bouton « Animation » dans la fiche du
+bloc, clé « animation » dans `contenu/schema/graphe.json`). Fonctions C++ déjà exposées utiles : `kwei`, `Tg`,
+`T_reduite`, `module_paroi_en_place`, `module_elastique`, `contrainte_effondrement`, `squelette`, `Plaque` +
+`pas_implicite`, `secher`, `facteur_porosite`, `pas_viscosite`, `etats_couches`, `Simulation`. Commencer par
+transition vitreuse (Tg(M) de Kwei, point (T, M) vitreux → caoutchoutique) et thermique (Plaque, 35 s de pose).
+Ne rien écrire de physique dans l'interface : chaque valeur affichée vient d'une fonction du moteur C++.
 Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
 recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
+### J7 — grand schéma interactif (07/12/2026, porte franchie, EN ATTENTE DE REVUE)
+- `contenu/schema/graphe.json` : 8 blocs de vue d'ensemble (entrées, boucle d'un pas : modules → mécanique →
+  thermique → séchage, ouverture, sorties) et 18 sous-blocs (Tg, paroi, module élastique E14, solide cellulaire,
+  seuil σ_c, densification ; couches en série, loi additive, Eyring, mécanosorption ; conduction, capacité et
+  conductivité, conditions aux limites ; équilibre, limite thermique, échappement ; recouvrance, parts instantanée
+  et différée), 13 flèches (8 « ordre des calculs », 5 rétroactions : densité → conduction, fermeture des pores →
+  séchage, séchage → Tg → raideur, |dM| → mécanosorption, T → T*), chacune avec sa grandeur. Constantes par bloc
+  (chemins de materiau_peuplier.json), bloc C++ (`Simulation.prochain_bloc`), clés de `Simulation.etat()`.
+- Fiches : ce que calcule le bloc, entrées, sorties, code de la référence, sous-blocs, flèches, et « équations et
+  explication » = extraits repris TELS QUELS de `MODELE_PHYSIQUE.md` (`moteurs.extrait` : section, ligne de début,
+  ligne de fin ; un test vérifie qu'ils existent). Constantes du bloc (valeur, unité, statut coloré), bouton
+  « Modifier dans la page Constantes » (navigation), « Effet de ±10 % » (C++, petit graphique σ(ε) −10 % / réf. / +10 %).
+- Page **Grand schéma** (`application/densif_app/schema/`) : QGraphicsView, molette = zoom, glisser = déplacer,
+  double-clic = zoom sur un bloc, sous-blocs visibles au-delà d'un zoom (ou forcés), recherche sans accents qui
+  surligne, légende (flèches, bloc actif, statuts), export PNG (échelle ×3). Calcul C++ bloc par bloc (lancer,
+  pause, bloc suivant) : le bloc calculé s'allume ; à la pause, la fiche montre les valeurs du bloc (faces, cœur,
+  min, max). La page « Suivi du calcul » allume aussi le schéma (signal `bloc_actif`).
+- Tests : `tests_application/test_schema.py` (graphe cohérent avec la configuration, la documentation et le C++ ;
+  fiche ; recherche ; niveaux de détail ; export ; 400 sous-calculs = calcul direct au bit près). Application 0.7.0.
+- Porte : tests complets verts (application 60), CI verte ; construction d'essai des 3 installateurs : RESULTAT_PUB.
 ### J6 — constantes, briques, validation (07/12/2026, porte franchie)
 - **Briques** (onglet de la page Constantes) : `moteurs.briques()` lit la liste dans la configuration de référence :
   11 choix de `config/modele.json` (options = `_choix_*` du fichier ; `thermique` grisé : sert au seul diagnostic E0),

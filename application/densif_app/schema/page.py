@@ -190,6 +190,7 @@ class _Effet(QThread):
 
 class PageSchema(QWidget):
     ouvrir_constante = Signal(str)            # « modifier » depuis la fiche → page Constantes
+    ouvrir_animation = Signal(str)            # « voir l'animation » depuis la fiche → page Animations
 
     def __init__(self, essais=None):
         super().__init__()
@@ -266,8 +267,12 @@ class PageSchema(QWidget):
         self.b_modifier.clicked.connect(self._modifier)
         self.b_effet = QPushButton("Effet de ±10 % (C++)")
         self.b_effet.clicked.connect(self.effet_constante)
+        self.b_animation = QPushButton("Voir l'animation")
+        self.b_animation.clicked.connect(lambda: self.courant and self.blocs[self.courant].b.get("animation")
+                                         and self.ouvrir_animation.emit(self.blocs[self.courant].b["animation"]))
         bc.addWidget(self.b_modifier)
         bc.addWidget(self.b_effet)
+        bc.addWidget(self.b_animation)
         ld.addLayout(bc)
         import pyqtgraph as pg
         pg.setConfigOptions(background="w", foreground="k", antialias=True)
@@ -399,6 +404,7 @@ class PageSchema(QWidget):
             self.t_const.setCurrentCell(0, 0)
         self.b_modifier.setEnabled(bool(cs))
         self.b_effet.setEnabled(bool(cs))
+        self.b_animation.setEnabled(bool(b.get("animation")))
 
     def _valeurs(self, b: dict) -> list[str]:
         noms = {k: (lib, u) for k, lib, u in moteurs.GRANDEURS_COUCHES}

@@ -59,6 +59,13 @@ mat::Constituant constituant(const std::string& nom) {
   throw std::invalid_argument("constituant inconnu : " + nom + " (attendu : lignine, hemicelluloses)");
 }
 
+// Transition vitreuse de la paroi (Kwei, loi de la paroi en place ; lignine sinon) : densif5/materiau/paroi.py
+double Tg_paroi(double M, const Parametres& p) {
+  return p.loi_paroi == densif::materiau::LoiParoi::en_place
+             ? mat::kwei(mat::fraction_eau(M), p.en_place.Tg_sec_C, p.Tg_eau_C, p.en_place.k, p.en_place.q)
+             : mat::Tg(M, densif::materiau::Constituant::lignine, p);
+}
+
 mat::Effondrement mecanisme(const std::string& nom) {
   if (nom == "proportionnel") return mat::Effondrement::proportionnel;
   if (nom == "flambement") return mat::Effondrement::flambement;
@@ -99,6 +106,9 @@ void lier_materiau(py::module_& m) {
   m.def("Tg", py::vectorize([](double M, std::string c, Parametres& p) {
           return mat::Tg(M, constituant(c), p);
         }), py::arg("M_pct"), py::arg("constituant"), py::arg("p"), "Tg (°C) du constituant à l'humidité M (%).");
+  m.def("Tg_paroi", py::vectorize([](double M, Parametres& p) { return Tg_paroi(M, p); }), py::arg("M_pct"), py::arg("p"),
+        "Tg (°C) de la paroi : Kwei de la lignine en place (paroi_en_place) si la loi de paroi est « en_place », "
+        "sinon Tg de la lignine (comme Simulation.etat()).");
   m.def("T_reduite", py::vectorize([](double T, double M, std::string c, Parametres& p) {
           return mat::T_reduite(T, M, constituant(c), p);
         }), py::arg("T_C"), py::arg("M_pct"), py::arg("constituant"), py::arg("p"));
@@ -599,10 +609,7 @@ void lier_resolution(py::module_& m) {
         const Parametres& p = s.sim.parametres();
         const auto& M = s.sim.plaque().M;
         std::vector<double> tg(M.size());
-        for (std::size_t i = 0; i < M.size(); ++i)
-          tg[i] = p.loi_paroi == densif::materiau::LoiParoi::en_place
-                      ? mat::kwei(mat::fraction_eau(M[i]), p.en_place.Tg_sec_C, p.Tg_eau_C, p.en_place.k, p.en_place.q)
-                      : mat::Tg(M[i], densif::materiau::Constituant::lignine, p);
+        for (std::size_t i = 0; i < M.size(); ++i) tg[i] = Tg_paroi(M[i], p);
         d["Tg_C"] = vers_tableau(tg);
         const auto& et = s.sim.etats();  // dernier bloc « modules » (None avant le premier)
         d["E_MPa"] = tableau_ou_none(et.E);

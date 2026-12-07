@@ -40,9 +40,18 @@ class FenetrePrincipale(QMainWindow):
         sc, co = self.pages.get("schema"), self.pages.get("constantes")
         if hasattr(sc, "ouvrir_constante") and hasattr(co, "montrer"):
             sc.ouvrir_constante.connect(self.montrer_constante)
+        an = self.pages.get("animations")
+        if hasattr(sc, "ouvrir_animation") and hasattr(an, "montrer_bloc"):
+            sc.ouvrir_animation.connect(self.montrer_animation)
         su = self.pages.get("suivi")
         if hasattr(sc, "allumer") and hasattr(su, "bloc_actif"):        # suivi du calcul → bloc allumé du schéma
             su.bloc_actif.connect(lambda b: sc.allumer(b or None))
+
+    def montrer_animation(self, bloc: str) -> None:
+        """Depuis le grand schéma : ouvre l'animation attachée au bloc."""
+        ids = [i for i, *_ in PAGES]
+        self.navigation.setCurrentRow(ids.index("animations"))
+        self.pages["animations"].montrer_bloc(bloc)
 
     def montrer_constante(self, chemin: str) -> None:
         """Depuis le grand schéma : ouvre la page Constantes sur la constante demandée."""
@@ -71,6 +80,9 @@ class FenetrePrincipale(QMainWindow):
         if ident == "schema":
             from .schema import PageSchema
             return PageSchema()
+        if ident == "animations":
+            from .animations import PageAnimations
+            return PageAnimations()
         if ident == "donnees":
             from .donnees import PageDonnees
             return PageDonnees()

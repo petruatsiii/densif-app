@@ -1,6 +1,6 @@
 {
  "version": 1,
- "_aide": "Grand schéma (J7). Blocs : niveau 0 (vue d'ensemble) et 1 (sous-blocs, visibles en zoomant). « extraits » : textes repris tels quels de reference_python/documentation/ (section, de la ligne qui contient « debut » à celle qui contient « fin ») ; « constantes » : chemins de materiau_peuplier.json ; « bloc_calcul » : bloc du moteur C++ (Simulation.prochain_bloc) ; « valeurs » : clés de Simulation.etat() ; « position » d'une flèche : place de son étiquette (0 départ, 1 arrivée).",
+ "_aide": "Grand schéma (J7). Blocs : niveau 0 (vue d'ensemble) et 1 (sous-blocs, visibles en zoomant). « extraits » : textes repris tels quels de reference_python/documentation/ (section, de la ligne qui contient « debut » à celle qui contient « fin ») ; « constantes » : chemins de materiau_peuplier.json ; « bloc_calcul » : bloc du moteur C++ (Simulation.prochain_bloc) ; « valeurs » : clés de Simulation.etat() ; « position » d'une flèche : place de son étiquette (0 départ, 1 arrivée). « animation » : bloc de l'animation (page Animations) attachée au bloc.",
  "blocs": [
   {
    "id": "entrees",
@@ -320,7 +320,8 @@
    ],
    "valeurs": [
     "Tg_C"
-   ]
+   ],
+   "animation": "tg"
   },
   {
    "id": "paroi",
@@ -356,7 +357,8 @@
    ],
    "valeurs": [
     "E_MPa"
-   ]
+   ],
+   "animation": "tg"
   },
   {
    "id": "elastique",
