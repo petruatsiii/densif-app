@@ -771,3 +771,67 @@ def exporter_pdf(essai, chemin, releve: dict | None = None) -> "Path":
         pdf.savefig(fig)
         plt.close(fig)
     return chemin
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Prédiction à l'aveugle scellée (J10) : densif_core.aveugle (simulations C++), comme main.py aveugle / comparer.
+# ---------------------------------------------------------------------------------------------------------------
+def _aveugle():
+    chemins.activer_reference()
+    from densif_core import aveugle
+    return aveugle
+
+
+def plan_exemple() -> "Path":
+    """Plan d'essais d'exemple de la référence (config/exemple_plan_aveugle.json, lu seulement)."""
+    return chemins.dossier_reference() / "config" / "exemple_plan_aveugle.json"
+
+
+def lire_plan(chemin) -> list[dict]:
+    """Cas d'un plan : [{"essai", "nom", "hors_domaine", "donnees"}] (lecture par la référence, simulation_libre)."""
+    return [{"essai": e, "nom": e.code, "hors_domaine": h, "donnees": c} for e, h, c in _aveugle().lire_plan(chemin)]
+
+
+def cas_de_plan(essai, nom: str | None = None) -> dict:
+    """Cas de plan (format de exemple_plan_aveugle.json) reprenant les conditions d'une pièce."""
+    c = conditions_de(essai)
+    return {"nom": nom or essai.etiquette(avec_code=False), "code_essai": "", "humidite_pct": c["M0_pct"],
+            "masse_volumique_anhydre_kg_m3": c["rho0"], "epaisseur_mm": c["e0_mm"], "largeur_mm": c["W0_mm"],
+            "longueur_mm": c["L0_mm"], "T_piece_C": c["T_initiale_C"], "T_plateaux_C": c["T_plateaux_C"],
+            "vitesse_mm_min": c["v_mm_min"], "maintien_min": c["t_maintien_min"],
+            "taux_compression": c["taux_compression"]}
+
+
+def predire_aveugle(chemin_plan, dossier, avancement=None, n_fils: int | None = None) -> dict:
+    """Prédit tous les cas du plan (moteur C++, calibration de référence, intervalles à 95 % de
+    config/incertitudes.json), écrit PREDICTIONS.json, PREDICTIONS.csv et le sceau SCELLE.json dans `dossier`.
+    avancement(i, n, nom) après chaque cas. Renvoie {"predictions", "sceau", "fichiers", "incertitudes"}."""
+    import json
+    import os
+    import densif_core
+    av = _aveugle()
+    inc = av.incertitudes()
+    P = av.predire_plan(chemin_plan, configuration(), inc, n_fils=n_fils or min(3, os.cpu_count() or 1),
+                        avancement=avancement)
+    fichiers = av.ecrire_predictions(dossier, P)
+    sc = av.sceller(dossier, densif_core.version_modele())
+    return {"predictions": P, "sceau": json.loads(sc.read_text(encoding="utf-8")), "fichiers": fichiers + [sc],
+            "incertitudes": inc}
+
+
+def lire_predictions(dossier) -> dict:
+    import json
+    from pathlib import Path
+    return json.loads((Path(dossier) / "PREDICTIONS.json").read_text(encoding="utf-8"))
+
+
+def verifier_sceau(dossier) -> tuple[bool, str]:
+    return _aveugle().verifier_sceau(dossier)
+
+
+def comparer_aveugle(dossier) -> dict:
+    """Vérifie le sceau puis compare les prédictions aux essais réalisés (« code_essai » de chaque cas) ; écrit
+    COMPARAISON.md dans le dossier (aucune simulation : mesures contre prédictions scellées)."""
+    chemins.activer_reference()
+    from densif5.donnees.chargement import charger_essais
+    return _aveugle().comparer(dossier, charger_essais(configuration(), journal=lambda *a: None))

@@ -85,3 +85,46 @@ def test_sensibilite_page(app):
     res = moteurs.sensibilite(moteurs.essais()[0], ["solide_cellulaire.kappa", "viscosite.C"])
     s._fini(res)
     assert s.table.rowCount() == 2 and s.res[-1]["chemin"] == max(res, key=lambda r: abs(r["s_sigma"]))["chemin"]
+
+
+def test_aveugle_page(app, tmp_path):
+    """Prédiction à l'aveugle : prédictions affichées = densif_core.aveugle direct ; sceau intact ; plan avec la pièce
+    suivie ; comparaison aux mesures (code_essai) ; sceau rompu signalé."""
+    import json
+    from densif_app.outils.page import Aveugle
+    from densif_core import aveugle as ca
+    import densif_app.piece_active as pa_mod
+    pa_mod._PIECE = None
+    a = Aveugle()
+    a.charger_plan(moteurs.plan_exemple())
+    assert a.table.rowCount() == 2 and "hors du domaine" in a.etat_plan.text()
+    d = tmp_path / "scelle"
+    a.predire(d, bloquant=True)
+    assert {f.name for f in d.iterdir()} == {"PREDICTIONS.json", "PREDICTIONS.csv", "SCELLE.json"}
+    ok, msg = moteurs.verifier_sceau(d)
+    assert ok and "INTACT" in msg
+    cfg = moteurs.configuration()
+    for (e, _, _), p in zip(ca.lire_plan(moteurs.plan_exemple()), a.predictions["cas"]):
+        assert p["sigma_MPa"] == ca.predire_cas(e, cfg, ca.incertitudes())["sigma_MPa"]
+    assert a.table.item(0, 1).text() == f"{a.predictions['cas'][0]['sigma_max_MPa']:.2f}"
+    # plan avec la pièce suivie, puis l'essai « réalisé » = cette pièce mesurée
+    e = pa_mod.piece_active().essai()
+    cas = moteurs.cas_de_plan(e)
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"cas": [dict(cas, code_essai=e.code)]}, ensure_ascii=False), encoding="utf-8")
+    a.charger_plan(plan)
+    assert a.cas[0]["essai"].M0_pct == e.M0_pct and a.cas[0]["essai"].T_plateaux_C == e.T_plateaux_C
+    d2 = tmp_path / "piece"
+    a.predire(d2, bloquant=True)
+    a.comparer(d2)
+    assert a.comparaison["sceau_intact"] and a.table_cmp.rowCount() == 1
+    assert a.table_cmp.item(0, 1).text() == e.code and (d2 / "COMPARAISON.md").exists()
+    assert "Ensemble (1 essai)" in a.ensemble.text()
+    # prédictions retouchées : sceau rompu, affiché
+    P = json.loads((d2 / "PREDICTIONS.json").read_text(encoding="utf-8"))
+    P["cas"][0]["sigma_max_MPa"] += 1.0
+    (d2 / "PREDICTIONS.json").write_text(json.dumps(P), encoding="utf-8")
+    a.comparer(d2)
+    assert not a.comparaison["sceau_intact"] and "ROMPU" in a.sceau.text()
+    a.fermer()
+    pa_mod._PIECE = None

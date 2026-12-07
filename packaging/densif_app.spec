@@ -22,7 +22,8 @@ def arbre(dossier):
     return out
 
 
-cachees = ["densif_core", "densif_core._noyau", "densif_core.validation", "scipy.linalg", "scipy.optimize", "scipy.special", "scipy.interpolate", "scipy.integrate",
+cachees = ["densif_core", "densif_core._noyau", "densif_core.validation", "densif_core.aveugle", "hashlib", "csv",
+           "concurrent.futures", "scipy.linalg", "scipy.optimize", "scipy.special", "scipy.interpolate", "scipy.integrate",
            "scipy.stats", "openpyxl", "matplotlib.backends.backend_agg"] + collect_submodules(
     "pyqtgraph", filter=lambda n: not any(x in n for x in (".examples", ".opengl", ".jupyter", ".canvas")))
 
