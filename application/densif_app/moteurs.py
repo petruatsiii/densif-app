@@ -163,11 +163,11 @@ def mesures(essai) -> dict | None:
     return d
 
 
-def prediction(essai) -> dict:
-    """Prévision C++ depuis les seules conditions initiales (calibration de référence) : charge, maintien,
-    épaisseur après sortie (état à l'ouverture + courbes d'ouverture en forme fermée)."""
+def prediction(essai, config: dict | None = None) -> dict:
+    """Prévision C++ depuis les seules conditions initiales (calibration de référence, ou config donnée) : charge,
+    maintien, épaisseur après sortie (état à l'ouverture + courbes d'ouverture en forme fermée)."""
     import densif_core
-    cfg = configuration()
+    cfg = config if config is not None else configuration()
     r = densif_core.simuler_charge(essai, cfg, avec_maintien=essai.t_maintien_min > 0)
     d = {"eps": r["course_bois_mm"] / r["e0_mm"], "sigma_MPa": r["sigma_MPa"], "t_maintien_s": None,
          "r_maintien": None}
@@ -232,3 +232,70 @@ def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=N
     d.update(t_s=np.asarray(t), sigma_MPa=np.asarray(s), phase=ph, z0_mm=np.asarray(sim.resultat()["z0_mm"]),
              e0_mm=essai.e0_mm)
     return d
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Constantes du matériau (config/materiau_peuplier.json de la référence) : lecture, jeux modifiés
+# ---------------------------------------------------------------------------------------------------------------
+STATUTS = {"LIT": "littérature", "DER": "dérivée", "CAL": "calibrée", "PROP": "proposée (hors littérature)",
+           "HYP": "hypothèse", "MES": "mesurée"}
+
+
+def constantes() -> list[dict]:
+    """Toutes les constantes (entrées avec « valeur ») : chemin, valeur, unité, statut, source, note, plage."""
+    out = []
+
+    def parcourir(d, chemin):
+        if isinstance(d, dict) and "valeur" in d and not isinstance(d["valeur"], (dict, list)):
+            out.append({"chemin": chemin, "valeur": d["valeur"], "unite": d.get("unite", ""),
+                        "statut": d.get("etiquette", ""), "source": d.get("source") or "source à compléter",
+                        "verifie": d.get("verifie", ""), "note": d.get("note", ""),
+                        "plage": d.get("plage_litterature"), "calibration": d.get("calibration", "")})
+            return
+        if isinstance(d, dict):
+            for k, v in d.items():
+                if not k.startswith("_"):
+                    parcourir(v, f"{chemin}.{k}" if chemin else k)
+
+    parcourir(configuration()["materiau"], "")
+    return out
+
+
+def config_modifiee(valeurs: dict) -> dict:
+    """Copie de la configuration de référence avec {chemin: valeur} (la référence n'est jamais modifiée)."""
+    import copy
+    cfg = copy.deepcopy(configuration())
+    for chemin, v in valeurs.items():
+        d = cfg["materiau"]
+        for k in chemin.split("."):
+            d = d[k]
+        d["valeur"] = float(v)
+    return cfg
+
+
+def dossier_jeux():
+    d = chemins.dossier_utilisateur() / "jeux_constantes"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def sauver_jeu(nom: str, valeurs: dict) -> "Path":
+    """Jeu de constantes modifiées, dans le dossier de l'utilisateur (JSON)."""
+    import json
+    import re
+    propre = re.sub(r"[^\w .-]", "", nom, flags=re.UNICODE).strip() or "jeu"
+    f = dossier_jeux() / f"{propre}.json"
+    f.write_text(json.dumps({"nom": nom, "valeurs": valeurs}, indent=2, ensure_ascii=False), encoding="utf-8")
+    return f
+
+
+def jeux() -> dict:
+    import json
+    out = {}
+    for f in sorted(dossier_jeux().glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+            out[d.get("nom", f.stem)] = d["valeurs"]
+        except (ValueError, KeyError):
+            continue
+    return out

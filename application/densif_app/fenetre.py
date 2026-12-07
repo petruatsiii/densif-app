@@ -50,6 +50,9 @@ class FenetrePrincipale(QMainWindow):
         if ident == "interieur":
             from .interieur import PageInterieur
             return PageInterieur()
+        if ident == "constantes":
+            from .constantes import PageConstantes
+            return PageConstantes()
         if ident == "donnees":
             from .donnees import PageDonnees
             return PageDonnees()
