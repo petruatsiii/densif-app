@@ -192,6 +192,9 @@ class FenetrePrincipale(QMainWindow):
         if ident == "donnees":
             from .donnees import PageDonnees
             return PageDonnees()
+        if ident == "outils":
+            from .outils import PageOutils
+            return PageOutils()
         return None
 
     def closeEvent(self, ev):

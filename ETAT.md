@@ -2,44 +2,78 @@
 
 Session en cours : 2026-12-07 13:40 (Europe/Brussels)
 
-**EN ATTENTE DE DÉCISION DE L'UTILISATEUR (revue de v0.7.0 reçue le 07/12/2026)** : v0.7.0 est publiée
-(étiquette v0.7.0, installateurs joints par le run 47814948408 de `publication.yml`). Remarques de l'utilisateur :
-« on ne comprend rien au schéma, il faut un schéma pédagogique complet » ; l'application montre trop
-d'informations et manque d'organisation ; il veut un bon fil conducteur, compréhensible de loin et creusable en
-détail ; pour le schéma : à chaque étape, savoir ce qu'on a calculé, pourquoi, et ce qu'on transmet à l'étape
-suivante. Proposition faite (page « Refonte de densif-app », envoyée dans la conversation) : application en trois
-niveaux (Accueil → Découvrir / Comprendre / Approfondir), pièce active partagée et calculée dès l'ouverture,
-grand schéma remplacé par un « parcours d'un pas de temps » de 10 stations (0 pièce, 1 chauffer, 2 sécher,
-3 ramollir, 4 paroi, 5 cellules, 6 écraser, 7 pas suivant, 8 ouvrir, 9 comparer à la mesure), chacune « reçu /
-calculé / transmis » avec les valeurs de `Simulation.etat()` ; J9 remplacée par R1 (navigation, accueil),
-R2 (parcours), R3 (Découvrir · écraser une pièce), R4 (explications par station, histoire, glossaire),
-R5 (constantes lisibles). Questions posées : public du niveau 1 ; parcours sur vraies valeurs ou générique ;
-garder l'ancien schéma au niveau 3 ; accord pour remplacer J9 par R1–R5.
-**Ne pas commencer J9 ni R1 avant la réponse de l'utilisateur** ; une fois sa réponse reçue, mettre PLAN.md à
-jour (R1–R5) puis commencer R1.
-Construction d'essai des 3 installateurs sur main avec J8 : verte (run 47759373960, Linux, Windows, macOS ;
-`--verifier` ouvre les 11 pages et les 8 animations).
-**J8 — animations : terminée (porte franchie, 07/12/2026).** J0 à J8 terminées. J9 (explications) attend la revue :
-PLAN.md n'indique que J8 comme étape indépendante de la revue de J7.
+**Refonte de l'ergonomie R1 à R5 (remplace J9) : faite le 07/12/2026**, application 0.8.0. Décisions de
+l'utilisateur (07/12/2026, après la revue de v0.7.0, publiée) : public large mais niveau « Découvrir » lisible par un
+jury ; parcours sur la pièce choisie avec les vraies valeurs ; ancien grand schéma SUPPRIMÉ ; tout d'un coup, avec une
+direction artistique ; puis continuer les étapes suivantes (J10, J11). Demande ajoutée : afficher à chaque station
+les équations, chaque terme expliqué (fait).
 Dernière mise à jour : 07/12/2026.
 
+**EN ATTENTE DE REVUE (v0.8.0, refonte)** : l'utilisateur publie v0.8.0 (Releases → étiquette v0.8.0 sur main,
+AVEC le « v ») et revoit la refonte. J10 n'en dépend pas : on l'avance pendant la revue.
+**J10 — Outils : en cours.** Fait : comparer deux scénarios, sensibilité, export CSV et PDF (voir « Fait »).
+
 ## Prochaine action
-1. Chercher des remarques de l'utilisateur sur v0.5.0 / v0.7.0 (ETAT.md, issues GitHub, message) et les traiter
-   d'abord. Vérifier si la version v0.7.0 a été publiée (`gh api repos/petruatsiii/densif-app/releases`).
-2. Tant que la revue n'est pas faite (ni publication, ni remarque, ni accord de l'utilisateur pour continuer) : ne
-   pas commencer J9 ; retirer le verrou et rappeler à l'utilisateur ce qui l'attend.
-3. Revue faite : J9 (explications, voir PLAN.md) : une page par bloc en deux niveaux, histoire E0 → E14 (depuis
-   `reference_python/documentation/JOURNAL_V5.md`), briques rejetées, limites, glossaire, infobulles, équations en SVG
-   (matplotlib mathtext) à la construction, contenu dans `contenu/explications/` (Markdown). Ne citer que des chiffres
-   et pages vérifiés dans la documentation de la référence ; sinon « source à compléter ».
-Version de l'application : laissée à 0.7.0 (le numéro doit correspondre à l'étiquette v0.7.0 que l'utilisateur va
-créer sur main) ; passer au numéro suivant seulement après sa publication.
+1. Remarques de l'utilisateur sur v0.8.0 : les traiter d'abord.
+2. J10, reste : prédiction à l'aveugle scellée (porter `reference_python/densif5/resolution/aveugle.py` dans `densif_core` côté Python comme
+   `densif_core.validation`, avec croisement contre `aveugle.predire_cas` ; incertitudes de
+   `analyse/incertitude.py`, DEFAUT si config/incertitudes.json absent ; sceau SHA-256 comme `aveugle.sceller` ;
+   comparaison comme `cmd_comparer`), onglet « Prédiction à l'aveugle » de la page Outils. Puis porte de J10, puis J11.
+Construction macOS de v0.7.0 : annulée deux fois par GitHub (« not acquired by Runner », file d'attente des
+machines macOS arm64), relancée (run 47814948408) ; Windows et Linux sont joints à la version.
 Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
-recalculée deux fois par couche et par pas (module_paroi puis la variante q du ramollissement) — la partager donne
-le même résultat au bit près.
+recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
+### J10 — Outils (07/12/2026, en cours)
+- Page **Outils** (`outils/`) : « Comparer deux scénarios » (A et B, quatre réglages chacun depuis la pièce suivie,
+  σ(ε) superposées, tableau A / B / B − A), « Sensibilité aux constantes » (les 20 constantes CAL, ±10 %, moteur C++
+  en parallèle par fils, barres triées et tableau), « Exporter » (CSV « ; » point décimal UTF-8 BOM : courbe prévue,
+  courbe mesurée, couches en fin de charge ; rapport PDF deux pages, matplotlib PdfPages).
+- `moteurs.constantes_calibrees`, `sensibilite` (série = parallèle au bit près), `exporter_csv`, `exporter_pdf`.
+- Tests : `tests_application/test_outils.py` (5).
+### Porte de la refonte (07/12/2026)
+- `python outils/tests.py` complet vert : C++ 27, croisement 362 (lents compris, 9 min 21 s), application 78,
+  référence 130 ; puis famille application 83 avec les Outils.
+
+### Refonte R1 à R5 (07/12/2026, remplace J9 ; application 0.8.0)
+- **DA** (`theme.py`) : feuille de style Qt commune, police Inter embarquée (`contenu/polices`, licence OFL),
+  palette à sens fixe (chaleur orange, eau bleu, bois brun, mécanique ardoise), graphiques pyqtgraph assortis
+  (`theme.options_graphes`, `styler_graphe`), navigation sombre, cartes. `ui.py` (titres, cartes, boutons),
+  `vue_piece.py` (pièce entre les plateaux, couches à l'échelle, couleur = grandeur du relevé).
+- **R1** : `fenetre.py` refaite : en-tête avec la **pièce suivie** (`piece_active.py` : une pièce pour toutes les
+  pages, relevé C++ `releve_interieur` calculé une fois dans un fil et partagé), navigation Accueil / DÉCOUVRIR /
+  COMPRENDRE / APPROFONDIR (`pages.PAGES` à 5 champs, `NIVEAUX`), « À propos » dans le menu Aide, `afficher(ident)`.
+  **Accueil** (`accueil/`) : le modèle en trois phrases, pièce suivie animée (température), trois portes, tableau de
+  précision « État actuel (E14) » repris tel quel de MODELE_PHYSIQUE.md. Aucune page vide : Simulateur, Intérieur
+  (relevé partagé), Constantes, Données s'ouvrent sur la pièce suivie et calculent dès l'ouverture.
+- **R2** : **parcours du modèle** (`parcours/`, `contenu/parcours/stations.json`) : 10 stations (pièce, chauffer,
+  sécher, ramollir, paroi, cellules, écraser, pas suivant, ouvrir, comparer), ligne de stations avec la boucle d'un pas
+  de temps, curseur de temps (fin de la pose / de charge / du maintien), cartes « ce qu'elle reçoit (← station) /
+  calcule / transmet (→ station) » avec face du bas · cœur · face du haut à l'instant choisi, profil dans l'épaisseur,
+  pièce colorée, animations de la station, détails repliés (extraits, constantes, code). **Équations** (demande du
+  07/12) : 17 équations, chacune mise en forme (mathtext, `equations.py`), lue en une phrase, avec un tableau des
+  termes (sens, valeur C++ ou constante, provenance) et sa ligne source de MODELE_PHYSIQUE.md montrée telle quelle.
+  Relevé : nouvelle grandeur `Es_MPa` (raideur de la paroi, C++ `module_paroi` pour T et M de l'instant) ; libellés
+  corrigés : `E_MPa` = module élastique de la couche E* (E14, cellules intactes), `E_r_MPa` = E*(Es) des parois
+  effondrées (vérifié dans `moteur/src/mecanique/etats_couches.cpp`). Grand schéma J7 supprimé (code, graphe.json,
+  test_schema.py) à la demande de l'utilisateur.
+- **R3** : **Écraser une pièce** (`decouvrir/`) : 4 curseurs (humidité, plateaux, vitesse en échelle log, écrasement)
+  avec le domaine des essais (orange hors domaine), même calcul que le simulateur (`simuler_cycles`, protocole
+  standard), 3 chiffres (contrainte fin de charge, épaisseur sous presse, après sortie ; mesures si réglages de
+  l'essai), σ(ε) prévue / mesurée, pièce animée, phrases de lecture.
+- **R4** : **Histoire du modèle** (`explications/`) : étapes E0 → E14 du JOURNAL_V5.md, « Où en est le modèle »,
+  « Domaine de validité », « Ce que les données ont montré », tout repris tel quel ; **Glossaire** (26 termes,
+  `contenu/explications/glossaire.json`), infobulles sur les termes des textes du parcours.
+- **R5** : `contenu/constantes/noms.json` : nom français des 89 constantes, affiché d'abord (clé de code en dernière
+  colonne et sous le titre de la fiche), recherche aussi sur le nom.
+- Tests : `tests_application/test_refonte.py` (contenu du parcours et liens dans les deux sens, équations : source
+  existante, rendu, termes valides ; textes sans chiffre non vérifié ; valeurs du parcours = relevé C++ recalculé au
+  bit près à 4 instants, ouverture = `ouverture_complete`, comparaison = `prediction`, constantes = configuration ;
+  pièce suivie ; aucune page vide ; Découvrir = simulateur ; histoire reprise telle quelle ; glossaire ; précision ;
+  noms des constantes ; thème), `test_demarrage` et `test_animations` adaptés (animations ouvertes depuis les stations).
+
 ### J8 — animations (07/12/2026, porte franchie)
 - Page **Animations** (`application/densif_app/animations/`) : 8 animations du cahier des charges (point 11), chacune
   avec `titre`, `bloc` et `arreter()`, liste `ANIMATIONS` ; curseurs, bouton « Animer » ou « Lire l'essai » (curseur de

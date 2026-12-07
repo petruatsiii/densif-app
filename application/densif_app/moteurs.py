@@ -630,3 +630,144 @@ def extrait(ex: dict) -> str:
     if b is None:
         raise ValueError(f"fin introuvable dans {ex['section']} : {ex['fin']}")
     return "\n".join(sec[a:b + 1])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Outils (J10) : sensibilité, export CSV et PDF. Tout calcul physique est fait par le moteur C++.
+# ---------------------------------------------------------------------------------------------------------------
+def constantes_calibrees() -> list[str]:
+    """Constantes de statut CAL (calibrées sur les essais), non nulles : celles dont la sensibilité intéresse."""
+    return [c["chemin"] for c in constantes() if c["statut"] == "CAL" and isinstance(c["valeur"], (int, float))
+            and float(c["valeur"]) != 0.0]
+
+
+def sensibilite(essai, chemins: list[str] | None = None, fraction: float = 0.10, travailleurs: int | None = None,
+                avancement=None) -> list[dict]:
+    """Effet mesuré (C++) de ±fraction sur chaque constante : σ en fin de charge et épaisseur après sortie.
+    Calculs en parallèle (fils ; le moteur C++ relâche le GIL) ; résultat dans l'ordre de `chemins`, identique en
+    série et en parallèle (calculs indépendants). Sensibilité s_σ = (σ+ − σ−)/(2 fraction σ0) ≈ d ln σ / d ln x."""
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    chemins = constantes_calibrees() if chemins is None else list(chemins)
+    n = travailleurs or max(1, min(len(chemins), os.cpu_count() or 1))
+    fini = [0]
+
+    def un(ch):
+        r = effet_variation(essai, ch, fraction)
+        s, e = r["sigma_fin_MPa"], r["e_apres_mm"]
+        r.update(chemin=ch, nom=nom_constante(ch), s_sigma=(s[2] - s[0]) / (2 * fraction * s[1]),
+                 de_apres_mm=(e[2] - e[0]) / 2)
+        fini[0] += 1
+        if avancement is not None:
+            avancement(fini[0], len(chemins))
+        return r
+    if n == 1:
+        return [un(c) for c in chemins]
+    with ThreadPoolExecutor(max_workers=n) as ex:
+        return list(ex.map(un, chemins))
+
+
+def _ecrire_csv(chemin, entetes: list[str], colonnes: list) -> None:
+    """CSV au format du projet : séparateur « ; », point décimal, UTF-8 avec BOM (lisible par Excel)."""
+    import csv
+    import numpy as np
+    from pathlib import Path
+    cols = [np.asarray(c) for c in colonnes]
+    n = max(len(c) for c in cols)
+    with Path(chemin).open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(entetes)
+        for i in range(n):
+            ligne = []
+            for c in cols:
+                if i >= len(c):
+                    ligne.append("")
+                else:
+                    x = c[i]
+                    ligne.append(x if isinstance(x, str) else ("" if not np.isfinite(float(x)) else repr(float(x))))
+            w.writerow(ligne)
+
+
+def exporter_csv(essai, dossier, releve: dict | None = None) -> list:
+    """Résultats de la pièce en CSV : courbe prévue (protocole standard), courbe mesurée (s'il y en a une), état de
+    chaque couche en fin de charge (relevé C++). Renvoie les fichiers écrits."""
+    import numpy as np
+    from pathlib import Path
+    d = Path(dossier)
+    d.mkdir(parents=True, exist_ok=True)
+    nom = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in essai.code)
+    out = []
+    r = simuler_protocole(essai, protocole_standard(essai))
+    ec = np.asarray(r["ecrasement_mm"])
+    f = d / f"{nom}_courbe_prevue.csv"
+    _ecrire_csv(f, ["t_s", "segment", "ecrasement_mm", "epaisseur_mm", "eps", "sigma_MPa"],
+                [r["t_s"], [str(int(s)) for s in r["segment"]], ec, r["e0_mm"] - ec, ec / r["e0_mm"], r["sigma_MPa"]])
+    out.append(f)
+    m = mesures(essai)
+    if m is not None:
+        f = d / f"{nom}_courbe_mesuree.csv"
+        _ecrire_csv(f, ["eps", "sigma_MPa"], [m["eps"], m["sigma_MPa"]])
+        out.append(f)
+    rl = releve if releve is not None else releve_interieur(essai, avec_maintien=True)
+    idx = [i for i, p in enumerate(rl["phase"]) if p == "charge"]
+    i = idx[-1] if idx else len(rl["t_s"]) - 1
+    cles = [k for k, _, _ in GRANDEURS_COUCHES] + ["Tg_C", "sc_MPa", "eD"]
+    f = d / f"{nom}_couches_fin_de_charge.csv"
+    _ecrire_csv(f, ["z0_mm"] + cles, [rl["z0_mm"]] + [rl[k][i] for k in cles])
+    out.append(f)
+    return out
+
+
+def exporter_pdf(essai, chemin, releve: dict | None = None) -> "Path":
+    """Rapport PDF de la pièce (deux pages) : conditions, courbe prévue et mesurée, épaisseur après sortie, état des
+    couches en fin de charge. Valeurs du moteur C++ ; matplotlib ne fait que tracer."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from matplotlib.backends.backend_pdf import PdfPages
+    from pathlib import Path
+    from . import theme
+    p = prediction(essai)
+    m = mesures(essai)
+    rl = releve if releve is not None else releve_interieur(essai, avec_maintien=True)
+    idx = [i for i, ph in enumerate(rl["phase"]) if ph == "charge"]
+    i = idx[-1] if idx else len(rl["t_s"]) - 1
+    chemin = Path(chemin)
+    with PdfPages(chemin) as pdf:
+        fig = plt.figure(figsize=(8.27, 11.69))
+        fig.text(0.08, 0.95, "Densification du peuplier — prévision du modèle", fontsize=15, weight="bold")
+        fig.text(0.08, 0.925, libelle_essai(essai), fontsize=10, color=theme.DISCRET)
+        lignes = [f"{lib} : {float(v):g}{'' if u == '—' else ' ' + u}" for (k, lib, u), v in
+                  zip(CONDITIONS, conditions_de(essai).values())]
+        fig.text(0.08, 0.90, "\n".join(lignes), fontsize=9, va="top", linespacing=1.5)
+        ax = fig.add_axes([0.1, 0.38, 0.82, 0.3])
+        ax.plot(p["eps"], p["sigma_MPa"], color=theme.PREVISION, lw=2, label="prévision du modèle (C++)")
+        if m is not None:
+            ax.plot(m["eps"], m["sigma_MPa"], color=theme.MESURE, lw=1.6, label="mesure de la presse")
+        ax.set_xlabel("écrasement du bois ε")
+        ax.set_ylabel("σ (MPa)")
+        ax.legend(frameon=False)
+        ax.grid(alpha=0.2)
+        t = (f"Épaisseur après sortie prévue : {p['e_apres_mm']:.2f} mm"
+             + (f" ; mesurée : {m['e_apres_mm']:.2f} mm" if m is not None and m["e_apres_mm"] is not None else ""))
+        fig.text(0.08, 0.31, t, fontsize=10)
+        fig.text(0.08, 0.05, f"Application {__import__('densif_app').VERSION} · modèle {versions().modele_cpp} · "
+                 "calibration de référence (E14).", fontsize=8, color=theme.DISCRET)
+        pdf.savefig(fig)
+        plt.close(fig)
+        fig, axes = plt.subplots(2, 2, figsize=(8.27, 11.69))
+        fig.suptitle(f"État des couches en fin de charge (t = {rl['t_s'][i]:.1f} s)", fontsize=13)
+        z = rl["z0_mm"]
+        for a, (k, lib, coul) in zip(axes.flat, (("T_C", "température T (°C)", theme.CHALEUR),
+                                                 ("M", "humidité M (%)", theme.EAU),
+                                                 ("T_moins_Tg", "T − Tg (°C)", theme.BOIS),
+                                                 ("eps", "écrasement ε", theme.MECA))):
+            a.plot(z, rl[k][i], color=coul, lw=2)
+            a.set_title(lib, fontsize=10)
+            a.set_xlabel("position initiale z0 (mm)")
+            a.grid(alpha=0.2)
+        fig.tight_layout(rect=(0, 0, 1, 0.96))
+        pdf.savefig(fig)
+        plt.close(fig)
+    return chemin
