@@ -1,7 +1,5 @@
 # État d'avancement
 
-Session en cours : 2026-12-07 13:40 (Europe/Brussels)
-
 **Refonte de l'ergonomie R1 à R5 (remplace J9) : faite le 07/12/2026**, application 0.8.0. Décisions de
 l'utilisateur (07/12/2026, après la revue de v0.7.0, publiée) : public large mais niveau « Découvrir » lisible par un
 jury ; parcours sur la pièce choisie avec les vraies valeurs ; ancien grand schéma SUPPRIMÉ ; tout d'un coup, avec une
@@ -18,9 +16,18 @@ AVEC le « v ») et revoit la refonte. J10 n'en dépend pas : on l'avance pendan
 2. J10, reste : prédiction à l'aveugle scellée (porter `reference_python/densif5/resolution/aveugle.py` dans `densif_core` côté Python comme
    `densif_core.validation`, avec croisement contre `aveugle.predire_cas` ; incertitudes de
    `analyse/incertitude.py`, DEFAUT si config/incertitudes.json absent ; sceau SHA-256 comme `aveugle.sceller` ;
-   comparaison comme `cmd_comparer`), onglet « Prédiction à l'aveugle » de la page Outils. Puis porte de J10, puis J11.
-Construction macOS de v0.7.0 : annulée deux fois par GitHub (« not acquired by Runner », file d'attente des
-machines macOS arm64), relancée (run 47814948408) ; Windows et Linux sont joints à la version.
+   comparaison comme `cmd_comparer`), onglet « Prédiction à l'aveugle » de la page Outils. Le C++ a déjà ce qu'il
+   faut : `densif_core.simuler_charge(e, cfg, dt=…, avec_maintien=…, avec_ouverture=True)` donne l'ouverture couche par
+   couche (`h_couches_apres_mm`, comme `integrateur.ouverture_couches`) ; `reference_python/config/incertitudes.json`
+   contient `parametres_plis` (3 plis) ; `config/exemple_plan_aveugle.json` sert de plan d'exemple. Lire
+   `resolution/aveugle.py`, `analyse/incertitude.py` et `main.py` (cmd_aveugle, cmd_comparer) ligne à ligne avant de
+   porter. Puis porte de J10 (tests complets, CI, ETAT), puis J11 (mises à jour, PLAN.md) → v1.0.0.
+**macOS bloqué par GitHub** : le travail macOS de `publication.yml` (runner `macos-latest`, arm64) est annulé sans
+avoir démarré (« The job was not acquired by Runner of type hosted even after multiple attempts », file d'attente des
+machines macOS arm64) : 3 fois pour v0.7.0 (run 47814948408), 1 fois pour l'essai de v0.8.0 (run 47832577383).
+Windows et Linux sont verts. Relancer le travail macOS plus tard (`gh api -X POST
+repos/petruatsiii/densif-app/actions/runs/<id>/rerun-failed-jobs`) ; changer de runner (macos-14/15, ou Intel) =
+décision de l'utilisateur.
 Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
 recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
@@ -33,9 +40,12 @@ Non porté : profil d'humidité initial E7 (option désactivée) et calibration 
   courbe mesurée, couches en fin de charge ; rapport PDF deux pages, matplotlib PdfPages).
 - `moteurs.constantes_calibrees`, `sensibilite` (série = parallèle au bit près), `exporter_csv`, `exporter_pdf`.
 - Tests : `tests_application/test_outils.py` (5).
-### Porte de la refonte (07/12/2026)
+### Porte de la refonte (07/12/2026, franchie)
 - `python outils/tests.py` complet vert : C++ 27, croisement 362 (lents compris, 9 min 21 s), application 78,
-  référence 130 ; puis famille application 83 avec les Outils.
+  référence 130 ; puis famille application 83 avec les Outils. CI verte (run 47830061295, ee7eeb8, Ubuntu et
+  Windows). Construction d'essai (run 47832577383) : Windows et Linux verts, macOS non attribué par GitHub.
+- Défaut corrigé avant la porte : sous Windows, retirer la légende d'un graphique du parcours laissait des objets
+  Qt détruits que pyqtgraph réutilisait (échec de test_demarrage en CI) ; une seule légende, vidée.
 
 ### Refonte R1 à R5 (07/12/2026, remplace J9 ; application 0.8.0)
 - **DA** (`theme.py`) : feuille de style Qt commune, police Inter embarquée (`contenu/polices`, licence OFL),
