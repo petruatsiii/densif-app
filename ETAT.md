@@ -3,7 +3,8 @@
 **EN ATTENTE DE REVUE (fin de J7)** : l'utilisateur publie v0.7.0 (github.com → Releases → « Draft a new release »
 → étiquette v0.7.0 créée sur main → « Publish ») et revoit le grand schéma (et l'ergonomie de v0.5.0 s'il ne l'a
 pas encore fait : v0.5.0 n'a pas été publiée, v0.7.0 la contient ; v0.7.0 contient aussi les animations de J8).
-Construction d'essai des installateurs : voir J7.
+Construction d'essai des 3 installateurs sur main avec J8 : verte (run 47759373960, Linux, Windows, macOS ;
+`--verifier` ouvre les 11 pages et les 8 animations).
 **J8 — animations : terminée (porte franchie, 07/12/2026).** J0 à J8 terminées. J9 (explications) attend la revue :
 PLAN.md n'indique que J8 comme étape indépendante de la revue de J7.
 Dernière mise à jour : 07/12/2026.
