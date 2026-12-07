@@ -176,3 +176,21 @@ def prediction(essai) -> dict:
     et = densif_core.etat_ouverture(essai, cfg)
     d["e_apres_mm"] = densif_core.ouverture_complete(essai, et, cfg)["epaisseur_apres_mm"]
     return d
+
+
+# Protocoles libres : types de segments du moteur C++ (cycles) et leurs réglages (clé, libellé, unité)
+SEGMENTS = {"charge": [("taux", "taux visé (course / e0)", "—"), ("vitesse_mm_min", "vitesse", "mm/min")],
+            "maintien": [("duree_s", "durée", "s")], "decharge": [("force_N", "jusqu'à la force", "N")],
+            "maintien_force": [("duree_s", "durée", "s")], "sortie": [("delai_s", "délai à l'air", "s")]}
+
+
+def protocole_standard(essai) -> list[dict]:
+    """Protocole des essais (charge, maintien, décharge à 200 N, suivi 60 s, sortie 10 s), par le moteur C++."""
+    import densif_core
+    return densif_core.protocole_standard(essai, configuration()["projet"]["protocole"].get("maintien_minimal_s", 1.0))
+
+
+def simuler_protocole(essai, segments: list[dict]) -> dict:
+    """Protocole libre par le moteur C++ (densif_core.simuler_cycles) ; erreurs du moteur en ValueError."""
+    import densif_core
+    return densif_core.simuler_cycles(essai, configuration(), segments)
