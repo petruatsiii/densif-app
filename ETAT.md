@@ -1,41 +1,54 @@
 # État d'avancement
 
-Session en cours : 2026-12-07 00:15 (Europe/Brussels)
 
 
 
 
-**Étape en cours : J5 — simulateur, intérieur de la pièce, données** (voir PLAN.md). J3 et J4 terminées.
+**Étape en cours : J5 — simulateur, intérieur de la pièce, données** (voir PLAN.md). J3 et J4 terminées (portes
+franchies). J5 : essai libre, Données et Simulateur faits ; reste l'Intérieur de la pièce, puis la porte et la REVUE.
 Dernière mise à jour : 07/12/2026.
 
 ## Prochaine action
-J5 (fin de J5 = REVUE UTILISATEUR, voir CLAUDE.md « Quand s'arrêter »). Ordre proposé :
-1. **Conditions initiales libres** : le moteur lit sur l'objet essai les attributs `e0_mm, rho0, M0_pct,
-   T_initiale_C, T_plateaux_C, W0_mm, L0_mm, v_mm_min, t_maintien_min, taux_compression` (+ `historique_M`
-   optionnel ; `moteur/bindings/configuration.cpp`). Créer dans `application/densif_app/moteurs.py` un petit objet
-   « essai libre » (dataclass avec ces attributs, `courbe=None`, `e_apres_mm=None`, `code="libre"`), prérempli depuis
-   une pièce réelle choisie ; test : essai libre recopié d'une pièce = même résultat C++ au bit près.
-2. **Simulateur** (`application/densif_app/simulateur/`) : formulaire (humidité, densité, dimensions, températures,
-   vitesse, taux, maintien), protocole standard (`densif_core.protocole_standard`) ou libre (éditeur de segments :
-   charge, maintien, decharge, maintien_force, sortie → `densif_core.simuler_cycles`, messages d'erreur du moteur),
-   calcul dans un QThread (réutiliser `suivi/calcul.py` ; pour les cycles, appel unique hors fil principal), courbes
-   σ(ε), σ(t), épaisseur(t) avec pyqtgraph, mesure superposée si la pièce de départ est réelle.
-3. **Intérieur** : cartes espace-temps (T, M, T − Tg, ε, densité, σ) depuis `simuler_charge(...)` (T_couches,
-   M_couches, eps_couches par pas) ; pour T − Tg et les modules par pas, faire enregistrer par le C++ ce que
-   `Simulation.etat()` donne déjà (Tg_C, E, E_r, sc) à chaque pas (option, pour ne pas ralentir la calibration),
-   profils animés avec curseur de temps, schéma de la pièce qui s'écrase couche par couche (QGraphicsView).
-4. **Données** : essais des phases A, B, C (`moteurs.essais()`), pièces désignées par leurs conditions, code entre
-   parenthèses (`moteurs.libelle_essai`), courbe mesurée et prédiction C++ superposées.
-5. Tests (tests_application) : chaque page s'ouvre et calcule sans écran ; essai libre = essai réel ; éditeur de
-   protocole → mêmes segments que `protocole_standard`. Porte J5 complète, puis REVUE : construction d'essai
-   (`gh workflow run publication.yml ...`), « EN ATTENTE DE REVUE » ici, demander à l'utilisateur de publier
-   v0.5.0 ; pendant la revue, avancer J6 (n'en dépend pas).
-Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 à 60 % du temps C++ ; Tg (Kwei) y
-est recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
+1. **Intérieur de la pièce** (`application/densif_app/interieur/`, page « interieur » de `pages.PAGES`, à brancher
+   dans `fenetre._page` comme les autres) : pièce de départ + conditions (réutiliser le formulaire du simulateur ou
+   `moteurs.essai_libre`), calcul C++ dans un QThread (`suivi/calcul.py` ou un QThread simple comme
+   `simulateur/page._Calcul`).
+   - Cartes espace-temps (pyqtgraph ImageItem, axe vertical = position dans l'épaisseur `z0_mm`, horizontal = temps)
+     de T, M, ε (`simuler_charge(...)` : `T_couches`, `M_couches`, `eps_couches` à chaque pas de la CHARGE ; densité
+     ρ0/(1 − ε) ; σ(t) en courbe à côté).
+   - T − Tg, modules (E, E_r), ε_p, pendant la charge ET le maintien : la charge seule n'enregistre pas ces grandeurs.
+     Le plus simple sans toucher au C++ : avancer une `densif_core.Simulation` pas à pas dans le fil de calcul et
+     relever `etat()` (T_C, M, Tg_C, E_MPa, E_r_MPa, sc_MPa, eps, eps_p, h_mm) tous les k pas (≈ 300 instants).
+     Coût mesuré : `etat()` copie 9 vecteurs de 60 couches, négligeable devant un pas.
+   - Profils animés (curseur de temps + lecture), schéma de la pièce qui s'écrase couche par couche (QGraphicsView :
+     rectangles de hauteur h_mm, couleur = T ou ε).
+   - Test (tests_application/test_interieur.py) : les cartes ont les dimensions (instants × couches) attendues ; à
+     un instant, le profil affiché = `etat()` relevé directement ; la page s'ouvre et calcule sans écran.
+2. **Porte J5** : `python outils/tests.py` complet (≈ 15 min : lancer en arrière-plan avec `nohup`, les appels au
+   premier plan sont coupés à 10 min), CI verte, ETAT.
+3. **REVUE (fin de J5)** : `gh workflow run publication.yml -R petruatsiii/densif-app --ref main`, vérifier qu'elle est
+   verte (≈ 25 min), écrire « EN ATTENTE DE REVUE » ici, demander à l'utilisateur de publier v0.5.0 (github.com →
+   Releases → Draft a new release → étiquette v0.5.0 sur main → Publish), puis avancer J6 (n'en dépend pas).
+Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
+recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
-### J4 — suivi du calcul (07/12/2026)
+### J5 — simulateur, données (en cours, 07/12/2026)
+- `moteurs.py` : `configuration()`, `essais()`, `libelle_essai()` (conditions, code entre parenthèses),
+  `essai_libre(base, **conditions)` (copie d'une pièce réelle, conditions de `CONDITIONS` modifiables, sans courbe ni
+  mesure), `mesures(e)` (lecture des courbes : charge σ(ε), relaxation r(t), e_après), `prediction(e)` (C++ :
+  charge, maintien, épaisseur après sortie), `protocole_standard`, `simuler_protocole` (C++ `simuler_cycles`).
+- Page **Données** : phases A, B, C (filtre), mesure (bleu) et prévision C++ (noir, tirets) superposées pour la
+  charge et le maintien, épaisseur après sortie prévue / mesurée.
+- Page **Simulateur** : pièce de départ, 10 conditions modifiables (un champ non modifié garde la valeur exacte de
+  la pièce), protocole standard (suit les conditions) ou libre (table de segments), calcul C++ dans un QThread,
+  σ(t), épaisseur(t), σ(ε) avec la mesure si la pièce est inchangée ; protocole refusé → message du moteur.
+  Exemple C7a.2 : épaisseur après sortie prévue 9.07 mm, mesurée 9.10 mm.
+- Tests : `test_essai_libre.py` (copie = même calcul C++ au bit près), `test_donnees.py`, `test_simulateur.py`
+  (standard = `simuler_cycles` direct au bit près, conditions modifiées, protocole refusé puis accepté).
+
+### J4 — suivi du calcul (07/12/2026, porte franchie)
 - C++ : `Simulation.sous_calcul()` calcule un seul bloc du pas en cours (modules, mecanique, thermique, sechage ;
   `prochain_bloc`, `pas_en_cours`) ; `pas()` = suite de sous-calculs, même code, résultats identiques au bit près
   (`test_sous_calculs.py` : 3 pièces avec maintien, nombres de pas et d'itérations de Newton égaux). `etat()` donne
