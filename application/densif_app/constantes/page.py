@@ -1,13 +1,18 @@
 """Constantes du matériau : valeur, unité, statut (LIT, DER, CAL, PROP, HYP, MES), source, note, plage de la
 littérature — lues dans la configuration de référence (jamais modifiée). Un curseur change une copie ; l'effet sur une
-pièce est recalculé par le moteur C++ (hors du fil de l'interface) et comparé à la calibration de référence."""
+pièce est recalculé par le moteur C++ (hors du fil de l'interface) et comparé à la calibration de référence.
+Onglet « Briques » : choix de lois de config/modele.json, options du matériau et briques coupées par une constante
+nulle (moteurs.briques) ; même copie de la configuration, même calcul C++, message du moteur s'il refuse."""
 from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from PySide6.QtCore import QThread, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSlider,
-                               QSplitter, QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
+                               QLineEdit, QPushButton, QScrollArea, QSlider, QSplitter, QTableWidget, QTableWidgetItem,
+                               QTabWidget, QTextBrowser, QVBoxLayout, QWidget)
 
 from .. import moteurs
 
@@ -18,17 +23,22 @@ class _Effet(QThread):
     fini = Signal(object, object, object)
     erreur = Signal(str)
 
-    def __init__(self, essai, valeurs):
+    def __init__(self, essai, valeurs, choix=None):
         super().__init__()
-        self.essai, self.valeurs = essai, dict(valeurs)
+        self.essai, self.valeurs, self.choix = essai, dict(valeurs), dict(choix or {})
 
     def run(self):
         try:
             ref = moteurs.prediction(self.essai)
-            mod = moteurs.prediction(self.essai, moteurs.config_modifiee(self.valeurs)) if self.valeurs else ref
-            self.fini.emit(ref, mod, self.valeurs)
+            mod = (moteurs.prediction(self.essai, moteurs.config_modifiee(self.valeurs, self.choix))
+                   if self.valeurs or self.choix else ref)
+            self.fini.emit(ref, mod, (self.valeurs, self.choix))
         except Exception as exc:                            # valeur hors du domaine du modèle, etc.
             self.erreur.emit(str(exc))
+
+
+def _texte(v) -> str:
+    return {True: "oui", False: "non"}.get(v, str(v)) if isinstance(v, bool) else str(v)
 
 
 def bornes(c: dict) -> tuple[float, float, bool]:
@@ -51,6 +61,9 @@ class PageConstantes(QWidget):
         self.liste = []
         self.visibles = []
         self.modifs: dict = {}
+        self.choix: dict = {}
+        self.widgets_briques: dict = {}
+        self.briques: dict = {}
         self._effet = None
         self._relancer = False
         lay = QHBoxLayout(self)
@@ -77,6 +90,18 @@ class PageConstantes(QWidget):
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.currentCellChanged.connect(lambda r, *_: self.choisir(r))
         lg.addWidget(self.table, 1)
+        self.onglets = QTabWidget()
+        self.onglets.addTab(gauche, "Constantes")
+        self.panneau_briques = QWidget()
+        self.lb = QVBoxLayout(self.panneau_briques)
+        defil = QScrollArea()
+        defil.setWidgetResizable(True)
+        defil.setWidget(self.panneau_briques)
+        self.onglets.addTab(defil, "Briques")
+        cote = QWidget()
+        lc = QVBoxLayout(cote)
+        lc.setContentsMargins(0, 0, 0, 0)
+        lc.addWidget(self.onglets, 1)
         jeux = QHBoxLayout()
         self.nom_jeu = QLineEdit()
         self.nom_jeu.setPlaceholderText("nom du jeu")
@@ -89,9 +114,9 @@ class PageConstantes(QWidget):
         b_tout.clicked.connect(self.tout_revenir)
         for w in (self.nom_jeu, b_sauver, self.choix_jeu, b_charger):
             jeux.addWidget(w)
-        lg.addLayout(jeux)
-        lg.addWidget(b_tout)
-        sp.addWidget(gauche)
+        lc.addLayout(jeux)
+        lc.addWidget(b_tout)
+        sp.addWidget(cote)
 
         droite = QWidget()
         ld = QVBoxLayout(droite)
@@ -120,7 +145,7 @@ class PageConstantes(QWidget):
         ld.addLayout(lp)
         import pyqtgraph as pg
         pg.setConfigOptions(background="w", foreground="k", antialias=True)
-        self.g = pg.PlotWidget(title="Charge prévue : référence (noir) et constantes modifiées (rouge)")
+        self.g = pg.PlotWidget(title="Charge prévue : référence (noir) et modifiée (rouge : constantes, briques)")
         self.g.setLabel("bottom", "ε (déformation nominale du bois)")
         self.g.setLabel("left", "σ (MPa)")
         self.g.getAxis("bottom").enableAutoSIPrefix(False)
@@ -154,6 +179,7 @@ class PageConstantes(QWidget):
             self.piece.addItem(moteurs.libelle_essai(e))
         self.piece.blockSignals(False)
         self._jeux()
+        self._construire_briques()
         self.filtrer()
 
     def filtrer(self) -> None:
@@ -245,6 +271,7 @@ class PageConstantes(QWidget):
         r = self.table.currentRow()
         if 0 <= r < len(self.visibles):
             self.table.item(r, 1).setText(f"{v:.6g}" + (" *" if c["chemin"] in self.modifs else ""))
+        self._synchro_briques()
         self.planifier()
 
     def revenir(self) -> None:
@@ -253,6 +280,8 @@ class PageConstantes(QWidget):
 
     def tout_revenir(self) -> None:
         self.modifs.clear()
+        self.choix.clear()
+        self._synchro_briques()
         self.filtrer()
         self.planifier()
 
@@ -262,18 +291,21 @@ class PageConstantes(QWidget):
         self.choix_jeu.addItems(list(moteurs.jeux()))
 
     def sauver(self) -> None:
-        if not self.modifs:
-            self.effet.setText("Aucune constante modifiée : rien à sauver.")
+        if not self.modifs and not self.choix:
+            self.effet.setText("Aucune constante ni brique modifiée : rien à sauver.")
             return
-        f = moteurs.sauver_jeu(self.nom_jeu.text() or "jeu", self.modifs)
+        f = moteurs.sauver_jeu(self.nom_jeu.text() or "jeu", self.modifs, self.choix)
         self._jeux()
         self.effet.setText(f"Jeu sauvé : {f}")
 
     def charger(self) -> None:
-        j = moteurs.jeux().get(self.choix_jeu.currentText())
+        j = moteurs.jeux(complet=True).get(self.choix_jeu.currentText())
         if j is None:
             return
-        self.modifs = {k: float(v) for k, v in j.items() if k in self.ref}
+        self.modifs = {k: float(v) for k, v in j["valeurs"].items() if k in self.ref}
+        self.choix = {k: v for k, v in j["choix"].items()
+                      if k in self.briques and v != self.briques[k]["reference"]}
+        self._synchro_briques()
         self.filtrer()
         self.planifier()
 
@@ -287,7 +319,7 @@ class PageConstantes(QWidget):
         if self._effet is not None:
             self._relancer = True
             return
-        self._effet = _Effet(self._essais[self.piece.currentIndex()], self.modifs)
+        self._effet = _Effet(self._essais[self.piece.currentIndex()], self.modifs, self.choix)
         self._effet.fini.connect(self._fini)
         self._effet.erreur.connect(self._erreur)
         self.effet.setText("calcul en cours (moteur C++)…")
@@ -304,21 +336,128 @@ class PageConstantes(QWidget):
         self._liberer()
         self.effet.setText(f"<span style='color:#b00'>Le moteur ne peut pas calculer avec ces valeurs : {t}</span>")
 
-    def _fini(self, ref: dict, mod: dict, valeurs: dict) -> None:
+    def _fini(self, ref: dict, mod: dict, modifs: tuple) -> None:
         import pyqtgraph as pg
+        valeurs, choix = modifs
+        change = bool(valeurs or choix)
         self.g.clear()
         self.g.plot(ref["eps"], ref["sigma_MPa"], pen=pg.mkPen("k", width=2))
-        if valeurs:
+        if change:
             self.g.plot(mod["eps"], mod["sigma_MPa"], pen=pg.mkPen("#c0392b", width=2))
         t = [f"σ en fin de charge : référence {ref['sigma_MPa'][-1]:.3f} MPa"
-             + (f", modifiée {mod['sigma_MPa'][-1]:.3f} MPa" if valeurs else ""),
+             + (f", modifiée {mod['sigma_MPa'][-1]:.3f} MPa" if change else ""),
              f"épaisseur après sortie : référence {ref['e_apres_mm']:.2f} mm"
-             + (f", modifiée {mod['e_apres_mm']:.2f} mm" if valeurs else "")]
+             + (f", modifiée {mod['e_apres_mm']:.2f} mm" if change else "")]
         if valeurs:
             t.append(f"{len(valeurs)} constante(s) modifiée(s) : " + ", ".join(sorted(valeurs)))
+        if choix:
+            t.append(f"{len(choix)} brique(s) changée(s) : "
+                     + ", ".join(f"{k.split('.', 1)[1]} = {_texte(v)}" for k, v in sorted(choix.items())))
+        if change and np.array_equal(ref["sigma_MPa"], mod["sigma_MPa"]) and ref["e_apres_mm"] == mod["e_apres_mm"]:
+            t.append("<i>Aucun effet sur cette pièce (charge, maintien et épaisseur après identiques).</i>")
         self.effet.setText("<br>".join(t))
-        self.dernier = (ref, mod, valeurs)
+        self.dernier = (ref, mod, (valeurs, choix))
         self._liberer()
+
+    # -- briques ----------------------------------------------------------------------------------------------
+    def _construire_briques(self) -> None:
+        if self.briques:
+            return
+        groupes: dict = {}
+        for b in moteurs.briques():
+            self.briques[b["chemin"]] = b
+            if b["groupe"] not in groupes:
+                boite = QGroupBox(b["groupe"])
+                groupes[b["groupe"]] = QFormLayout(boite)
+                self.lb.addWidget(boite)
+            nom = b["chemin"].split(".", 1)[1] if b["sorte"] == "choix" else b["chemin"]
+            info = b["note"] or b["sans_effet"]
+            if b["sorte"] == "choix":
+                w = QComboBox()
+                for v, d in b["options"]:
+                    ref = " (référence)" if v == b["reference"] else ""
+                    w.addItem(f"{_texte(v)}{ref}", v)
+                    if d and d != _texte(v):
+                        w.setItemData(w.count() - 1, d, Qt.ToolTipRole)
+                w.setCurrentIndex([v for v, _ in b["options"]].index(b["reference"]))
+                w.setMinimumContentsLength(18)
+                w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+                if not b["effet"]:
+                    w.setEnabled(False)
+                    info = f"Sans effet sur la simulation : {b['sans_effet']}."
+                w.currentIndexChanged.connect(lambda _i, c=b["chemin"], w=w: self.choisir_brique(c, w.currentData()))
+            else:
+                if b["reference"] != 0:
+                    w = QCheckBox(f"couper (0 au lieu de {b['reference']:g} {b.get('unite', '')})".replace(" -)", ")"))
+                    w.toggled.connect(lambda x, c=b["chemin"]: self.couper_brique(c, x))
+                else:
+                    w = QCheckBox("coupée dans la référence (l'essayer : onglet Constantes)")
+                    w.setChecked(True)
+                    w.setEnabled(False)
+            w.setToolTip(info)
+            lab = QLabel(nom)
+            lab.setToolTip(info)
+            groupes[b["groupe"]].addRow(lab, w)
+            self.widgets_briques[b["chemin"]] = w
+        self.lb.addStretch(1)
+
+    def _synchro_briques(self) -> None:
+        """Widgets des briques ← self.choix et self.modifs (sans relancer de calcul)."""
+        for c, w in self.widgets_briques.items():
+            b = self.briques[c]
+            w.blockSignals(True)
+            if b["sorte"] == "choix":
+                v = self.choix.get(c, b["reference"])
+                w.setCurrentIndex([x for x, _ in b["options"]].index(v))
+            elif b["reference"] != 0:
+                w.setChecked(self.modifs.get(c) == 0.0)
+            w.blockSignals(False)
+
+    def choisir_brique(self, chemin: str, valeur) -> None:
+        b = self.briques[chemin]
+        if valeur == b["reference"]:
+            self.choix.pop(chemin, None)
+        else:
+            self.choix[chemin] = valeur
+        self._synchro_briques()
+        self._fiche_brique(b)
+        self.planifier()
+
+    def couper_brique(self, chemin: str, couper: bool) -> None:
+        b = self.briques[chemin]
+        if couper:
+            self.modifs[chemin] = 0.0
+        else:
+            self.modifs.pop(chemin, None)
+        self._synchro_briques()
+        for i, c in enumerate(self.visibles):
+            if c["chemin"] == chemin:
+                v = self.modifs.get(chemin, self.ref[chemin])
+                self.table.item(i, 1).setText(f"{v:.6g}" + (" *" if chemin in self.modifs else ""))
+        if self.courante is not None and self.courante["chemin"] == chemin:
+            self._regler(self.modifs.get(chemin, self.ref[chemin]))
+        self._fiche_brique(b)
+        self.planifier()
+
+    def _fiche_brique(self, b: dict) -> None:
+        h = [f"<h3>{b['chemin']}</h3>", f"<p><b>Groupe</b> : {b['groupe']}</p>"]
+        if b["sorte"] == "choix":
+            essai = self.choix.get(b["chemin"], b["reference"])
+            h.append(f"<p><b>Référence</b> : {_texte(b['reference'])}"
+                     + (f" · <b>choix essayé</b> : <span style='color:#b00'>{_texte(essai)}</span>"
+                        if b["chemin"] in self.choix else "") + "</p>")
+            h.append("<p><b>Options</b> :</p><ul>" + "".join(f"<li><b>{_texte(v)}</b>"
+                                                            + (f" : {d}" if d and d != _texte(v) else "") + "</li>"
+                                                            for v, d in b["options"]) + "</ul>")
+        else:
+            h.append(f"<p><b>Constante</b> : {b['reference']:g} {b.get('unite', '')} (statut {b.get('statut', '')})"
+                     + (" · <span style='color:#b00'>coupée (0)</span>" if self.modifs.get(b["chemin"]) == 0.0
+                        else "") + "</p>")
+        if b["sans_effet"]:
+            h.append(f"<p><i>Sans effet sur la simulation : {b['sans_effet']}.</i></p>")
+        if b["note"]:
+            h.append(f"<p><b>Note de la configuration de référence</b> : {b['note']}</p>")
+        self.fiche.setHtml("".join(h))
 
     def fermer(self) -> None:
         self.minuteur.stop()

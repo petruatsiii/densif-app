@@ -261,8 +261,9 @@ def constantes() -> list[dict]:
     return out
 
 
-def config_modifiee(valeurs: dict) -> dict:
-    """Copie de la configuration de référence avec {chemin: valeur} (la référence n'est jamais modifiée)."""
+def config_modifiee(valeurs: dict, choix: dict | None = None) -> dict:
+    """Copie de la configuration de référence avec {chemin: valeur} (constantes de materiau_peuplier.json) et
+    {chemin: choix} (briques : « modele.… » ou « materiau.… », voir briques()). La référence n'est jamais modifiée."""
     import copy
     cfg = copy.deepcopy(configuration())
     for chemin, v in valeurs.items():
@@ -270,7 +271,104 @@ def config_modifiee(valeurs: dict) -> dict:
         for k in chemin.split("."):
             d = d[k]
         d["valeur"] = float(v)
+    for chemin, v in (choix or {}).items():
+        cles = chemin.split(".")
+        d = cfg
+        for k in cles[:-1]:
+            d = d[k]
+        if cles[-1] not in d:
+            raise KeyError(f"brique inconnue : {chemin}")
+        d[cles[-1]] = v
     return cfg
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Briques activables : choix de lois (config/modele.json), options du matériau, briques coupées par une constante
+# nulle. Textes repris tels quels des fichiers de la référence (aucun texte inventé).
+# ---------------------------------------------------------------------------------------------------------------
+# Options du matériau écrites en texte dans materiau_peuplier.json : (chemin, valeurs lues par la référence, note)
+_OPTIONS_MATERIAU = [
+    ("paroi_en_place.transition", ["lignine", "hemicelluloses"], "paroi_en_place._note_transition"),
+    ("paroi_en_place.module_effondre", ["relaxe", "elastique"], "paroi_en_place._note_module_effondre"),
+    ("viscosite.mecanosorption_module", ["vitreux", "couche"], "viscosite._mecanosorption_module_aide"),
+    ("solide_cellulaire.recouvrance_humidite.forme", ["aucune", "M", "M_plus_Mc"],
+     "solide_cellulaire.recouvrance_humidite.note"),
+]
+# Briques actives dans la référence que coupe une constante nulle, sans « 0 = … » dans leur note
+_COUPURES_EN_PLUS = ["viscosite.mecanosorption", "solide_cellulaire.longueur_bande_mm"]
+# Choix de modele.json qui ne servent pas à la simulation d'une pièce (diagnostic E0)
+_SANS_EFFET = {"modele.thermique": "sert au diagnostic E0 (normalisation, exploration) ; la simulation d'une pièce "
+                                   "utilise toujours les volumes finis"}
+
+
+def _lire(d: dict, chemin: str):
+    for k in chemin.split("."):
+        if not isinstance(d, dict) or k not in d:
+            return None
+        d = d[k]
+    return d
+
+
+def _option(texte) -> tuple:
+    """« kwei » ou « reuss (hémicelluloses et …) » → (valeur, description)."""
+    t = str(texte)
+    v, _, reste = t.partition(" ")
+    reste = reste.strip()
+    if reste.startswith("(") and reste.endswith(")"):
+        reste = reste[1:-1]
+    elif reste.startswith(":"):
+        reste = reste[1:]
+    return v, reste.strip() or t
+
+
+def briques() -> list[dict]:
+    """Briques activables, lues dans la configuration de référence. Chaque brique : {chemin, groupe, reference,
+    options [(valeur, description)], note, effet (sert à la simulation), sorte « choix » ou « coupure »}.
+    Choix : chemin « modele.… » ou « materiau.… » (config_modifiee(…, choix)). Coupure : chemin d'une constante
+    (config_modifiee(valeurs)) ; la couper = la mettre à 0."""
+    import re
+    cfg = configuration()
+    mod, mat = cfg["modele"], cfg["materiau"]
+    out = []
+
+    def choix(chemin, ref, options, note, groupe):
+        out.append({"chemin": chemin, "groupe": groupe, "reference": ref, "options": options, "note": note or "",
+                    "effet": chemin not in _SANS_EFFET, "sans_effet": _SANS_EFFET.get(chemin, ""),
+                    "sorte": "choix"})
+
+    for k, v in mod.items():
+        if k.startswith("_"):
+            continue
+        if isinstance(v, dict):
+            for sk, sv in v.items():
+                if sk.startswith("_"):
+                    continue
+                liste = v.get(f"_choix_{sk}") or v.get("_choix_possibles")
+                if liste:
+                    choix(f"modele.{k}.{sk}", sv, [_option(o) for o in liste], v.get(f"_note_{sk}", ""),
+                          "Lois (config/modele.json)")
+        elif isinstance(v, bool):
+            opts = [(True, "oui"), (False, "non")]
+            if k == "gonflement_paroi":     # option « initiale » de la référence (JOURNAL_V5.md, E4h, non retenue)
+                opts.append(("initiale", "à l'humidité initiale de la pièce (E4h, option non retenue : "
+                                         "JOURNAL_V5.md)"))
+            choix(f"modele.{k}", v, opts, mod.get(f"_note_{k}", ""), "Lois (config/modele.json)")
+        elif mod.get(f"_choix_{k}"):
+            choix(f"modele.{k}", v, [_option(o) for o in mod[f"_choix_{k}"]], mod.get(f"_note_{k}", ""),
+                  "Lois (config/modele.json)")
+    for chemin, valeurs, note in _OPTIONS_MATERIAU:
+        ref = _lire(mat, chemin)
+        if ref is not None:
+            choix(f"materiau.{chemin}", ref, [(x, x) for x in valeurs], _lire(mat, note) or "",
+                  "Options du matériau (materiau_peuplier.json)")
+    for c in constantes():
+        if not isinstance(c["valeur"], (int, float)):
+            continue
+        if re.search(r"(?<![\d.])0 = ", c["note"]) or c["chemin"] in _COUPURES_EN_PLUS:
+            out.append({"chemin": c["chemin"], "groupe": "Briques coupées par une constante nulle",
+                        "reference": float(c["valeur"]), "options": [], "note": c["note"], "effet": True,
+                        "sans_effet": "", "sorte": "coupure", "unite": c["unite"], "statut": c["statut"]})
+    return out
 
 
 def dossier_jeux():
@@ -279,23 +377,28 @@ def dossier_jeux():
     return d
 
 
-def sauver_jeu(nom: str, valeurs: dict) -> "Path":
-    """Jeu de constantes modifiées, dans le dossier de l'utilisateur (JSON)."""
+def sauver_jeu(nom: str, valeurs: dict, choix: dict | None = None) -> "Path":
+    """Jeu de constantes modifiées (et de briques choisies), dans le dossier de l'utilisateur (JSON)."""
     import json
     import re
     propre = re.sub(r"[^\w .-]", "", nom, flags=re.UNICODE).strip() or "jeu"
     f = dossier_jeux() / f"{propre}.json"
-    f.write_text(json.dumps({"nom": nom, "valeurs": valeurs}, indent=2, ensure_ascii=False), encoding="utf-8")
+    d = {"nom": nom, "valeurs": valeurs}
+    if choix:
+        d["choix"] = choix
+    f.write_text(json.dumps(d, indent=2, ensure_ascii=False), encoding="utf-8")
     return f
 
 
-def jeux() -> dict:
+def jeux(complet: bool = False) -> dict:
+    """{nom: valeurs} ; complet=True : {nom: {"valeurs": …, "choix": …}}."""
     import json
     out = {}
     for f in sorted(dossier_jeux().glob("*.json")):
         try:
             d = json.loads(f.read_text(encoding="utf-8"))
-            out[d.get("nom", f.stem)] = d["valeurs"]
+            out[d.get("nom", f.stem)] = ({"valeurs": d["valeurs"], "choix": d.get("choix", {})} if complet
+                                         else d["valeurs"])
         except (ValueError, KeyError):
             continue
     return out

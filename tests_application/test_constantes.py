@@ -71,7 +71,7 @@ def test_page(app):
     v0 = p.ref[ES]
     p.valeur.setValue(1.2 * v0)
     attendre(app, p)
-    ref, mod, val = p.dernier
+    ref, mod, (val, _) = p.dernier
     assert val == {ES: pytest.approx(1.2 * v0)}
     direct = moteurs.prediction(e, moteurs.config_modifiee(val))
     np.testing.assert_array_equal(mod["sigma_MPa"], direct["sigma_MPa"])
@@ -79,7 +79,7 @@ def test_page(app):
     p.sauver()
     p.tout_revenir()
     attendre(app, p)
-    assert not p.modifs and p.dernier[2] == {}
+    assert not p.modifs and p.dernier[2] == ({}, {})
     p.choix_jeu.setCurrentText("raide")
     p.charger()
     assert p.modifs == {ES: pytest.approx(1.2 * v0)}
