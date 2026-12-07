@@ -1,7 +1,5 @@
 # État d'avancement
 
-Session en cours : 2026-12-07 03:15 (Europe/Brussels)
-
 **EN ATTENTE DE REVUE (fin de J7)** : l'utilisateur publie v0.7.0 (github.com → Releases → « Draft a new release »
 → étiquette v0.7.0 créée sur main → « Publish ») et revoit le grand schéma (et l'ergonomie de v0.5.0 s'il ne l'a
 pas encore fait : v0.5.0 n'a pas été publiée, v0.7.0 la contient). Construction d'essai des installateurs : voir J7.
@@ -18,11 +16,21 @@ bloc, clé « animation » dans `contenu/schema/graphe.json`). Fonctions C++ dé
 `pas_implicite`, `secher`, `facteur_porosite`, `pas_viscosite`, `etats_couches`, `Simulation`. Commencer par
 transition vitreuse (Tg(M) de Kwei, point (T, M) vitreux → caoutchoutique) et thermique (Plaque, 35 s de pose).
 Ne rien écrire de physique dans l'interface : chaque valeur affichée vient d'une fonction du moteur C++.
+Déjà fait (J8 (1)) : page Animations (`application/densif_app/animations/`, liste `ANIMATIONS`, chaque classe a
+`titre`, `bloc` et `arreter()`), animation « transition vitreuse » (Tg(M) de la paroi + Es(T), curseurs T et M,
+« Animer » 20 → 170 °C), bouton « Voir l'animation » de la fiche du schéma (clé « animation » de graphe.json :
+blocs tg et paroi). Nouveau lien C++ `Tg_paroi(M, p)` (même expression que `Simulation.etat()`), croisé au Python
+(`test_croisement_materiau.py::test_tg_paroi`, 1e-12). Suite : thermique, séchage, cellules, couches en série,
+viscosité et mécanosorption, ouverture ; puis porte J8 (tests complets, CI).
 Piste de vitesse (facultative) : le bloc « modules » (`etats_couches`) prend ≈ 50 % du temps C++ ; Tg (Kwei) y est
 recalculée deux fois par couche et par pas — la partager donne le même résultat au bit près.
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
+### J8 — animations (en cours, 07/12/2026)
+- Voir « Prochaine action » : page Animations et animation de la transition vitreuse faites ; tests
+  `tests_application/test_animations.py` (valeurs = C++ au bit près, ouverture depuis le schéma).
+
 ### J7 — grand schéma interactif (07/12/2026, porte franchie, EN ATTENTE DE REVUE)
 - `contenu/schema/graphe.json` : 8 blocs de vue d'ensemble (entrées, boucle d'un pas : modules → mécanique →
   thermique → séchage, ouverture, sorties) et 18 sous-blocs (Tg, paroi, module élastique E14, solide cellulaire,
@@ -42,7 +50,8 @@ Non porté : profil d'humidité initial E7 (option désactivée) et calibration 
   min, max). La page « Suivi du calcul » allume aussi le schéma (signal `bloc_actif`).
 - Tests : `tests_application/test_schema.py` (graphe cohérent avec la configuration, la documentation et le C++ ;
   fiche ; recherche ; niveaux de détail ; export ; 400 sous-calculs = calcul direct au bit près). Application 0.7.0.
-- Porte : tests complets verts (application 60), CI verte ; construction d'essai des 3 installateurs : RESULTAT_PUB.
+- Porte : tests complets verts (application 60), CI verte ; construction d'essai des 3 installateurs
+  verte (Linux, Windows, macOS ; run 47740047323 de `publication.yml`, version 0.7.0).
 ### J6 — constantes, briques, validation (07/12/2026, porte franchie)
 - **Briques** (onglet de la page Constantes) : `moteurs.briques()` lit la liste dans la configuration de référence :
   11 choix de `config/modele.json` (options = `_choix_*` du fichier ; `thermique` grisé : sert au seul diagnostic E0),
