@@ -53,6 +53,8 @@ class _Comparaison(QThread):
 
 
 class PageSuivi(QWidget):
+    bloc_actif = Signal(str)        # bloc calculé (ou prochain bloc) : allume le grand schéma
+
     def __init__(self, essais=None):
         super().__init__()
         self._essais = essais
@@ -195,6 +197,7 @@ class PageSuivi(QWidget):
     # -- affichage -------------------------------------------------------------------------------------------
     def afficher(self, d: dict, garder: bool = False) -> None:
         if not garder:
+            self.bloc_actif.emit(d.get("bloc") or d["etat"].get("prochain_bloc") or "")
             self.precedent, self.dernier = self.dernier, d
             et = d["etat"]
             if not self.histoire_t or et["t_s"] > self.histoire_t[-1]:

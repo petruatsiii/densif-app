@@ -29,6 +29,8 @@ def test_fenetre(app):
     f.pages["schema"]._modifier()
     assert f.pile.currentWidget() is f.pages["constantes"]
     assert f.pages["constantes"].courante["chemin"] == "viscosite.C"
+    f.pages["suivi"].bloc_actif.emit("thermique")              # suivi du calcul → schéma allumé
+    assert {i for i, it in f.pages["schema"].blocs.items() if it.actif} == {"thermique"}
     f.close()
 
 

@@ -40,6 +40,9 @@ class FenetrePrincipale(QMainWindow):
         sc, co = self.pages.get("schema"), self.pages.get("constantes")
         if hasattr(sc, "ouvrir_constante") and hasattr(co, "montrer"):
             sc.ouvrir_constante.connect(self.montrer_constante)
+        su = self.pages.get("suivi")
+        if hasattr(sc, "allumer") and hasattr(su, "bloc_actif"):        # suivi du calcul → bloc allumé du schéma
+            su.bloc_actif.connect(lambda b: sc.allumer(b or None))
 
     def montrer_constante(self, chemin: str) -> None:
         """Depuis le grand schéma : ouvre la page Constantes sur la constante demandée."""
