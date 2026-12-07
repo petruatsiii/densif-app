@@ -34,7 +34,8 @@ def verifier(chemin: str) -> int:
 
 
 def verifier_pages() -> dict:
-    """Essais lus, une pièce calculée (C++), validation croisée importable, chaque page ouverte (sans écran)."""
+    """Essais lus, une pièce calculée (C++), validation croisée importable, chaque page et chaque animation ouvertes
+    (sans écran)."""
     import os
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
@@ -48,9 +49,13 @@ def verifier_pages() -> dict:
     for i in range(f.pile.count()):
         f.navigation.setCurrentRow(i)
         app.processEvents()
+    from .animations import ANIMATIONS
+    for i in range(len(ANIMATIONS)):                 # chaque animation (calcul C++ compris)
+        f.pages["animations"].montrer(i)
+        app.processEvents()
     f.close()
     return {"essais_lus": len(moteurs.essais()), "piece_calculee": e.code, "e_apres_prevu_mm": p["e_apres_mm"],
-            "pages_ouvertes": f.pile.count()}
+            "pages_ouvertes": f.pile.count(), "animations_ouvertes": len(ANIMATIONS)}
 
 
 def main() -> int:
