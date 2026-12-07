@@ -1,31 +1,28 @@
-Session en cours : 2026-12-07 15:16 (Europe/Brussels)
-
 # État d'avancement
 
-**J10 — Outils : porte franchie le 07/12/2026.** v0.8.0 (refonte) PUBLIÉE par l'utilisateur le 07/12/2026 (Windows et
-Linux joints ; macOS non attribué par GitHub, voir plus bas) ; aucune remarque déposée sur GitHub à 16 h 15.
+**J11 — Mises à jour : porte franchie le 07/12/2026 → application 1.0.0, EN ATTENTE DE PUBLICATION (v1.0.0).**
+Toutes les étapes du plan (J0 à J11, refonte R1 à R5 à la place de J9) sont faites. v0.8.0 (refonte) a été publiée
+par l'utilisateur le 07/12/2026 ; aucune remarque déposée sur GitHub à ce jour.
 Décisions de l'utilisateur (07/12/2026, après la revue de v0.7.0) : public large mais niveau « Découvrir » lisible
-par un jury ; parcours sur la pièce choisie avec les vraies valeurs ; ancien grand schéma SUPPRIMÉ ; puis continuer
-les étapes suivantes (J10, J11).
-**J11 — Mises à jour → v1.0.0 : en cours.**
+par un jury ; parcours sur la pièce choisie avec les vraies valeurs ; ancien grand schéma SUPPRIMÉ.
 Dernière mise à jour : 07/12/2026.
 
 ## Prochaine action
-1. Remarques de l'utilisateur sur v0.8.0 (s'il en donne) : les traiter d'abord.
-2. J11 (PLAN.md ; cahier des charges : documentation/DEMARRAGE_APPLICATION.md, « Mises à jour sans chemin à taper ») :
-   (a) mises à jour de CONTENU : menu « Mises à jour » → « Installer une mise à jour… », glisser-déposer du dossier
-   ou du .zip, dossier `mises_a_jour/` (dossier utilisateur, `chemins.dossier_utilisateur()`) examiné au démarrage ;
-   paquet = MANIFESTE.json (version de départ → d'arrivée, liste des fichiers avec sha256) comme
-   `outils/maj/construire_maj.py` ; aperçu des changements, sauvegarde, application dans le dossier utilisateur
-   (le contenu installé n'est jamais écrasé : `chemins` doit lire d'abord le dossier utilisateur), tests de
-   non-régression, proposition de redémarrer, retour arrière ; (b) code : vérification des « Releases » GitHub
-   (dépôt PRIVÉ : l'API demande un jeton ; à défaut, ouvrir la page des Releases), téléchargement et lancement du
-   nouvel installateur. Puis porte de J11, construction d'essai, demander à l'utilisateur de publier v1.0.0.
+1. L'utilisateur publie v1.0.0 : github.com → Releases → « Draft a new release » → étiquette **v1.0.0** (AVEC le
+   « v ») créée sur main → « Publish ». Vérifier ensuite le run « Installateurs » de l'étiquette (`gh run list
+   --workflow publication.yml`) : Windows et Linux doivent être joints ; relancer le travail macOS s'il est annulé
+   (voir plus bas).
+2. Remarques de l'utilisateur sur v0.8.0 / v1.0.0 : les traiter (petits commits, tests, CI ; nouvelle version
+   v1.0.x à faire publier par l'utilisateur).
+3. Rien d'autre n'est prévu par PLAN.md. Pistes facultatives (à proposer, pas à faire sans accord) : partager Tg
+   dans le bloc « modules » (≈ 50 % du temps C++, même résultat au bit près) ; runner macOS (décision de
+   l'utilisateur) ; signature des installateurs (certificats payants, à trancher).
 
 **macOS bloqué par GitHub** : le travail macOS de `publication.yml` (runner `macos-latest`, arm64) est annulé sans
 avoir démarré (« The job was not acquired by Runner of type hosted even after multiple attempts », file d'attente des
 machines macOS arm64) : 3 fois pour v0.7.0 (run 47814948408), 1 fois pour l'essai de v0.8.0 (run 47832577383),
-2 fois pour la publication de v0.8.0 (run 47841225250, relancé une fois le 07/12 à 15 h 39 : de nouveau non attribué).
+2 fois pour la publication de v0.8.0 (run 47841225250, relancé une fois le 07/12 à 15 h 39 : de nouveau non attribué),
+1 fois pour l'essai de v1.0.0 (run 47860696732).
 Windows et Linux sont verts. Relancer le travail macOS plus tard (`gh api -X POST
 repos/petruatsiii/densif-app/actions/runs/<id>/rerun-failed-jobs`) ; changer de runner (macos-14/15, ou Intel) =
 décision de l'utilisateur.
@@ -34,6 +31,46 @@ recalculée deux fois par couche et par pas — la partager donne le même résu
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
+### J11 — Mises à jour (07/12/2026, porte franchie ; application 1.0.0, contenu 1.0.0)
+- `mises_a_jour.py` (logique) : paquet = dossier ou .zip avec MANIFESTE.json et fichiers/ ; deux sortes :
+  « modele » (paquet de `outils/maj/construire_maj.py`, chemins relatifs à reference_python/, versions densif5) et
+  « contenu » (nouveau `outils/maj/construire_maj_contenu.py` : contenu/ et reference_python/config/, versions
+  `contenu/version.json`). Examen sans rien modifier : version de départ = version en service, empreintes SHA-256,
+  refus de reference_python/donnees/, des chemins avec « .. » ou hors ressources, des actions inconnues.
+  Application : copie complète des ressources en service dans le dossier utilisateur (maj/versions/<nom>), changements
+  appliqués et vérifiés, **tests de non-régression dans un processus à part** (`densif_app --non-regression RACINE
+  SORTIE` : contenu JSON lisible, configuration, essais, et C++ = densif5 de la copie sur 2 pièces de la phase A,
+  σ(t) et e_après à 1e-3) ; activée (maj/ACTIF.json) seulement si tout passe, sinon copie supprimée ; en service au
+  redémarrage (`chemins.racine_ressources()` : DENSIF_RACINE, sinon mise à jour active, sinon installé ; le dossier
+  installé n'est jamais modifié). Retour arrière (version précédente, copie supprimée) ou retour au contenu
+  installé. Dossier `mises_a_jour/` du dossier utilisateur examiné au démarrage (paquet appliqué rangé dans
+  `appliquees/`).
+- Code compilé : « Nouvelle version de l'application… » lit la dernière version (API GitHub releases/latest), choisit
+  l'installateur du système (.exe, .dmg, .AppImage), le télécharge et l'ouvre. Dépôt PRIVÉ : jeton en lecture dans
+  `jeton_github.txt` (dossier utilisateur) ou DENSIF_JETON_GITHUB ; sans jeton, message clair et bouton « Ouvrir la
+  page des Releases ».
+- Interface (`maj_interface.py`) : menu « Mises à jour » (installer, historique et retour arrière, nouvelle version),
+  aperçu (ce qui change, problèmes en orange), application dans un fil avec étapes, résultats des tests, bouton
+  « Redémarrer maintenant » ; glisser-déposer d'un .zip ou d'un dossier sur la fenêtre.
+- `publication.yml` : l'exécutable construit passe aussi `--non-regression installe` (vert sous Windows et Linux,
+  essai run 47860696732 : C++ = référence sur 2 pièces, contenu 1.0.0).
+- **Blocage corrigé** (trouvé en J11) : `test_interieur::test_page` se figeait (3 fois sur 3 par le lanceur) ;
+  py-spy : le ramasse-miettes Python, déclenché dans le fil de calcul, y détruisait des objets Qt orphelins de tests
+  précédents (verrou Qt pris, attente du GIL) pendant que le fil principal, qui tenait le GIL, détruisait un autre
+  QObject et attendait ce verrou. Correctif : application = `pyqtgraph.util.garbage_collector.GarbageCollector`
+  (ramassage seulement dans le fil de l'interface, chaque seconde) ; tests = ramassage automatique coupé et
+  `gc.collect()` après chaque test (tests_application/conftest.py). 4 passages de suite verts ensuite. Les imports
+  de `moteurs.py` sont aussi remontés au niveau du module (première hypothèse, sans effet sur le blocage mais plus
+  propre). Les tests de l'application utilisent un dossier utilisateur temporaire (DENSIF_UTILISATEUR).
+- Porte : `python outils/tests.py` complet vert (C++ 27, croisement 373 lents compris en 13 min, application 92,
+  référence 130 ; ≈ 17 min) ; CI verte (run 47863787643, Ubuntu et Windows). Construction d'essai (run
+  47860696732, J11 avant le correctif du ramasse-miettes) : Windows et Linux verts (--verifier et --non-regression
+  de l'exécutable), macOS non attribué par GitHub.
+- Tests : `tests_application/test_mises_a_jour.py` (8 : paquet de contenu reconnu ; refus ; application, contenu
+  installé intact, retour arrière ; paquet du modèle qui change la physique (σ × 1.01) refusé par la non-régression,
+  rien ne change ; dossier mises_a_jour/ et fenêtres ; menu de la fenêtre ; nouvelle version (dépôt privé, version
+  publiée, téléchargement, simulés) ; `--non-regression installe`).
+
 ### J10 — Outils (07/12/2026, porte franchie)
 - **Prédiction à l'aveugle scellée** : `densif_core.aveugle` (moteur/python) porte `resolution/aveugle.py`,
   `analyse/incertitude.bande_courbe` et `main.py aveugle / comparer` : simulations en C++ (`simuler_charge`,
