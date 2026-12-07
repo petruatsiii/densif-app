@@ -150,7 +150,7 @@ coup, avec une direction artistique soignée. La physique et le moteur C++ ne ch
   Test : toutes les constantes ont un nom.
 Après R1 à R5 : construction d'essai des installateurs, publication de v0.8.0 par l'utilisateur, revue.
 
-### J10 — Compléments
+### J10 — Compléments ✅
 Analyse de sensibilité (moteur C++ parallèle), comparaison de deux scénarios, export CSV (point décimal, « ; ») et
 PDF, prédiction à l'aveugle (scellée, comme `main.py aveugle`).
 

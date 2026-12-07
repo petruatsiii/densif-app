@@ -2,31 +2,30 @@ Session en cours : 2026-12-07 15:16 (Europe/Brussels)
 
 # État d'avancement
 
-**Refonte de l'ergonomie R1 à R5 (remplace J9) : faite le 07/12/2026**, application 0.8.0. Décisions de
-l'utilisateur (07/12/2026, après la revue de v0.7.0, publiée) : public large mais niveau « Découvrir » lisible par un
-jury ; parcours sur la pièce choisie avec les vraies valeurs ; ancien grand schéma SUPPRIMÉ ; tout d'un coup, avec une
-direction artistique ; puis continuer les étapes suivantes (J10, J11). Demande ajoutée : afficher à chaque station
-les équations, chaque terme expliqué (fait).
+**J10 — Outils : porte franchie le 07/12/2026.** v0.8.0 (refonte) PUBLIÉE par l'utilisateur le 07/12/2026 (Windows et
+Linux joints ; macOS non attribué par GitHub, voir plus bas) ; aucune remarque déposée sur GitHub à 16 h 15.
+Décisions de l'utilisateur (07/12/2026, après la revue de v0.7.0) : public large mais niveau « Découvrir » lisible
+par un jury ; parcours sur la pièce choisie avec les vraies valeurs ; ancien grand schéma SUPPRIMÉ ; puis continuer
+les étapes suivantes (J10, J11).
+**J11 — Mises à jour → v1.0.0 : en cours.**
 Dernière mise à jour : 07/12/2026.
 
-**EN ATTENTE DE REVUE (v0.8.0, refonte)** : l'utilisateur publie v0.8.0 (Releases → étiquette v0.8.0 sur main,
-AVEC le « v ») et revoit la refonte. J10 n'en dépend pas : on l'avance pendant la revue.
-**J10 — Outils : en cours.** Fait : comparer deux scénarios, sensibilité, export CSV et PDF (voir « Fait »).
-
 ## Prochaine action
-1. Remarques de l'utilisateur sur v0.8.0 : les traiter d'abord.
-2. J10, reste : prédiction à l'aveugle scellée (porter `reference_python/densif5/resolution/aveugle.py` dans `densif_core` côté Python comme
-   `densif_core.validation`, avec croisement contre `aveugle.predire_cas` ; incertitudes de
-   `analyse/incertitude.py`, DEFAUT si config/incertitudes.json absent ; sceau SHA-256 comme `aveugle.sceller` ;
-   comparaison comme `cmd_comparer`), onglet « Prédiction à l'aveugle » de la page Outils. Le C++ a déjà ce qu'il
-   faut : `densif_core.simuler_charge(e, cfg, dt=…, avec_maintien=…, avec_ouverture=True)` donne l'ouverture couche par
-   couche (`h_couches_apres_mm`, comme `integrateur.ouverture_couches`) ; `reference_python/config/incertitudes.json`
-   contient `parametres_plis` (3 plis) ; `config/exemple_plan_aveugle.json` sert de plan d'exemple. Lire
-   `resolution/aveugle.py`, `analyse/incertitude.py` et `main.py` (cmd_aveugle, cmd_comparer) ligne à ligne avant de
-   porter. Puis porte de J10 (tests complets, CI, ETAT), puis J11 (mises à jour, PLAN.md) → v1.0.0.
+1. Remarques de l'utilisateur sur v0.8.0 (s'il en donne) : les traiter d'abord.
+2. J11 (PLAN.md ; cahier des charges : documentation/DEMARRAGE_APPLICATION.md, « Mises à jour sans chemin à taper ») :
+   (a) mises à jour de CONTENU : menu « Mises à jour » → « Installer une mise à jour… », glisser-déposer du dossier
+   ou du .zip, dossier `mises_a_jour/` (dossier utilisateur, `chemins.dossier_utilisateur()`) examiné au démarrage ;
+   paquet = MANIFESTE.json (version de départ → d'arrivée, liste des fichiers avec sha256) comme
+   `outils/maj/construire_maj.py` ; aperçu des changements, sauvegarde, application dans le dossier utilisateur
+   (le contenu installé n'est jamais écrasé : `chemins` doit lire d'abord le dossier utilisateur), tests de
+   non-régression, proposition de redémarrer, retour arrière ; (b) code : vérification des « Releases » GitHub
+   (dépôt PRIVÉ : l'API demande un jeton ; à défaut, ouvrir la page des Releases), téléchargement et lancement du
+   nouvel installateur. Puis porte de J11, construction d'essai, demander à l'utilisateur de publier v1.0.0.
+
 **macOS bloqué par GitHub** : le travail macOS de `publication.yml` (runner `macos-latest`, arm64) est annulé sans
 avoir démarré (« The job was not acquired by Runner of type hosted even after multiple attempts », file d'attente des
-machines macOS arm64) : 3 fois pour v0.7.0 (run 47814948408), 1 fois pour l'essai de v0.8.0 (run 47832577383).
+machines macOS arm64) : 3 fois pour v0.7.0 (run 47814948408), 1 fois pour l'essai de v0.8.0 (run 47832577383),
+2 fois pour la publication de v0.8.0 (run 47841225250, relancé une fois le 07/12 à 15 h 39 : de nouveau non attribué).
 Windows et Linux sont verts. Relancer le travail macOS plus tard (`gh api -X POST
 repos/petruatsiii/densif-app/actions/runs/<id>/rerun-failed-jobs`) ; changer de runner (macos-14/15, ou Intel) =
 décision de l'utilisateur.
@@ -35,13 +34,29 @@ recalculée deux fois par couche et par pas — la partager donne le même résu
 Non porté : profil d'humidité initial E7 (option désactivée) et calibration sans viscosité → erreur claire.
 
 ## Fait
-### J10 — Outils (07/12/2026, en cours)
+### J10 — Outils (07/12/2026, porte franchie)
+- **Prédiction à l'aveugle scellée** : `densif_core.aveugle` (moteur/python) porte `resolution/aveugle.py`,
+  `analyse/incertitude.bande_courbe` et `main.py aveugle / comparer` : simulations en C++ (`simuler_charge`,
+  `etat_ouverture`, `ouverture_complete`, ouverture couche par couche par `simuler_charge(avec_ouverture=True)`) ;
+  lectures (plan via `simulation_libre.lire_cas`, `incertitude.charger`, mesures) par la référence. Plis en parallèle
+  (fils), série = parallèle au bit près. Sceau SHA-256 : mêmes empreintes que `aveugle.sceller` (+ version du moteur).
+  Onglet « Prédiction à l'aveugle » de la page Outils : plan d'exemple / ouvrir / plan avec la pièce suivie,
+  « Prédire et sceller… » (avancement par cas), tableau (σ fin de charge, épaisseur après sortie [95 %], densité
+  faces / cœur, hors domaine en orange), courbe et bande à 95 %, « Ouvrir un dossier scellé… » (sceau vérifié,
+  comparaison aux mesures par « code_essai », COMPARAISON.md, mesure superposée).
+- Chiffres : plan d'exemple (2 cas), écart C++ / Python max 8.3e-14 relatif sur toutes les grandeurs prédites ;
+  durée par cas Python 3.1–3.3 s, C++ 0.24–0.28 s (× 11 à 13, plis sur 2 fils).
+- Tests : `tests_croisement/test_croisement_aveugle.py` (11 : 2 cas du plan dont 1 hors domaine, une pièce à
+  200 mm/min, tolérance 1e-9 ; série = parallèle ; sceau identique à la référence et rompu après retouche ; CSV ;
+  comparer_cas sur 3 pièces = référence à l'égalité ; comparaison d'un dossier), `test_outils.py::test_aveugle_page`.
+- Porte : `python outils/tests.py` complet vert (C++ 27, croisement 373 lents compris en 12 min 31 s, application
+  84, référence 130 ; 16 min) ; CI verte (run 47842374610, af24121, Ubuntu et Windows).
 - Page **Outils** (`outils/`) : « Comparer deux scénarios » (A et B, quatre réglages chacun depuis la pièce suivie,
   σ(ε) superposées, tableau A / B / B − A), « Sensibilité aux constantes » (les 20 constantes CAL, ±10 %, moteur C++
   en parallèle par fils, barres triées et tableau), « Exporter » (CSV « ; » point décimal UTF-8 BOM : courbe prévue,
   courbe mesurée, couches en fin de charge ; rapport PDF deux pages, matplotlib PdfPages).
 - `moteurs.constantes_calibrees`, `sensibilite` (série = parallèle au bit près), `exporter_csv`, `exporter_pdf`.
-- Tests : `tests_application/test_outils.py` (5).
+- Tests : `tests_application/test_outils.py` (5, puis 6 avec l'aveugle).
 ### Porte de la refonte (07/12/2026, franchie)
 - `python outils/tests.py` complet vert : C++ 27, croisement 362 (lents compris, 9 min 21 s), application 78,
   référence 130 ; puis famille application 83 avec les Outils. CI verte (run 47830061295, ee7eeb8, Ubuntu et
