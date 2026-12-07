@@ -194,3 +194,41 @@ def simuler_protocole(essai, segments: list[dict]) -> dict:
     """Protocole libre par le moteur C++ (densif_core.simuler_cycles) ; erreurs du moteur en ValueError."""
     import densif_core
     return densif_core.simuler_cycles(essai, configuration(), segments)
+
+
+# Grandeurs par couche relevées pour la page « Intérieur » : (clé, libellé, unité)
+GRANDEURS_COUCHES = [("T_C", "température T", "°C"), ("M", "humidité M", "%"), ("T_moins_Tg", "T − Tg (paroi)", "°C"),
+                     ("E_MPa", "module de paroi E", "MPa"), ("E_r_MPa", "module des parois effondrées E_r", "MPa"),
+                     ("eps", "déformation ε", "—"), ("eps_p", "déformation visqueuse ε_p", "—"),
+                     ("rho_kg_m3", "masse volumique anhydre de la couche ρ0 h0/h", "kg/m³"),
+                     ("h_mm", "épaisseur de la couche h", "mm")]
+
+
+def releve_interieur(essai, avec_maintien: bool = True, avancement=None, arret=None) -> dict:
+    """Calcul C++ pas à pas (Simulation.pas) avec relevé de Simulation.etat() après chaque pas.
+    Renvoie {"t_s": (n,), "sigma_MPa": (n,), "phase": [n], "z0_mm": (N,), clé: (n, N) pour GRANDEURS_COUCHES}.
+    avancement(t_s, phase) est appelé de temps en temps ; arret() → True interrompt le calcul (None renvoyé)."""
+    import numpy as np
+    sim = simulation(essai, avec_maintien)
+    lignes, t, s, ph = {k: [] for k, _, _ in GRANDEURS_COUCHES}, [], [], []
+    n = 0
+    while sim.prochain_bloc:                     # (termine ne passe à vrai qu'au pas() suivant la fin)
+        sim.pas()
+        et = sim.etat()
+        N = len(et["T_C"])
+        for k in ("T_C", "M", "eps", "eps_p", "h_mm"):
+            lignes[k].append(np.asarray(et[k], float))
+        lignes["T_moins_Tg"].append(np.asarray(et["T_C"]) - np.asarray(et["Tg_C"]))
+        for k in ("E_MPa", "E_r_MPa"):
+            lignes[k].append(np.full(N, np.nan) if et[k] is None else np.asarray(et[k], float))
+        lignes["rho_kg_m3"].append(essai.rho0 / (1.0 - np.asarray(et["eps"])))     # masse anhydre conservée
+        t.append(et["t_s"]); s.append(et["sigma_MPa"]); ph.append(et["phase"])
+        n += 1
+        if avancement is not None and n % 50 == 0:
+            avancement(et["t_s"], et["phase"])
+        if arret is not None and arret():
+            return None
+    d = {k: np.vstack(v) for k, v in lignes.items()}
+    d.update(t_s=np.asarray(t), sigma_MPa=np.asarray(s), phase=ph, z0_mm=np.asarray(sim.resultat()["z0_mm"]),
+             e0_mm=essai.e0_mm)
+    return d

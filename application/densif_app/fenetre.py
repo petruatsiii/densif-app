@@ -47,6 +47,9 @@ class FenetrePrincipale(QMainWindow):
         if ident == "simulateur":
             from .simulateur import PageSimulateur
             return PageSimulateur()
+        if ident == "interieur":
+            from .interieur import PageInterieur
+            return PageInterieur()
         if ident == "donnees":
             from .donnees import PageDonnees
             return PageDonnees()
