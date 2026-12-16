@@ -3,9 +3,7 @@
 Branche `v6`. Cahier des charges : `documentation/DEMARRAGE_APPLICATION_V6.md`. Plan : `PLAN_V6.md`.
 
 ## Prochaine action
-1. Publication de **v2.0.0 par l'utilisateur** (github.com → Releases → « Draft a new
-   release » → étiquette `v2.0.0` créée sur `v6` → « Publish »).
-2. Retours de l'utilisateur sur l'application installée (textes, écrans, ergonomie).
+1. Retours de l'utilisateur sur l'application installée (textes, écrans, ergonomie) ; corrections en v2.0.N ou v2.N.0.
 
 ## Fait
 - 16/12/2026 : branche `v6` ; `reference_python_v6/` = modèle Python 6.3.4 (inchangé). `PLAN_V6.md` et maquettes
@@ -34,5 +32,9 @@ Branche `v6`. Cahier des charges : `documentation/DEMARRAGE_APPLICATION_V6.md`. 
 - Intégration continue verte sur Linux et Windows (run 49863969303). Construction d'essai des installateurs : Windows
   et Linux verts, application installée contrôlée (`--verifier`, `--non-regression`) sur les deux.
 
+- 16/12/2026 : **v2.0.0 publiée** par l'utilisateur (https://github.com/petruatsiii/densif-app/releases/tag/v2.0.0) ;
+  run 49870761089 vert ; installateurs joints : `densif-2.0.0-windows-installateur.exe` (57.1 Mo),
+  `densif-2.0.0-linux-x86_64.AppImage` (51.2 Mo).
+
 ## Blocages
-- Aucun. (Les sessions ne peuvent pas pousser d'étiquette : la publication de v2.0.0 revient à l'utilisateur.)
+- Aucun.
