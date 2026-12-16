@@ -23,6 +23,17 @@ QtObject {
         delai: 0
     }
 
+    // Le simulateur : conditions libres et protocole libre. Tant qu'il n'est pas utilisé, c'est la pièce active
+    // qui est montrée (simulateur, intérieur, suivi du calcul).
+    property bool libreActif: false
+    property Simu libre: Simu {
+        code: etat.code
+        instantanes: true
+        actif: etat.libreActif
+        delai: 250
+    }
+    readonly property Simu simulation: libreActif ? libre : piece
+
     signal ouvrir(string ecran, var cle)
 
     function choisirPiece(c) {

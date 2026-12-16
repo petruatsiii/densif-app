@@ -75,6 +75,7 @@ void Donnees::charger() {
   reference_ = std::make_shared<const Modele>(config_.modele_calcul);
   courant_ = reference_;
 
+  intervalles_ = lireJson(QDir(dossier_).filePath("config/intervalles.json")).object().toVariantMap();
   const QJsonObject version = lireJson(chemin("version.json")).object();
   versionContenu_ = version.value("contenu").toString();
   versionModele_ = version.value("modele").toString(texte(base_.version_reference));

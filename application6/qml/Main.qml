@@ -24,7 +24,7 @@ ApplicationWindow {
         "section": "ecrans/Section.qml",
         "simulateur": "ecrans/Simulateur.qml",
         "interieur": "ecrans/Interieur.qml",
-        "donnees": "ecrans/Donnees.qml",
+        "donnees": "ecrans/Essais.qml",
         "constantes": "ecrans/Constantes.qml",
         "validation": "ecrans/Validation.qml",
         "outils": "ecrans/OutilsAvances.qml",

@@ -125,7 +125,7 @@ class Simulation {
  public:
   enum Bloc : int { PAS_DE_TEMPS = 0, EAU = 1, CHALEUR = 2, PROPRIETES = 3, MECANIQUE = 4, MEMOIRE = 5, N_BLOCS = 6 };
   static const char* nom_bloc(int b);
-  static int station_du_bloc(int b);  // 1 à 8 (voir PLAN_V6.md, section 2.1)
+  static int station_du_bloc(int b);  // station du parcours où le bloc est décrit (affichage)
 
   Simulation(const Modele& m, const Essai& e, std::vector<Segment> segments = {}, int n_couches = 0,
              double dt_charge = 0.0, bool enregistrement_complet = false);

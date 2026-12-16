@@ -78,8 +78,8 @@ Cadre {
             ChiffreCle {
                 visible: s.es.effet === "epaisseur"
                 titre: "reste écrasé"
-                valeur: s.touche && modifiee.pret ? Donnees.nombre(modifiee.resume.resteEcrase * 100, 1) + " %" : "—"
-                detail: "référence : " + Donnees.nombre(Etat.piece.resume.resteEcrase * 100, 1) + " %"
+                valeur: s.touche && modifiee.pret ? Donnees.nombre(modifiee.resume.resteEcrase, 1) + " %" : "—"
+                detail: "référence : " + Donnees.nombre(Etat.piece.resume.resteEcrase, 1) + " %"
             }
             Item { Layout.fillWidth: true }
         }

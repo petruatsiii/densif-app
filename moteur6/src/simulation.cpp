@@ -44,14 +44,15 @@ const char* Simulation::nom_bloc(int b) {
 }
 
 int Simulation::station_du_bloc(int b) {
-  // 1 chauffer, 2 sécher, 3 ramollir, 4 effondrer… (ordre des stations de PLAN_V6.md)
+  // Stations du parcours (contenu6/parcours) : 1 chauffer, 2 sécher, 3 ramollir et 4 la paroi (propriétés),
+  // 5 les cellules et 6 écraser (mécanique), 7 pas suivant, 8 maintenir et ouvrir (mémoire). Affichage seulement.
   switch (b) {
-    case PAS_DE_TEMPS: return 0;
+    case PAS_DE_TEMPS: return 7;
     case EAU: return 2;
     case CHALEUR: return 1;
     case PROPRIETES: return 3;
-    case MECANIQUE: return 5;
-    case MEMOIRE: return 7;
+    case MECANIQUE: return 6;
+    case MEMOIRE: return 8;
     default: return 0;
   }
 }

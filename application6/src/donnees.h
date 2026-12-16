@@ -31,6 +31,7 @@ class Donnees : public QObject {
   Q_PROPERTY(QVariantList glossaire READ glossaire CONSTANT)
   Q_PROPERTY(QVariantList sources READ sources CONSTANT)
   Q_PROPERTY(QVariantList aVerifier READ aVerifier CONSTANT)
+  Q_PROPERTY(QVariantMap intervallesEnregistres READ intervallesEnregistres CONSTANT)  // config/intervalles.json
   Q_PROPERTY(QVariantList constantes READ constantes NOTIFY modeleChange)
   Q_PROPERTY(QVariantList options READ options NOTIFY modeleChange)
   Q_PROPERTY(int nModifications READ nModifications NOTIFY modeleChange)
@@ -54,6 +55,7 @@ class Donnees : public QObject {
   QVariantList glossaire() const { return glossaire_; }
   QVariantList sources() const { return sources_; }
   QVariantList aVerifier() const { return aVerifier_; }
+  QVariantMap intervallesEnregistres() const { return intervalles_; }
   QVariantList constantes() const;
   QVariantList options() const;
   int nModifications() const;
@@ -114,4 +116,5 @@ class Donnees : public QObject {
   std::map<std::string, double> modif_;
   std::map<std::string, bool> options_modif_;
   QVariantList essais_, sections_, stations_, glossaire_, sources_, aVerifier_;
+  QVariantMap intervalles_;
 };
