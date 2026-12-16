@@ -1,0 +1,72 @@
+// densif — application de bureau du modèle v6 de densification du peuplier (Qt Quick, moteur C++ densif6).
+#include <QCommandLineParser>
+#include <QDir>
+#include <QFontDatabase>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QTimer>
+
+#include <cstdio>
+
+#include "chemins.h"
+#include "donnees.h"
+#include "verification.h"
+
+int main(int argc, char* argv[]) {
+  QGuiApplication app(argc, argv);
+  QGuiApplication::setOrganizationName(QStringLiteral("densif"));
+  QGuiApplication::setApplicationName(QStringLiteral("densif"));
+  QGuiApplication::setApplicationVersion(QStringLiteral(DENSIF_VERSION));
+  QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/qt/qml/Densif/ressources/icones/densif.svg")));
+
+  QCommandLineParser args;
+  args.setApplicationDescription(QStringLiteral("Modèle 1D de densification thermo-hydro-mécanique du peuplier"));
+  args.addHelpOption();
+  args.addVersionOption();
+  QCommandLineOption verifier(QStringLiteral("verifier"), QStringLiteral("Vérifie le contenu et le moteur, puis quitte."));
+  QCommandLineOption nonRegression(QStringLiteral("non-regression"),
+                                   QStringLiteral("Compare le moteur aux sorties de référence du Python, puis quitte."));
+  QCommandLineOption contenu(QStringLiteral("contenu"), QStringLiteral("Dossier contenu6 à utiliser."),
+                             QStringLiteral("dossier"));
+  QCommandLineOption capture(QStringLiteral("capture"),
+                             QStringLiteral("Ouvre un écran, enregistre une image de la fenêtre et quitte (écran:fichier.png)."),
+                             QStringLiteral("ecran:fichier"));
+  QCommandLineOption sombre(QStringLiteral("sombre"), QStringLiteral("Thème sombre (avec --capture)."));
+  QCommandLineOption taille(QStringLiteral("taille"), QStringLiteral("Taille de la fenêtre (avec --capture)."),
+                            QStringLiteral("LxH"));
+  args.addOptions({verifier, nonRegression, contenu, capture, sombre, taille});
+  args.process(app);
+  if (args.isSet(contenu)) Chemins::forcerContenu(QDir(args.value(contenu)).absolutePath());
+
+  if (args.isSet(verifier)) return Verification::verifier(stdout);
+  if (args.isSet(nonRegression)) return Verification::nonRegression(stdout);
+
+  for (const QString& f : QDir(QStringLiteral(":/qt/qml/Densif/ressources/polices")).entryList())
+    QFontDatabase::addApplicationFont(QStringLiteral(":/qt/qml/Densif/ressources/polices/") + f);
+  QFont police(QStringLiteral("Inter"));
+  police.setPixelSize(14);
+  police.setHintingPreference(QFont::PreferNoHinting);
+  QGuiApplication::setFont(police);
+  QQuickStyle::setStyle(QStringLiteral("Basic"));
+
+  QQmlApplicationEngine engine;
+  QVariantMap demarrage;
+  if (args.isSet(capture)) {
+    const QString c = args.value(capture);
+    demarrage["capture"] = c.section(':', 0, 0);
+    demarrage["fichier"] = c.section(':', 1);
+    demarrage["sombre"] = args.isSet(sombre);
+    const QString t = args.value(taille);
+    demarrage["largeur"] = t.isEmpty() ? 1440 : t.section('x', 0, 0).toInt();
+    demarrage["hauteur"] = t.isEmpty() ? 900 : t.section('x', 1, 1).toInt();
+  }
+  engine.setInitialProperties({{QStringLiteral("demarrage"), demarrage}});
+  QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, []() { QCoreApplication::exit(1); },
+                   Qt::QueuedConnection);
+  engine.loadFromModule("Densif", "Main");
+  return app.exec();
+}

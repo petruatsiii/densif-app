@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=densif
+Comment=Modèle de densification thermo-hydro-mécanique du peuplier
+Exec=densif
+Icon=densif
+Categories=Science;Education;
+Terminal=false

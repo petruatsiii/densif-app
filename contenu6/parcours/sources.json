@@ -13,10 +13,10 @@
   {
    "objet": "L'effondrement démarre dans une bande d'une rangée de cellules",
    "station": "0",
-   "source": "<a href=\"https://doi.org/10.1016/0022-5096\\%2894\\%2990085-x\">Papka &amp; Kyriakides 1994</a>",
+   "source": "<a href=\"https://doi.org/10.1016/0022-5096%2894%2990085-x\">Papka &amp; Kyriakides 1994</a>",
    "statut": "LIT",
    "doi": [
-    "10.1016/0022-5096\\%2894\\%2990085-x"
+    "10.1016/0022-5096%2894%2990085-x"
    ],
    "statuts": [
     "LIT"
@@ -347,10 +347,10 @@
   {
    "objet": "Résistance en deux parts : dissipative et élastique stockée (mémoire)",
    "station": "6",
-   "source": "<a href=\"https://doi.org/10.1016/0167-6636\\%2888\\%2990003-8\">Boyce, Parks &amp; Argon 1988</a> pour les polymères vitreux, appliqué ici au bois",
+   "source": "<a href=\"https://doi.org/10.1016/0167-6636%2888%2990003-8\">Boyce, Parks &amp; Argon 1988</a> pour les polymères vitreux, appliqué ici au bois",
    "statut": "LIT adapté",
    "doi": [
-    "10.1016/0167-6636\\%2888\\%2990003-8"
+    "10.1016/0167-6636%2888%2990003-8"
    ],
    "statuts": [
     "LIT"

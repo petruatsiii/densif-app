@@ -218,6 +218,12 @@ LigneEvaluation evaluer_piece(const Modele& m, const Essai& e, int parties, bool
   Simulation s(m, e, segs);
   s.simuler();
   auto r = std::make_shared<Resultat>(s.resultat());
+  return evaluer_resultat(m, e, r, parties, garder);
+}
+
+LigneEvaluation evaluer_resultat(const Modele& m, const Essai& e, std::shared_ptr<Resultat> r, int parties,
+                                 bool garder) {
+  const Projet& pr = m.projet;
   LigneEvaluation o;
   o.code = e.code;
   o.conditions = e.etiquette.empty() ? etiquette(e, false) : etiquette(e, false);
@@ -476,6 +482,59 @@ Planchers planchers(const std::vector<Essai>& essais, const Projet& pr) {
   }
   P.e_apres_dispersion_mm = v.empty() ? NaN : std::sqrt(moyenne(v));
   return P;
+}
+
+std::vector<BilanEau> bilan_eau(const Modele& m, const std::vector<const Essai*>& essais, const Avancement& av,
+                                const std::atomic<bool>* annuler) {
+  std::vector<BilanEau> out(essais.size());
+  std::atomic<size_t> suivant{0};
+  std::atomic<int> faits{0};
+  std::mutex mx;
+  auto travail = [&]() {
+    for (;;) {
+      const size_t i = suivant++;
+      if (i >= essais.size() || (annuler && *annuler)) return;
+      const Essai& e = *essais[i];
+      BilanEau b;
+      b.code = e.code;
+      b.conditions = etiquette(e, false);
+      b.H = e.H;
+      b.M0 = e.M0_pct ? *e.M0_pct : NaN;
+      Simulation s(m, e, protocole_standard(e, m.projet));
+      auto moyenne_M = [](const Etat& x) {
+        double a = 0, w = 0;
+        for (size_t k = 0; k < x.M.size(); ++k) {
+          a += x.M[k] * x.h0_mm[k];
+          w += x.h0_mm[k];
+        }
+        return 100.0 * a / w;
+      };
+      const double M_debut = moyenne_M(s.etat());
+      s.simuler(annuler);
+      b.M_fin_prevue = moyenne_M(s.etat());
+      b.perte_prevue_pts = M_debut - b.M_fin_prevue;
+      if (e.m_avant_g && e.m_apres_g) {
+        double m0 = NaN;
+        if (e.m0_g && *e.m0_g > 0)
+          m0 = *e.m0_g;
+        else if (e.M0_pct)
+          m0 = *e.m_avant_g / (1.0 + *e.M0_pct / 100.0);
+        if (std::isfinite(m0)) b.perte_mesuree_pts = 100.0 * (*e.m_avant_g - *e.m_apres_g) / m0;
+      }
+      out[i] = b;
+      const int f = ++faits;
+      if (av) {
+        std::lock_guard<std::mutex> l(mx);
+        av(f, static_cast<int>(essais.size()), e.code);
+      }
+    }
+  };
+  std::vector<std::thread> fils;
+  const int n = std::min<int>(n_coeurs(), static_cast<int>(essais.size()));
+  for (int k = 0; k < n; ++k) fils.emplace_back(travail);
+  for (auto& f : fils) f.join();
+  if (annuler && *annuler) throw std::runtime_error("calcul annulé");
+  return out;
 }
 
 }  // namespace densif6

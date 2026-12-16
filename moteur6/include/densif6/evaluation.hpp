@@ -68,6 +68,9 @@ struct LigneEvaluation {
 };
 
 LigneEvaluation evaluer_piece(const Modele& m, const Essai& e, int parties = P_TOUT, bool garder = false);
+// Mêmes grandeurs depuis une simulation déjà faite (protocole standard, tronqué selon parties).
+LigneEvaluation evaluer_resultat(const Modele& m, const Essai& e, std::shared_ptr<Resultat> r, int parties = P_TOUT,
+                                 bool garder = false);
 
 // Avancement : (fait, total, code de la pièce). Appelé depuis le fil qui l'a terminée.
 using Avancement = std::function<void(int, int, const std::string&)>;
@@ -90,6 +93,16 @@ struct Synthese {
   std::array<StatCritere, N_CRITERES> forme{};
 };
 Synthese synthese(const std::vector<LigneEvaluation>& lignes);
+
+// Bilan d'eau (audit du 14/12/2026) : eau perdue prévue par le modèle (moyenne des couches pondérée par leur
+// épaisseur initiale, du début à la fin de la simulation) face à celle des pesées avant et après l'essai,
+// rapportée à la masse anhydre m0 (ou, à défaut, m_avant / (1 + M0)). En points d'humidité.
+struct BilanEau {
+  std::string code, conditions, H;
+  double M0 = NAN, M_fin_prevue = NAN, perte_prevue_pts = NAN, perte_mesuree_pts = NAN;
+};
+std::vector<BilanEau> bilan_eau(const Modele& m, const std::vector<const Essai*>& essais,
+                                const Avancement& av = nullptr, const std::atomic<bool>* annuler = nullptr);
 
 struct Planchers {
   double courbe_rms_log = NAN, maintien_rms = NAN, e_apres_rms_mm = NAN, e_apres_dispersion_mm = NAN,

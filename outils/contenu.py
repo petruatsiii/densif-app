@@ -145,6 +145,7 @@ def html(s: str) -> str:
                 out.append(f"<{tag}>{html(a)}</{tag}>" if tag else html(a))
             elif cmd == "href":
                 u, i = _accolade(s, i)
+                u = re.sub(r"\\([%#&_])", r"\1", u)
                 a, i = _accolade(s, i)
                 out.append(f'<a href="{u}">{html(a)}</a>')
             elif cmd in ("%", "&", "_", "#", "$"):
