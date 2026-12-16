@@ -1,5 +1,11 @@
 # Règles de travail — densif-app
 
+> **Branche `v6` : chantier de l'application v6 (Qt Quick, entièrement en C++).** Sur cette branche, lire d'abord
+> `documentation/DEMARRAGE_APPLICATION_V6.md` (cahier des charges, décisions du 16/12/2026), puis `ETAT_V6.md`.
+> Référence du modèle : `reference_python_v6/` (6.3.4). Les règles ci-dessous restent valables ; celles qui citent
+> l'interface PySide6, `reference_python/` comme référence du calcul ou `PLAN.md` / `ETAT.md` concernent la v5
+> (branche `main`). Première action : écrire `PLAN_V6.md` et le faire valider, sans code.
+
 Application de bureau (Windows, macOS, Linux) du modèle 1D de densification thermo-hydro-mécanique du peuplier
 (TFE UCLouvain). Interface PySide6, moteur de calcul C++ (module `densif_core`), moteur Python de référence
 `reference_python/` (version 5.0-E14c, ne sert qu'à comparer). Plan : `PLAN.md`. État : `ETAT.md`.

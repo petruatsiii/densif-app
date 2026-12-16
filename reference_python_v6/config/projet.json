@@ -1,0 +1,163 @@
+{
+  "_aide": "Configuration du projet v6. Chemins relatifs au dossier du projet (ou absolus). Voir LISEZMOI.md.",
+  "chemins": {
+    "excel": "../reference_python/donnees/labo1_echantillons_peuplier_resultats_final.xlsx",
+    "courbes": "../reference_python/donnees/courbes_txt",
+    "resultats": "resultats"
+  },
+  "protocole": {
+    "_aide": "Ce que l'Excel ne dit pas, ou corrige. Toutes les températures en °C.",
+    "temperature_plateaux_C": {
+      "T1": 130.0,
+      "T2": 170.0,
+      "_note": "T1 = 130 °C : valeur réelle de l'enceinte et des plateaux, confirmée par l'utilisateur le 2026-11-17. L'Excel indique 140 °C : il n'est PAS modifié, la correction est faite ici."
+    },
+    "temperature_initiale_piece_C": {
+      "H0": 20.0,
+      "H1": 95.0,
+      "H2": 95.0
+    },
+    "_note_temperature_initiale": "H1/H2 sortent de l'enceinte de conditionnement à 95 °C (environ 10 s de transfert, refroidissement négligé). H0 : ambiante.",
+    "enceinte_chauffee": true,
+    "_note_enceinte": "Toute l'enceinte de la presse est chauffée ; les deux plateaux sont à la température de consigne (problème thermique symétrique).",
+    "mise_en_place_s": 35.0,
+    "_note_mise_en_place": "Durée pendant laquelle la pièce repose sur le plateau INFÉRIEUR chaud, face supérieure à l'air de l'enceinte, avant que le plateau supérieur (seul mobile) ne la touche. Utilisateur, 2026-11-17 : 30 à 40 s.",
+    "h_air_W_m2K": 20.0,
+    "_note_h_air": "HYP/DER : rayonnement linéarisé (~12 W/m2K) + convection naturelle. Sensibilité 5 à 50 (enceinte ventilée ?).",
+    "resistance_contact_m2K_W": 0.0,
+    "_note_contact": "HYP : contact parfait plateau-bois.",
+    "vitesse_ouverture_mm_min": 20.0,
+    "delai_pied_a_coulisse_s": 10.0,
+    "maintien_minimal_s": 1.0,
+    "duree_suivi_s": 60.0,
+    "force_suivi_N": 200.0,
+    "T_ambiante_C": 20.0,
+    "h_air_ambiant_W_m2K": 10.0,
+    "_note_sortie": "Après la sortie : les deux faces à l'air du laboratoire (20 °C, h = 10 W/m²K, HYP) jusqu'à la mesure au pied à coulisse (10 s)."
+  },
+  "machine": {
+    "raideur_kN_mm": 100.0,
+    "_statut": "HYP",
+    "_note": "VALEUR À REMPLACER PAR LA DONNÉE DU LABO. Ordre de grandeur théorique pour un bâti de presse de laboratoire, compatible avec la borne déduite des pentes d'ouverture (voir RAPPORT_E0). Analyse de sensibilité : facteurs 0.5 et 2.",
+    "facteurs_sensibilite": [
+      0.5,
+      1.0,
+      2.0
+    ]
+  },
+  "mesure": {
+    "contrainte": "nominale",
+    "_aide_contrainte": "nominale = F / (L0 W0). corrigee = F / (L0 W(ε)), W interpolée linéairement entre W0 et la largeur mesurée après essai.",
+    "deformation": "nominale",
+    "_aide_deformation": "nominale = course bois / e0. vraie = -ln(1 - course/e0).",
+    "compensation_pied": true,
+    "_aide_compensation_pied": "E4g : zéro de déformation recalé au pied de la droite élastique (mise en contact : planéité, parallélisme, jeu ; pratique des normes ASTM D695, annexe « toe compensation »). Pied mesuré 0.0015 à 0.003. false = courbe brute."
+  },
+  "entrees": {
+    "bilan_masse_H0": true,
+    "humidite_residuelle_pct": 0.25,
+    "_note": "Correction des humidités H0 estimées (9 % dans l'Excel) par bilan de masse sur les pièces H0 très séchées (170 °C, 10 min) : acquis v4, hypothèse d'humidité résiduelle 0.25 %.",
+    "humidite_par_echantillon": true,
+    "bilan_masse_H1H2": false,
+    "_aide_E4b": "v6 : humidité initiale PAR PIÈCE (décision de l'utilisateur, 09/12/2026). Les masses anhydres mesurées à l'étuve (fichier masses_anhydres_etuve.csv à côté de l'Excel) remplacent automatiquement les masses estimées.",
+    "masses_anhydres_etuve": "masses_anhydres_etuve.csv",
+    "_aide_humidite_v63": "true (v6.3) : pièces H1/H2 SANS masse anhydre à l'étuve → humidité moyenne de l'échantillon (l'humidité par pièce actuelle a ≈ 1.4 point de bruit de pesée ; validation croisée : courbe 0.087 → 0.084, autres vitesses 0.151 → 0.127). Dès qu'une pièce a sa masse à l'étuve (donnees/masses_anhydres_etuve.csv), SA valeur est utilisée. H0 : toujours par pièce."
+  },
+  "selections": {
+    "_aide": "Filtres sur les champs des essais. Liste vide = pas de filtre.",
+    "tous": {},
+    "phase_A": {
+      "phase": [
+        "A"
+      ]
+    },
+    "phase_B": {
+      "phase": [
+        "B"
+      ]
+    },
+    "calibration": {
+      "phase": [
+        "A"
+      ],
+      "replicat": [
+        1
+      ]
+    },
+    "mini": {
+      "code": [
+        "D8a.2",
+        "C1a.2",
+        "B5a.2",
+        "D3a.3"
+      ]
+    }
+  },
+  "numerique": {
+    "_aide": "Discrétisation (python main.py convergence). Maillage de Tchebychev (couches resserrées près des plateaux, où le gradient de température est fort et où l'effondrement commence). 40 couches depuis la v6.3 : la courbe est à ≤ 0.009 en log10 d'un calcul à 160 couches (20 couches suffisaient avant l'option hémicelluloses en place). Aucune longueur interne arbitraire (v5 : ℓ = 2 mm).",
+    "n_couches": 40,
+    "increment_charge": 0.002,
+    "dt_maintien_max_s": 5.0,
+    "dt_ouverture_s": 0.1,
+    "dt_pose_s": 0.5,
+    "maillage": "tchebychev"
+  },
+  "indicateurs": {
+    "_aide": "Définitions figées des indicateurs mesurés (voir MODELE_PHYSIQUE.md, section Mesure).",
+    "fenetre_module_eps": 0.01,
+    "eps_max_module": 0.08,
+    "plateau_eps": [
+      0.1,
+      0.3
+    ],
+    "temps_relaxation_s": [
+      1.0,
+      10.0,
+      100.0
+    ],
+    "duree_pente_ouverture_s": 1.0
+  },
+  "calibration": {
+    "_aide": "v6 : chaque constante est ajustée sur la partie de l'essai qu'elle gouverne (étapes), uniquement sur les presses de la phase A à 20 mm/min, aucun paramètre par groupe. Les épaisseurs après sortie servent à l'étape « ouverture » (fixation), comme λ et M_c au v5.",
+    "vitesse_mm_min": 20.0,
+    "eps": [
+      0.005,
+      0.55
+    ],
+    "n_points_courbe": 28,
+    "t_max_maintien_s": 600.0,
+    "etapes": [
+      {
+        "nom": "charge",
+        "parametres": [
+          "paroi.seuil_paroi_MPa",
+          "paroi.rapport_caoutchouc_paroi",
+          "transition_vitreuse.lignine_k",
+          "paroi.facteur_matrice_en_place"
+        ],
+        "donnees": "courbes de chargement (log10 σ, 28 points de ε = 0.005 à 0.55)"
+      },
+      {
+        "nom": "maintien",
+        "parametres": [
+          "memoire.tau_fixation_vapeur_180C_s",
+          "paroi.volume_activation_nm3",
+          "memoire.dispersion_fixation"
+        ],
+        "donnees": "maintiens r(t), 15 instants de 1 à 600 s"
+      },
+      {
+        "nom": "ouverture",
+        "parametres": [
+          "memoire.fraction_contacts_elastiques"
+        ],
+        "donnees": "épaisseurs après sortie (pied à coulisse, 10 s)"
+      }
+    ],
+    "tours": 2
+  },
+  "intervalles": {
+    "epaisseur_demi_largeur_mm": 0.25,
+    "_aide": "épaisseur après sortie donnée comme une plage : prévision ± demi-largeur. 0.25 mm = moitié de l'écart mesuré entre le ventre et les côtés d'une même pièce (jusqu'à 0.5 mm, MES)."
+  }
+}
