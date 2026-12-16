@@ -15,7 +15,7 @@ jobs:
         include:
           - os: windows-latest
             arch: win64_msvc2022_64
-          - os: macos-14
+          - os: macos-15
             arch: clang_64
           - os: ubuntu-22.04
             arch: linux_gcc_64
