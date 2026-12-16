@@ -11,6 +11,7 @@
 #include <QTimer>
 
 #include <cstdio>
+#include <memory>
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
@@ -21,11 +22,22 @@
 #include "verification.h"
 
 int main(int argc, char* argv[]) {
-  QGuiApplication app(argc, argv);
-  QGuiApplication::setOrganizationName(QStringLiteral("densif"));
-  QGuiApplication::setApplicationName(QStringLiteral("densif"));
-  QGuiApplication::setApplicationVersion(QStringLiteral(DENSIF_VERSION));
-  QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/qt/qml/Densif/ressources/icones/densif.svg")));
+  // --verifier et --non-regression n'ouvrent pas de fenêtre : application sans interface graphique (ni écran, ni
+  // greffon de plateforme nécessaire, par exemple dans l'intégration continue ou sur un serveur).
+  bool ligneDeCommande = false;
+  for (int i = 1; i < argc; ++i) {
+    const QByteArray a(argv[i]);
+    if (a == "--verifier" || a == "--non-regression" || a == "--help" || a == "-h" || a == "--version" || a == "-v")
+      ligneDeCommande = true;
+  }
+  std::unique_ptr<QCoreApplication> application(ligneDeCommande ? new QCoreApplication(argc, argv)
+                                                                 : new QGuiApplication(argc, argv));
+  QCoreApplication& app = *application;
+  QCoreApplication::setOrganizationName(QStringLiteral("densif"));
+  QCoreApplication::setApplicationName(QStringLiteral("densif"));
+  QCoreApplication::setApplicationVersion(QStringLiteral(DENSIF_VERSION));
+  if (!ligneDeCommande)
+    QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/qt/qml/Densif/ressources/icones/densif.svg")));
 
   QCommandLineParser args;
   args.setApplicationDescription(QStringLiteral("Modèle 1D de densification thermo-hydro-mécanique du peuplier"));

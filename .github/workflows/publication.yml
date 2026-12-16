@@ -51,6 +51,7 @@ jobs:
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then P=dist/densif.AppDir/usr; else P=dist/densif; fi
+          P="$PWD/$P"
           cmake --install build/publication --config Release --prefix "$P"
           echo "PREFIXE=$P" >> "$GITHUB_ENV"
       - name: Contrôle de l'application installée

@@ -94,7 +94,7 @@ Ecran {
                     width: parent.width
                     height: tc.implicitHeight
                     Titre { id: tc; niveau: 2; text: "Dix stations, une chaîne" }
-                    Texte { anchors.right: parent.right; secondaire: true; text: "Chaque station reçoit, calcule, transmet. Cliquer une station pour l'ouvrir." }
+                    Texte { anchors.right: parent.right; width: parent.width - tc.implicitWidth - 24; horizontalAlignment: Text.AlignRight; secondaire: true; text: "Chaque station reçoit, calcule, transmet. Cliquer une station pour l'ouvrir." }
                 }
                 ChaineStations {
                     width: parent.width

@@ -50,3 +50,7 @@ jobs:
         with:
           name: rapport-tests-${{ matrix.os }}
           path: resultats/**/RAPPORT_TESTS.md
+      - name: Rapport dans le journal (en cas d'échec)
+        if: failure()
+        shell: bash
+        run: cat resultats/*/RAPPORT_TESTS.md

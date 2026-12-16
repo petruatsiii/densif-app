@@ -111,7 +111,13 @@ def famille_application(a) -> tuple[int, str, str, float]:
         exe = executable(nom)
         if exe is None:
             return 1, f"{nom} introuvable (Qt Test et Qt Quick Test sont-ils installés ?)", sorties, t
-        code, o, dt = lancer([str(exe)], RACINE, ENV_SANS_ECRAN, 1800)
+        journal = BUILD / f"{nom}.txt"   # résultats écrits dans un fichier : ne dépend pas de la console
+        journal.unlink(missing_ok=True)
+        code, o, dt = lancer([str(exe), "-o", f"{journal},txt"], RACINE, ENV_SANS_ECRAN, 1800)
+        if journal.exists():
+            o = journal.read_text(encoding="utf-8", errors="replace") + o
+        else:
+            o += f"\n[{nom} : aucun fichier de résultats écrit]"
         codes |= code
         sorties += o
         t += dt
