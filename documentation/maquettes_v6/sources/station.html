@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette v6 — Station 3</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+  .etapes { display: flex; align-items: center; gap: 6px; margin-bottom: 26px; }
+  .etapes .pt { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px;
+    font-weight: 600; border: 1.5px solid var(--ligne-forte); color: var(--discret); background: var(--surface); }
+  .etapes .pt.vue { background: var(--encre); color: var(--surface); border-color: var(--encre); }
+  .etapes .pt.cur { background: var(--bois); color: #fff; border-color: var(--bois); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bois) 22%, transparent); }
+  .etapes .tr { width: 22px; height: 1.5px; background: var(--ligne-forte); }
+  .etapes .nom { margin-left: 12px; font-size: 12.5px; color: var(--discret); }
+  .tete { display: grid; grid-template-columns: 1fr 360px; gap: 40px; margin-bottom: 26px; align-items: end; }
+  .tete p { font-size: 15px; color: var(--discret); max-width: 760px; margin-top: 12px; line-height: 1.6; }
+  .grille2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 22px; margin-bottom: 22px; }
+  .carte .titre { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 22px 0; }
+  .num-bloc { font-size: 11.5px; font-weight: 600; color: var(--discret); letter-spacing: .06em; text-transform: uppercase; }
+  .intuition { display: grid; grid-template-columns: 140px 1fr; gap: 18px; padding: 12px 22px 0; }
+  .lecture { margin: 8px 22px 0; padding: 12px 14px; border-radius: 10px; background: var(--surface-douce); border: 1px solid var(--ligne);
+    font-size: 13.5px; line-height: 1.55; }
+  .temps { padding: 14px 22px 30px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+  .temps .seg { position: absolute; top: 9px; height: 5px; border-radius: 3px; }
+  .bouton-lecture { width: 32px; height: 32px; border-radius: 50%; background: var(--encre); color: var(--surface);
+    display: grid; place-items: center; font-size: 11px; }
+  .flux { padding: 14px 22px 4px; display: grid; gap: 10px; }
+  .flux .ligne { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: start; font-size: 13px; }
+  .flux .ligne > span:first-child { color: var(--discret); font-size: 12px; font-weight: 600; padding-top: 3px; }
+  .jeton { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 7px; background: var(--surface-douce);
+    border: 1px solid var(--ligne); margin: 0 6px 6px 0; font-size: 12.5px; }
+  .jeton b { font-weight: 600; }
+  .jeton .n { width: 17px; height: 17px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+  table.vals { width: calc(100% - 44px); margin: 6px 22px 20px; border-collapse: collapse; font-size: 13px; }
+  table.vals th { text-align: right; font-weight: 600; color: var(--discret); font-size: 11.5px; padding: 6px 0; border-bottom: 1px solid var(--ligne); }
+  table.vals th:first-child, table.vals td:first-child { text-align: left; }
+  table.vals td { text-align: right; padding: 7px 0; border-bottom: 1px solid var(--ligne); }
+  table.vals tr:last-child td { border-bottom: none; font-weight: 600; }
+  .lois { margin-bottom: 22px; }
+  .loi { border-top: 1px solid var(--ligne); }
+  .loi:first-of-type { border-top: none; }
+  .loi .entete { display: flex; align-items: center; gap: 12px; padding: 16px 22px; }
+  .loi .entete .chev { color: var(--discret); width: 14px; }
+  .loi .entete h3 { font-size: 14.5px; }
+  .loi .entete .droite { margin-left: auto; display: flex; gap: 6px; }
+  .loi .corps { padding: 0 22px 20px 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .eq { font-family: "DejaVu Serif", serif; font-size: 20px; padding: 18px 20px; border-radius: 10px;
+    background: var(--surface-douce); border: 1px solid var(--ligne); }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 6px; }
+  .frac > span:first-child { border-bottom: 1.3px solid currentColor; padding: 0 4px 2px; }
+  .frac > span:last-child { padding-top: 2px; }
+  .eq i { font-style: italic; } .eq sub { font-size: 12px; vertical-align: -3px; line-height: 0; }
+  table.termes { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  table.termes td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--ligne); vertical-align: top; }
+  table.termes td:first-child { font-family: "DejaVu Serif", serif; font-style: italic; width: 54px; }
+  table.termes td:last-child { text-align: right; white-space: nowrap; }
+  .source { font-size: 12.5px; color: var(--discret); margin-top: 10px; }
+  .source a { color: var(--LIT); text-decoration: none; font-weight: 500; }
+  .essaie { display: grid; grid-template-columns: 1fr 1.1fr; gap: 26px; padding: 4px 22px 22px; align-items: center; }
+  .pied { display: flex; justify-content: space-between; margin-top: 8px; }
+  .pied .btn { height: 44px; padding: 0 18px; }
+  .pied .btn small { color: var(--discret); font-weight: 400; margin-right: 4px; }
+</style></head>
+<body>
+<div class="app" id="app"></div>
+<script src="valeurs_D8a2.js"></script><script src="commun.js"></script>
+<script>
+if (location.hash === "#sombre") document.body.classList.add("sombre");
+const f1 = v => v.toFixed(1), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+const ic = 20, ie = 0, tmid = V.t_mid - V.t0c, tch = V.t_end - V.t0c;
+
+function coupeTs() {   // coupe colorée par T* : ardoise = vitreux, orange = caoutchoutique
+  const z = V.z, Ts = V.TsL_mid, e0 = V.e0, H = 250, sombre = document.body.classList.contains("sombre");
+  const vit = sombre ? [163, 174, 187] : [70, 80, 92], cao = sombre ? [242, 139, 76] : [194, 65, 12], neutre = sombre ? [33, 29, 24] : [255, 255, 255];
+  const col = t => { const a = Math.min(1, Math.abs(t) / 20), c = t < 0 ? vit : cao;
+    return `rgb(${neutre.map((v, i) => Math.round(v + (c[i] - v) * (0.25 + 0.75 * a))).join(",")})`; };
+  let s = `<svg width="140" height="${H + 30}" viewBox="0 0 140 ${H + 30}">`;
+  s += `<rect x="8" y="0" width="124" height="10" rx="3" fill="var(--meca)"/><rect x="8" y="${H + 4}" width="124" height="10" rx="3" fill="var(--meca)"/>`;
+  const zf = [0]; for (let k = 0; k < z.length; k++) zf.push(2 * z[k] - zf[k]);
+  for (let k = 0; k < z.length; k++) { const a = 13 + zf[k] / e0 * (H - 12), b = 13 + zf[k + 1] / e0 * (H - 12);
+    s += `<rect x="14" y="${a.toFixed(2)}" width="112" height="${(b - a + .4).toFixed(2)}" fill="${col(Ts[k])}"/>`; }
+  s += `<text x="70" y="${H + 28}" text-anchor="middle" style="font-size:11px" fill="var(--discret)">40 couches</text>`;
+  return s + "</svg>";
+}
+
+const graphe = trace({ w: 560, h: 290, xr: [0, 20.4], yr: [-80, 20], xt: [0, 5, 10, 15, 20], yt: [-80, -60, -40, -20, 0, 20],
+  fy: v => v > 0 ? "+" + v : v === 0 ? "0" : "−" + (-v), xl: "position dans l'épaisseur (mm)", yl: "T* = T − Tg lignine (°C)",
+  zones: [[0, 20.4, "var(--caoutchouc)", 0]], hline: 0,
+  series: [{ x: V.z, y: V.TsL_mid, c: "var(--bois)", l: 2.6, aire: "var(--bois)" }],
+  marques: [[V.z[ie], V.TsL_mid[ie], "var(--vitreux)", "face", 10], [V.z[ic], V.TsL_mid[ic], "var(--caoutchouc)", "cœur", 0, 20]] })
+  .replace("</svg>", `<text x="200" y="40" style="font-size:11.5px;font-weight:600" fill="var(--caoutchouc)">↑ caoutchoutique</text>
+  <text x="200" y="190" style="font-size:11.5px;font-weight:600" fill="var(--vitreux)">↓ vitreux</text></svg>`);
+
+const essai = trace({ w: 420, h: 220, xr: [0, 25], yr: [0, 210], xt: [0, 5, 10, 15, 20, 25], yt: [0, 50, 100, 150, 200],
+  xl: "humidité M (%)", yl: "Tg lignine (°C)", marges: { g: 44 },
+  series: [{ x: TG.M, y: TG["6.0"], c: "var(--ligne-forte)", l: 1.4, dash: "4 4" }, { x: TG.M, y: TG["14.0"], c: "var(--ligne-forte)", l: 1.4, dash: "4 4" },
+    { x: TG.M, y: TG["7.171"], c: "var(--bois)", l: 2.6 }],
+  marques: [[V.M_mid[ic] * 100, TG.coeur["7.171"], "var(--bois)", "cœur : " + TG.coeur["7.171"].toFixed(0) + " °C", 0, -14]] })
+  .replace("</svg>", `<text x="84" y="80" style="font-size:11px" fill="var(--discret)">k = 6</text><text x="330" y="168" style="font-size:11px" fill="var(--discret)">k = 14</text></svg>`);
+
+const jet = (n, c, t) => `<span class="jeton"><span class="n" style="background:${c}">${n}</span>${t}</span>`;
+
+document.getElementById("app").innerHTML = chrome("parcours", { niveaux: 2 }) + `
+<main class="page">
+  <div class="etapes">${[0,1,2,3,4,5,6,7,8,9].map(n => `<div class="pt ${n < 3 ? "vue" : n === 3 ? "cur" : ""}">${n}</div>`).join('<div class="tr"></div>')}
+    <span class="nom">Parcours · station 3 sur 10 · Ramollir</span></div>
+
+  <section class="tete"><div>
+      <h1>La paroi est-elle vitreuse ou caoutchoutique ?</h1>
+      <p>La lignine et les hémicelluloses ont une température de transition vitreuse Tg : en dessous, raides comme du verre ;
+        au-dessus, molles comme du caoutchouc. L'eau abaisse fortement Tg. Ce qui compte n'est donc pas T seule, mais l'écart
+        <b style="color:var(--encre)">T* = T − Tg</b>.</p></div>
+    <div class="petit discret" style="text-align:right">Reçoit de <b style="color:var(--chaleur)">1 Chauffer</b> et <b style="color:var(--eau)">2 Sécher</b><br>Transmet à <b style="color:var(--bois)">4 La paroi</b> et <b style="color:var(--meca)">8 Maintenir</b></div>
+  </section>
+
+  <div class="grille2">
+    <section class="carte">
+      <div class="titre"><div><div class="num-bloc">L'intuition</div><h2 style="margin-top:4px">Le cœur humide se ramollit, les faces séchées restent dures</h2></div></div>
+      <div class="intuition">${coupeTs()}<div>${graphe}</div></div>
+      <div class="lecture">À mi-charge, le <b>cœur</b> garde son eau (${f1(V.M_mid[ic] * 100)} %) : sa Tg tombe à ${V.TgL_mid[ic].toFixed(0)} °C, sous sa température
+        (${V.T_mid[ic].toFixed(0)} °C), il est <b style="color:var(--caoutchouc)">caoutchoutique</b>. La couche au contact du plateau a séché (${f1(V.M_mid[ie] * 100)} %) :
+        sa Tg remonte à ${V.TgL_mid[ie].toFixed(0)} °C, elle reste <b style="color:var(--vitreux)">vitreuse</b> malgré ses ${V.T_mid[ie].toFixed(0)} °C. La face du haut, restée à l\'air pendant la pose, a encore moins d\'eau : T* = ${sg(V.TsL_mid[39])} °C.</div>
+      <div class="temps"><div class="bouton-lecture">▶</div>
+        <div class="curseur"><div class="rail"></div>
+          <div class="seg" style="left:0;width:${V.t0c / V.t_end * 100}%;background:var(--ligne-forte)"></div>
+          <div class="plein" style="width:${V.t_mid / V.t_end * 100}%"></div>
+          <div class="poignee" style="left:${V.t_mid / V.t_end * 100}%"></div>
+          <div class="petit discret" style="position:absolute;top:22px;left:0">pose</div><div class="petit discret" style="position:absolute;top:22px;left:${V.t0c / V.t_end * 100 + 1}%">charge</div></div>
+        <div class="petit"><b>t = ${V.t_mid.toFixed(0)} s</b> <span class="discret">· mi-charge</span></div></div>
+    </section>
+
+    <section class="carte">
+      <div class="titre"><div><div class="num-bloc">Pour la pièce active</div><h2 style="margin-top:4px">Ce que la station reçoit, calcule, transmet</h2></div></div>
+      <div class="flux">
+        <div class="ligne"><span>REÇOIT</span><div>${jet(1, "var(--chaleur-trait)", "<b>T</b> température")}${jet(2, "var(--eau)", "<b>M</b> humidité")}</div></div>
+        <div class="ligne"><span>CALCULE</span><div><span class="jeton"><b>Tg</b> lignine, hémicelluloses</span><span class="jeton"><b>T*</b> = T − Tg</span><span class="jeton"><b>τ</b> mobilité</span></div></div>
+        <div class="ligne"><span>TRANSMET</span><div>${jet(4, "var(--bois)", "<b>T*</b>, <b>τ</b> → raideur, seuil")}${jet(8, "var(--meca)", "<b>τ</b> → fixation")}</div></div>
+      </div>
+      <table class="vals"><tr><th>à t = ${V.t_mid.toFixed(0)} s</th><th>face (plateau)</th><th>cœur</th></tr>
+        <tr><td>T <span class="discret">reçue de 1</span></td><td>${f1(V.T_mid[ie])} °C</td><td>${f1(V.T_mid[ic])} °C</td></tr>
+        <tr><td>M <span class="discret">reçue de 2</span></td><td>${f1(V.M_mid[ie] * 100)} %</td><td>${f1(V.M_mid[ic] * 100)} %</td></tr>
+        <tr><td>Tg lignine</td><td>${f1(V.TgL_mid[ie])} °C</td><td>${f1(V.TgL_mid[ic])} °C</td></tr>
+        <tr><td>Tg hémicelluloses</td><td>${f1(V.TgH_mid[ie])} °C</td><td>${f1(V.TgH_mid[ic])} °C</td></tr>
+        <tr><td>T* lignine</td><td style="color:var(--vitreux)">${sg(V.TsL_mid[ie])} °C</td><td style="color:var(--caoutchouc)">${sg(V.TsL_mid[ic])} °C</td></tr></table>
+      <div class="petit discret" style="padding:0 22px 18px">Valeurs du moteur, couche par couche. Glisser le temps ou cliquer une couche.</div>
+    </section>
+  </div>
+
+  <section class="carte lois">
+    <div class="titre" style="padding-bottom:6px"><div><div class="num-bloc">Les lois</div></div><span class="petit discret">2 lois · repliées par défaut</span></div>
+    <div class="loi"><div class="entete"><span class="chev">▾</span><h3>1. Tg abaissée par l'eau</h3><span class="discret petit">équation de Kwei, pour chaque constituant</span>
+        <div class="droite"><span class="statut s-LIT">LIT</span><span class="statut s-CAL">CAL · k lignine</span></div></div>
+      <div class="corps"><div>
+          <div class="eq"><i>T</i><sub>g</sub> = <span class="frac"><span><i>w</i><sub>1</sub> <i>T</i><sub>g1</sub> + <i>k w</i><sub>2</sub> <i>T</i><sub>g2</sub></span><span><i>w</i><sub>1</sub> + <i>k w</i><sub>2</sub></span></span> + <i>q w</i><sub>1</sub><i>w</i><sub>2</sub></div>
+          <p style="margin-top:12px;font-size:13.5px">La Tg du mélange polymère + eau est une moyenne pondérée des deux Tg, tirée vers celle de l'eau d'autant plus que k est grand.</p>
+          <div class="source">Sources : Kelley, Rials &amp; Glasser 1987, <i>J. Mater. Sci.</i> 22:617 · Back &amp; Salmén 1982, <i>Tappi</i> 65(7):107 · <a>section 17 du document →</a></div></div>
+        <table class="termes">
+          <tr><td>w₁, w₂</td><td>fractions massiques du polymère et de l'eau</td><td><span class="discret petit">depuis M (2)</span></td></tr>
+          <tr><td>T<sub>g1</sub></td><td>Tg du polymère sec : lignine 205 °C, hémicelluloses 180 °C</td><td><span class="statut s-LIT">LIT</span></td></tr>
+          <tr><td>T<sub>g2</sub></td><td>Tg de l'eau : −137 °C</td><td><span class="statut s-LIT">LIT</span></td></tr>
+          <tr><td>k</td><td>sensibilité de Tg à l'eau : lignine en place <b>7.17</b> (littérature 6–14) ; hémicelluloses 13</td><td><span class="statut s-CAL">CAL</span> <span class="statut s-LIT">LIT</span></td></tr>
+          <tr><td>q</td><td>terme d'interaction : lignine 585 K, hémicelluloses 355 K</td><td><span class="statut s-LIT">LIT</span></td></tr></table>
+      </div></div>
+    <div class="loi"><div class="entete"><span class="chev">▸</span><h3>2. Temps de mobilité τ</h3><span class="discret petit">WLF au-dessus de Tg, Arrhenius en dessous</span>
+        <div class="droite"><span class="statut s-LIT">LIT</span></div></div></div>
+  </section>
+
+  <section class="carte" style="margin-bottom:26px">
+    <div class="titre"><div><div class="num-bloc">Essaie</div><h2 style="margin-top:4px">Et si la lignine était plus ou moins sensible à l'eau ?</h2></div></div>
+    <div class="essaie"><div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px">
+          <span><b>k de la lignine en place</b> <span class="statut s-CAL" style="margin-left:6px">CAL</span></span><span class="mono">7.17</span></div>
+        <div class="curseur"><div class="rail"></div><div class="plein" style="width:14.6%"></div><div class="poignee" style="left:14.6%"></div></div>
+        <div style="display:flex;justify-content:space-between" class="petit discret"><span>6</span><span>plage de la littérature</span><span>14</span></div>
+        <p style="margin-top:16px;font-size:13.5px">Au cœur (${f1(V.M_mid[ic] * 100)} %), Tg lignine passe de <b>${TG.coeur["6.0"].toFixed(0)} °C</b> (k = 6) à
+          <b>${TG.coeur["14.0"].toFixed(0)} °C</b> (k = 14). La courbe σ(ε) de la pièce se recalcule en direct dans l'onglet voisin.</p>
+        <p class="petit discret" style="margin-top:10px">Mesurable par DMA du bois à plusieurs humidités.</p>
+        <div style="margin-top:14px;display:flex;gap:10px"><span class="btn">Revenir à la calibration</span></div></div>
+      <div>${essai}</div></div>
+  </section>
+
+  <div class="pied"><span class="btn"><small>←</small> 2 · Sécher</span><span class="btn primaire">4 · La paroi →</span></div>
+</main>`;
+</script>
+</body></html>

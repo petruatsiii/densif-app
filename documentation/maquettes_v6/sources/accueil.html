@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette v6 — Accueil</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+  .hero { display: grid; grid-template-columns: 1fr 300px; gap: 40px; align-items: end; margin-bottom: 28px; }
+  .hero h1 { font-size: 34px; line-height: 1.22; max-width: 900px; margin-top: 10px; }
+  .hero h1 .c { color: var(--chaleur); } .hero h1 .e { color: var(--eau); } .hero h1 .b { color: var(--bois); }
+  .hero h1 .m { color: var(--meca); }
+  .reprise { padding: 16px 18px; }
+  .reprise .barre { height: 5px; border-radius: 3px; background: var(--ligne); margin: 10px 0 8px; overflow: hidden; }
+  .reprise .barre i { display: block; height: 100%; width: 30%; background: var(--encre); }
+  .schema { padding: 22px 26px 18px; display: grid; grid-template-columns: 250px 1fr; gap: 28px; margin-bottom: 26px; }
+  .portes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .porte { padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 8px; min-height: 172px; }
+  .porte .num { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; margin-bottom: 6px; }
+  .porte .num svg { width: 19px; height: 19px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .porte p { color: var(--discret); font-size: 13.5px; }
+  .porte .aller { margin-top: auto; font-weight: 600; font-size: 13.5px; display: flex; gap: 6px; align-items: center; }
+  .porte.principale { border: 1.5px solid var(--encre); }
+  .legende { display: flex; gap: 18px; font-size: 12px; color: var(--discret); margin-top: 12px; }
+  .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+</style></head>
+<body>
+<div class="app" id="app"></div>
+<script src="valeurs_D8a2.js"></script><script src="commun.js"></script>
+<script>
+const st = [
+  [0, "La pièce", "var(--bois)"], [1, "Chauffer", "var(--chaleur-trait)"], [2, "Sécher", "var(--eau)"],
+  [3, "Ramollir", "var(--bois)"], [4, "La paroi", "var(--bois)"], [5, "Les cellules", "var(--bois)"],
+  [6, "Écraser", "var(--meca)"], [7, "Pas suivant", "var(--meca)"], [8, "Maintenir\net ouvrir", "var(--meca)"],
+  [9, "Comparer\nà la mesure", "var(--encre)"]];
+const vues = new Set([0, 1, 2]), courante = 3;
+
+function schema() {
+  const W = 960, H = 280, y = 96, xs = [40, 150, 248, 346, 444, 542, 640, 738, 850, 920 + 0];
+  xs[8] = 836; xs[9] = 922;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  // boucle 1→7
+  s += `<rect x="118" y="34" width="652" height="196" rx="16" fill="var(--surface-douce)" stroke="var(--ligne)"/>`;
+  s += `<text x="134" y="56" style="font-size:11.5px;font-weight:600;letter-spacing:.06em" fill="var(--discret)">À CHAQUE PAS DE TEMPS, COUCHE PAR COUCHE</text>`;
+  s += `<path d="M738 ${y + 70} C 738 236, 150 236, 150 ${y + 70}" fill="none" stroke="var(--ligne-forte)" stroke-width="1.6" stroke-dasharray="4 5" marker-end="url(#fl)"/>`;
+  s += `<defs><marker id="fl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ligne-forte)"/></marker></defs>`;
+  s += `<text x="444" y="262" text-anchor="middle" style="font-size:12px" fill="var(--discret)">≈ 600 pas pendant la charge</text>`;
+  for (let i = 0; i < 9; i++) s += `<line x1="${xs[i] + 22}" x2="${xs[i + 1] - 22}" y1="${y}" y2="${y}" stroke="var(--ligne-forte)" stroke-width="1.6"/>`;
+  st.forEach(([n, l, c], i) => {
+    const x = xs[i], vue = vues.has(n), cur = n === courante, coeur = n === 6;
+    if (cur) s += `<circle cx="${x}" cy="${y}" r="28" fill="none" stroke="${c}" stroke-width="2" opacity=".35"/>`;
+    s += `<circle cx="${x}" cy="${y}" r="21" fill="${vue || cur ? c : "var(--surface)"}" stroke="${c}" stroke-width="${coeur ? 3 : 2}"/>`;
+    s += `<text x="${x}" y="${y + 5}" text-anchor="middle" style="font-size:14px;font-weight:600" fill="${vue || cur ? "#fff" : c}">${n}</text>`;
+    l.split("\n").forEach((t, k) => s += `<text x="${x}" y="${y + 44 + 15 * k}" text-anchor="middle" style="font-size:12.5px;font-weight:${cur ? 600 : 500}" fill="var(--encre)">${t}</text>`);
+  });
+  s += `<text x="640" y="${y - 34}" text-anchor="middle" style="font-size:11px;font-weight:600" fill="var(--meca)">le cœur du calcul</text>`;
+  return s + "</svg>";
+}
+
+// Coupe de la pièce active : 40 couches colorées par T à mi-charge (valeurs du moteur de référence)
+function coupe() {
+  const z = V.z, T = V.T_mid, e0 = V.e0, W = 200, H = 190;
+  const col = t => { const a = Math.max(0, Math.min(1, (t - 90) / 42));
+    const c0 = [246, 228, 212], c1 = [194, 65, 12]; return `rgb(${c0.map((v, i) => Math.round(v + (c1[i] - v) * a)).join(",")})`; };
+  let s = `<svg width="${W}" height="${H + 40}" viewBox="0 0 ${W} ${H + 40}">`;
+  s += `<rect x="20" y="0" width="160" height="12" rx="3" fill="var(--meca)"/><rect x="20" y="${H - 12 + 20}" width="160" height="12" rx="3" fill="var(--meca)"/>`;
+  const zf = [0]; for (let k = 0; k < z.length; k++) zf.push(2 * z[k] - zf[k]);
+  for (let k = 0; k < z.length; k++) {
+    const yA = 16 + zf[k] / e0 * (H - 12), yB = 16 + zf[k + 1] / e0 * (H - 12);
+    s += `<rect x="26" y="${yA.toFixed(2)}" width="148" height="${(yB - yA + .4).toFixed(2)}" fill="${col(T[k])}"/>`;
+  }
+  s += `<text x="100" y="${H + 36}" text-anchor="middle" style="font-size:11.5px" fill="var(--discret)">faces ${V.T_mid[0].toFixed(0)} °C · cœur ${V.T_mid[20].toFixed(0)} °C</text>`;
+  return s + "</svg>";
+}
+
+document.getElementById("app").innerHTML = chrome("accueil") + `
+<main class="page">
+  <section class="hero">
+    <div><div class="surtitre">Le modèle en une minute</div>
+      <h1>Le bois <span class="c">chauffe de l'extérieur</span>, se <span class="b">ramollit</span> là où il est chaud et
+        <span class="e">humide</span>, les cellules s'y <span class="m">écrasent</span>, puis le maintien fige une partie de la forme.</h1></div>
+    <div class="carte reprise"><div class="surtitre">Reprendre le parcours</div>
+      <div style="font-weight:600;margin-top:6px">Station 3 · Ramollir</div>
+      <div class="barre"><i></i></div><div class="petit discret">3 stations vues sur 10 · aucun ordre imposé</div></div>
+  </section>
+
+  <section class="carte schema">
+    <div><div class="surtitre" style="margin-bottom:8px">La pièce active, à mi-charge</div>${coupe()}</div>
+    <div><div style="display:flex;justify-content:space-between;align-items:baseline">
+        <h2>Dix stations, une chaîne</h2>
+        <span class="petit discret">Chaque station reçoit, calcule, transmet. Cliquer une station pour l'ouvrir.</span></div>
+      ${schema()}
+      <div class="legende"><span><i style="background:var(--chaleur-trait)"></i>chaleur</span><span><i style="background:var(--eau)"></i>eau</span>
+        <span><i style="background:var(--bois)"></i>bois, paroi, cellules</span><span><i style="background:var(--meca)"></i>mécanique</span>
+        <span style="margin-left:auto">● vue &nbsp; ◎ en cours &nbsp; ○ pas encore vue</span></div></div>
+  </section>
+
+  <section class="portes">
+    <div class="carte porte"><div class="num" style="background:var(--chaleur-trait)"><svg viewBox="0 0 24 24">${ICONES.decouvrir}</svg></div>
+      <h2>Découvrir</h2><p>Quatre réglages, une pièce qui s'écrase sous vos yeux, et la prévision face à la mesure la plus proche. Sans équation.</p>
+      <div class="aller">Écraser une pièce →</div></div>
+    <div class="carte porte principale"><div class="num" style="background:var(--encre)"><svg viewBox="0 0 24 24">${ICONES.parcours}</svg></div>
+      <h2>Suivre le parcours</h2><p>Station par station : l'intuition, les vraies valeurs de la pièce active, puis les lois avec leur source et leur statut.</p>
+      <div class="aller">Continuer à la station 3 →</div></div>
+    <div class="carte porte"><div class="num" style="background:var(--meca)"><svg viewBox="0 0 24 24">${ICONES.simulateur}</svg></div>
+      <h2>Tester le modèle</h2><p>Simulateur libre, constantes et briques, validation croisée, outils avancés. Pour aller au bout des chiffres.</p>
+      <div class="aller">Ouvrir le simulateur →</div></div>
+  </section>
+</main>`;
+</script>
+</body></html>

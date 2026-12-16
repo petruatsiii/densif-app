@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette v6 — Simulateur</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+  .page { padding: 28px 40px 40px; }
+  .disposition { display: grid; grid-template-columns: 330px 1fr; gap: 24px; }
+  .reglages { padding: 20px 22px; align-self: start; }
+  .reglages h2 { margin-bottom: 4px; }
+  .seg2 { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ligne-forte); border-radius: 8px; overflow: hidden;
+    font-size: 12.5px; text-align: center; margin: 14px 0 18px; }
+  .seg2 span { padding: 7px 4px; color: var(--discret); } .seg2 span.on { background: var(--encre); color: var(--surface); font-weight: 600; }
+  .champ { margin-bottom: 14px; }
+  .champ .l { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 2px; }
+  .champ .l b { font-weight: 500; }
+  .champ .v { font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 8px; border: 1px solid var(--ligne); border-radius: 6px;
+    background: var(--surface-douce); font-size: 12.5px; }
+  .champ .pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
+  .groupe { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--discret); margin: 20px 0 10px; }
+  .replie { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--ligne); font-size: 13px; }
+  .replie span:last-child { color: var(--discret); }
+  .resultats { display: grid; gap: 20px; align-content: start; }
+  .bandeau { padding: 16px 22px; }
+  .proto { display: flex; height: 38px; border-radius: 8px; overflow: hidden; margin-top: 10px; font-size: 12px; font-weight: 600; }
+  .proto div { display: flex; flex-direction: column; justify-content: center; padding: 0 10px; color: #fff; white-space: nowrap; }
+  .proto small { font-weight: 400; opacity: .85; font-size: 11px; }
+  .chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .chiffre { padding: 16px 20px; }
+  .chiffre .grand { font: 600 28px/1.1 "Inter Display", "Inter"; letter-spacing: -.02em; margin: 6px 0 4px; }
+  .chiffre .grand small { font: 500 15px "Inter"; color: var(--discret); margin-left: 4px; }
+  .chiffre .cmp { font-size: 12.5px; color: var(--discret); }
+  .chiffre .cmp b { color: var(--mesure); font-weight: 600; }
+  .alerte { color: var(--PROP) !important; font-weight: 600; }
+  .graphes { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; }
+  .graphe { padding: 16px 18px 8px; }
+  .graphe .t { display: flex; justify-content: space-between; align-items: baseline; }
+  .leg { display: flex; gap: 14px; font-size: 12px; color: var(--discret); }
+  .leg i { display: inline-block; width: 16px; height: 0; border-top: 2.4px solid; margin-right: 6px; vertical-align: 3px; }
+  .direct { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--CAL); font-weight: 600; }
+  .direct i { width: 8px; height: 8px; border-radius: 50%; background: var(--CAL); box-shadow: 0 0 0 4px color-mix(in srgb, var(--CAL) 20%, transparent); }
+</style></head>
+<body>
+<div class="app" id="app"></div>
+<script src="valeurs_D8a2.js"></script><script src="commun.js"></script>
+<script>
+const champ = (nom, val, pos, couleur, statut) => `<div class="champ"><div class="l"><b><span class="pt" style="background:${couleur}"></span>${nom}</b>
+  <span class="v">${val}</span></div><div class="curseur"><div class="rail"></div><div class="plein" style="width:${pos}%"></div><div class="poignee" style="left:${pos}%"></div></div></div>`;
+
+const tch = V.t_end - V.t0c;
+const gCharge = trace({ w: 560, h: 300, xr: [0, 0.62], yr: [0, 5], xt: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6], yt: [0, 1, 2, 3, 4, 5],
+  fx: v => v.toFixed(1), xl: "écrasement ε", yl: "σ (MPa)",
+  series: [{ x: V.eps_mes, y: V.sig_mes, c: "var(--mesure)", l: 2.2 }, { x: V.eps.concat([MX.eps_fin_prev]), y: V.sigma.concat([MX.sig_max_prev]), c: "var(--prevision)", l: 2.6 }] });
+const gMaintien = trace({ w: 440, h: 300, xr: [0, 300], yr: [0, 5], xt: [0, 60, 120, 180, 240, 300], yt: [0, 1, 2, 3, 4, 5],
+  xl: "temps de maintien (s)", yl: "σ (MPa)", marges: { g: 44 },
+  series: [{ x: MX.maintien_t_mes, y: MX.maintien_s_mes, c: "var(--mesure)", l: 2.2 }, { x: V.maintien_t, y: V.maintien_r, c: "var(--prevision)", l: 2.6 }] });
+
+const plage = V.plage.map(v => v.toFixed(2));
+const hors = V.e_apres_mes > V.plage[1] || V.e_apres_mes < V.plage[0];
+
+document.getElementById("app").innerHTML = chrome("simulateur") + `
+<main class="page">
+  <div style="display:flex;align-items:end;justify-content:space-between;margin-bottom:20px">
+    <div><div class="fil">Tester le modèle · Simulateur</div><h1 style="font-size:26px">Que prévoit le modèle pour ces conditions ?</h1></div>
+    <div style="display:flex;gap:10px;align-items:center"><span class="direct"><i></i>calcul en direct · terminé</span>
+      <span class="btn">Exporter CSV</span><span class="btn">Voir l'intérieur →</span></div></div>
+
+  <div class="disposition">
+    <aside class="carte reglages">
+      <h2>Conditions initiales</h2><div class="petit discret">Rien d'autre n'entre dans le calcul.</div>
+      <div class="seg2"><span class="on">Depuis la pièce active</span><span>Conditions libres</span></div>
+      ${champ("Humidité initiale M0", V.M0.toFixed(1) + " %", V.M0 / 25 * 100, "var(--eau)")}
+      ${champ("Température des plateaux", V.Tp.toFixed(0) + " °C", (V.Tp - 100) / 100 * 100, "var(--chaleur-trait)")}
+      ${champ("Température de la pièce", V.T0.toFixed(0) + " °C", (V.T0 - 20) / 100 * 100, "var(--chaleur-trait)")}
+      ${champ("Vitesse de charge", "20 mm/min", 22, "var(--meca)")}
+      ${champ("Compression visée", "0.60", 60, "var(--meca)")}
+      ${champ("Maintien", "5 min", 33, "var(--meca)")}
+      <div class="groupe">La pièce</div>
+      ${champ("Épaisseur e0", V.e0.toFixed(2) + " mm", 55, "var(--bois)")}
+      ${champ("Masse volumique anhydre ρ0", V.rho0.toFixed(0) + " kg/m³", 46, "var(--bois)")}
+      <div class="replie"><span>Pesées du conditionnement</span><span>depuis l’Excel ▸</span></div>
+      <div class="replie"><span>Protocole</span><span>standard ▸</span></div>
+      <div class="replie"><span>Constantes</span><span>calibration v6.3 ▸</span></div>
+    </aside>
+
+    <section class="resultats">
+      <div class="carte bandeau"><div style="display:flex;justify-content:space-between"><h3>Protocole standard</h3>
+          <span class="petit discret">pose sur le plateau inférieur, charge, maintien, remontée jusqu'à 200 N, suivi, sortie à l'air</span></div>
+        <div class="proto">
+          <div style="flex:1.1;background:#9a8f80">pose<small>35 s</small></div>
+          <div style="flex:1.4;background:var(--meca)">charge<small>${tch.toFixed(0)} s</small></div>
+          <div style="flex:4.2;background:#6b5a48">maintien<small>300 s</small></div>
+          <div style="flex:.9;background:var(--bois)">remontée<small>20 mm/min</small></div>
+          <div style="flex:1.4;background:#a2794f">suivi<small>60 s à 200 N</small></div>
+          <div style="flex:.8;background:#b9ab98">sortie<small>10 s</small></div></div></div>
+
+      <div class="chiffres">
+        <div class="carte chiffre"><div class="surtitre">Contrainte en fin de charge</div><div class="grand">${MX.sig_max_prev.toFixed(2)}<small>MPa</small></div>
+          <div class="cmp">mesuré <b>${MX.sig_max_mes.toFixed(2)} MPa</b> · même pièce</div></div>
+        <div class="carte chiffre"><div class="surtitre">Épaisseur après sortie</div><div class="grand">${plage[0]} – ${plage[1]}<small>mm</small></div>
+          <div class="cmp">prévue ${V.e_apres.toFixed(2)} ± 0.25 · mesurée <b>${V.e_apres_mes.toFixed(2)} mm</b>${hors ? ' · <span class="alerte">hors plage</span>' : ""}</div></div>
+        <div class="carte chiffre"><div class="surtitre">Ce qui reste écrasé</div><div class="grand">${((1 - V.e_apres / V.e0) * 100).toFixed(0)}<small>% de e0</small></div>
+          <div class="cmp">mesuré <b>${((1 - V.e_apres_mes / V.e0) * 100).toFixed(0)} %</b> · e0 = ${V.e0.toFixed(2)} mm</div></div>
+      </div>
+
+      <div class="graphes">
+        <div class="carte graphe"><div class="t"><h3>Charge : σ(ε)</h3>
+            <div class="leg"><span><i style="border-color:var(--prevision)"></i>prévision</span><span><i style="border-color:var(--mesure)"></i>mesure (D8a.2)</span></div></div>${gCharge}</div>
+        <div class="carte graphe"><div class="t"><h3>Maintien : la contrainte relaxe</h3>
+            <div class="leg"><span><i style="border-color:var(--prevision)"></i>prévision</span><span><i style="border-color:var(--mesure)"></i>mesure</span></div></div>${gMaintien}</div>
+      </div>
+      <div class="petit discret">Mesure superposée : la pièce mesurée la plus proche des conditions choisies. Ici les conditions sont exactement celles de D8a.2.
+        Modifier un réglage relance le calcul (fil à part ; l'interface reste fluide).</div>
+    </section>
+  </div>
+</main>`;
+</script>
+</body></html>
