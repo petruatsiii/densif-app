@@ -66,6 +66,8 @@ class Json {
 
 // Double → texte le plus court qui relit la même valeur (indépendant de la locale).
 std::string texte_nombre(double x);
+// printf d'un nombre (ex. « %.4g »), point décimal quelle que soit la locale.
+std::string format_nombre(const char* format, double x);
 // Texte → double (indépendant de la locale) ; lève std::runtime_error.
 double lire_nombre(const std::string& s);
 

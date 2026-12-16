@@ -59,3 +59,24 @@ def ecart_relatif(a, b) -> float:
     d = np.abs(a - b)
     e = np.maximum(np.abs(b), 1e-300)
     return float(np.max(np.where(d == 0, 0.0, d / e))) if a.size else 0.0
+
+
+@lru_cache(maxsize=1)
+def _courbes():
+    import numpy as np
+    return np.fromfile(CONTENU / "donnees" / "courbes.bin", dtype="<f8")
+
+
+def essai_complet(code: str) -> Essai:
+    """Essai Python avec sa courbe de presse (tableaux exportés : mêmes nombres que la lecture Python)."""
+    from densif6.donnees.essai import Courbe
+    e = essai_py(code)
+    c = essais_json()[code].get("courbe")
+    if c:
+        b = _courbes()
+        t = lambda r: b[r[0]:r[0] + r[1]].copy()
+        e.courbe = Courbe(fichier=c["fichier"], t=t(c["t"]), d=t(c["d"]), F=t(c["F"]),
+                          d_bois=t(c["d_bois"]) if c.get("d_bois") else None, i_fin_charge=c["i_fin_charge"],
+                          i_ouverture=c["i_ouverture"], i_suivi=c["i_suivi"], suivi_valide=c["suivi_valide"],
+                          raideur_machine_kN_mm=c.get("raideur_machine_kN_mm"))
+    return e

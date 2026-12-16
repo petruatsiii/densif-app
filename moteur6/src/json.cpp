@@ -138,6 +138,15 @@ std::string texte_nombre(double x) {
 #endif
 }
 
+std::string format_nombre(const char* format, double x) {
+  char b[64];
+  std::snprintf(b, sizeof b, format, x);
+  std::string s(b);
+  for (char& c : s)
+    if (c == ',') c = '.';
+  return s;
+}
+
 class LecteurJson {
  public:
   explicit LecteurJson(const std::string& t) : t_(t) {}

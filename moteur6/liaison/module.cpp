@@ -6,6 +6,7 @@
 
 #include <stdexcept>
 
+#include "densif6/calibration.hpp"
 #include "densif6/config.hpp"
 #include "densif6/simulation.hpp"
 
@@ -102,6 +103,79 @@ std::vector<double> fonction(const std::string& nom, const std::vector<double>& 
   if (nom == "M_isotherme") return {M_isotherme(A(0), A(1), A(2) > 0.5)};
   throw std::invalid_argument("fonction inconnue : " + nom);
 }
+const BaseEssais& base(const std::string& dossier) {
+  static std::map<std::string, BaseEssais> cache;
+  auto it = cache.find(dossier);
+  if (it == cache.end()) it = cache.emplace(dossier, charger_essais(dossier)).first;
+  return it->second;
+}
+py::object opt(const std::optional<double>& v) { return v ? py::object(py::float_(*v)) : py::object(py::none()); }
+py::dict ligne_dict(const LigneEvaluation& o) {
+  py::dict d;
+  d["code"] = o.code;
+  d["conditions"] = o.conditions;
+  if (o.a_courbe) {
+    d["ecarts_courbe"] = tableau(o.ecarts_courbe);
+    d["rms_log"] = o.rms_log;
+    d["biais_log"] = o.biais_log;
+    py::dict f;
+    for (int k = 0; k < N_CRITERES; ++k) f[noms_criteres()[k]] = o.forme[k];
+    d["forme"] = f;
+  }
+  if (o.a_maint) {
+    d["t_maintien"] = tableau(o.t_maintien);
+    d["r_prevu"] = tableau(o.r_prevu);
+    d["r_mesure"] = tableau(o.r_mesure);
+    d["maintien_rms"] = o.maintien_rms;
+    d["maintien_biais"] = o.maintien_biais;
+  }
+  if (o.a_ouv) {
+    d["e_apres_prevu_mm"] = o.e_apres_prevu_mm;
+    d["ecart_mm"] = opt(o.ecart_mm);
+    d["instantane_prevu_mm"] = o.instantane_prevu_mm;
+    d["differe_prevu_mm"] = o.differe_prevu_mm;
+    d["r_ouv"] = o.r_ouv;
+    if (o.instantane_mesure_mm) d["instantane_mesure_mm"] = *o.instantane_mesure_mm;
+    if (o.differe_mesure_mm) d["differe_mesure_mm"] = *o.differe_mesure_mm;
+    if (o.suivi_rms_mm) d["suivi_rms_mm"] = *o.suivi_rms_mm;
+    if (o.remontee_rms_log) d["remontee_rms_log"] = *o.remontee_rms_log;
+  }
+  return d;
+}
+py::dict synthese_dict(const Synthese& s) {
+  py::dict d;
+  d["n"] = s.n;
+  d["courbe_rms_log"] = s.courbe_rms_log;
+  d["courbe_biais_log"] = s.courbe_biais_log;
+  d["maintien_rms"] = s.maintien_rms;
+  d["e_apres_rms_mm"] = s.e_apres_rms_mm;
+  d["e_apres_biais_mm"] = s.e_apres_biais_mm;
+  d["instantane_rms_mm"] = s.instantane_rms_mm;
+  d["differe_rms_mm"] = s.differe_rms_mm;
+  d["suivi_rms_mm"] = s.suivi_rms_mm;
+  d["remontee_rms_log"] = s.remontee_rms_log;
+  if (s.a_forme) {
+    py::dict f;
+    for (int k = 0; k < N_CRITERES; ++k) {
+      py::dict c;
+      c["rms"] = s.forme[k].rms;
+      c["biais"] = s.forme[k].biais;
+      c["n"] = s.forme[k].n;
+      f[noms_criteres()[k]] = c;
+    }
+    d["forme"] = f;
+  }
+  return d;
+}
+std::vector<const Essai*> choisir(const BaseEssais& b, const std::vector<std::string>& codes) {
+  std::vector<const Essai*> E;
+  for (const auto& c : codes) {
+    const Essai* e = b.trouver(c);
+    if (!e) throw std::invalid_argument("essai inconnu : " + c);
+    E.push_back(e);
+  }
+  return E;
+}
 }  // namespace
 
 PYBIND11_MODULE(densif6_core, m) {
@@ -166,4 +240,46 @@ PYBIND11_MODULE(densif6_core, m) {
         },
         py::arg("projet"), py::arg("materiau"), py::arg("modele"), py::arg("essai"), py::arg("segments") = "",
         py::arg("n") = 0, py::arg("dt_charge") = 0.0, py::arg("complet") = false);
+  m.def("evaluer", [](const std::string& pj, const std::string& ma, const std::string& mo, const std::string& dossier,
+                      std::vector<std::string> codes, int parties) {
+    const Modele md = modele(pj, ma, mo);
+    const auto E = choisir(base(dossier), codes);
+    std::vector<LigneEvaluation> L;
+    {
+      py::gil_scoped_release libre;
+      L = evaluer(md, E, parties);
+    }
+    py::list out;
+    for (const auto& o : L) out.append(ligne_dict(o));
+    return py::make_tuple(out, synthese_dict(synthese(L)));
+  }, py::arg("projet"), py::arg("materiau"), py::arg("modele"), py::arg("dossier"), py::arg("codes"),
+     py::arg("parties") = 7);
+  m.def("planchers", [](const std::string& pj, const std::string& dossier) {
+    const Planchers P = planchers(base(dossier).essais, projet_depuis(Json::lire(pj)));
+    py::dict d;
+    d["courbe_rms_log"] = P.courbe_rms_log;
+    d["maintien_rms"] = P.maintien_rms;
+    d["e_apres_rms_mm"] = P.e_apres_rms_mm;
+    d["e_apres_dispersion_mm"] = P.e_apres_dispersion_mm;
+    d["instantane_rms_mm"] = P.instantane_rms_mm;
+    d["differe_rms_mm"] = P.differe_rms_mm;
+    return d;
+  });
+  m.def("calibrer_etape", [](const std::string& pj, const std::string& ma, const std::string& mo,
+                             const std::string& dossier, std::vector<std::string> codes, int i_etape) {
+    const Modele md = modele(pj, ma, mo);
+    const auto E = choisir(base(dossier), codes);
+    ResultatEtape r;
+    {
+      py::gil_scoped_release libre;
+      r = calibrer_etape(E, md, md.projet.cal_etapes.at(static_cast<size_t>(i_etape)));
+    }
+    py::dict d;
+    d["params"] = r.params;
+    d["rms"] = r.rms;
+    d["incertitude_rel"] = r.incertitude_rel;
+    d["en_butee"] = r.en_butee;
+    d["evaluations"] = r.evaluations;
+    return d;
+  });
 }

@@ -15,6 +15,9 @@ add_library(densif6 STATIC
   src/essai.cpp
   src/config.cpp
   src/simulation.cpp
+  src/evaluation.cpp
+  src/levenberg_marquardt.cpp
+  src/calibration.cpp
 )
 target_include_directories(densif6 PUBLIC include)
 find_package(Threads REQUIRED)
@@ -44,7 +47,7 @@ endif()
 option(DENSIF6_TESTS "Construire les tests C++ du moteur" OFF)
 if(DENSIF6_TESTS)
   enable_testing()
-  add_executable(tests_moteur6 tests/main.cpp tests/test_json.cpp tests/test_moteur.cpp)
+  add_executable(tests_moteur6 tests/main.cpp tests/test_json.cpp tests/test_moteur.cpp tests/test_lm.cpp)
   target_include_directories(tests_moteur6 PRIVATE tests)
   target_link_libraries(tests_moteur6 PRIVATE densif6)
   target_compile_definitions(tests_moteur6 PRIVATE DENSIF6_CONTENU="${CMAKE_CURRENT_SOURCE_DIR}/../contenu6")
