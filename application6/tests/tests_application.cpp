@@ -229,6 +229,8 @@ class TestsApplication : public QObject {
     QFile n(QDir(Chemins::contenuUtilisateur()).filePath("parcours/glossaire.json"));
     QVERIFY(n.open(QIODevice::ReadOnly));
     QCOMPARE(n.readAll(), glossaire);
+    v.close();   // Windows refuse de supprimer un fichier ouvert
+    n.close();
     QVERIFY(m->retourPossible());
     QVERIFY2(m->revenirAuContenuLivre().isEmpty(), "retour au contenu livré");
     QVERIFY(!QFile::exists(QDir(Chemins::contenuUtilisateur()).filePath("version.json")));
