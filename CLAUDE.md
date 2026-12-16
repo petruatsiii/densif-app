@@ -1,6 +1,6 @@
 # Règles de travail — densif-app (branche `v6`)
 
-Application de bureau (Windows, macOS, Linux) du modèle 1D de densification thermo-hydro-mécanique du peuplier
+Application de bureau (Windows et Linux ; macOS abandonné à la demande de l'utilisateur le 16/12/2026) du modèle 1D de densification thermo-hydro-mécanique du peuplier
 (TFE UCLouvain), **v6 : Qt Quick 6.8 et C++17, sans Python à l'exécution**. Moteur `moteur6/` (bibliothèque
 `densif6`), interface `application6/` (QML + C++), contenu `contenu6/` (configuration, essais, parcours, références).
 Modèle de référence : `reference_python_v6/` (6.3.4), qui ne sert qu'à comparer. Cahier des charges :
@@ -48,8 +48,9 @@ le décrire dans `ETAT_V6.md` (« Blocages »).
 ## Git
 - Branche `v6`. Commits petits, messages en français. Pousser : `git -c push.negotiate=true push origin v6`.
 - Les sessions ne peuvent pas pousser d'étiquette git : ne pas chercher à contourner.
-- Construction d'essai des trois installateurs : `gh workflow run publication.yml -R petruatsiii/densif-app --ref v6`
-  (installateurs dans les « artifacts » du run). Minutes macOS 10 fois plus chères : seulement aux étapes importantes.
+- Construction d'essai des installateurs (Windows, Linux) : `gh workflow run publication.yml -R petruatsiii/densif-app --ref v6`
+  (installateurs dans les « artifacts » du run).
+  `packaging/macos/` est conservé mais n'est plus construit.
 - Publication d'une version : par l'UTILISATEUR, sur github.com → Releases → « Draft a new release » → étiquette
   v2.N.0 créée sur `v6` → « Publish ». L'étiquette déclenche `publication.yml`, qui joint les installateurs.
 

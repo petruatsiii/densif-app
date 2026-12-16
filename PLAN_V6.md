@@ -16,7 +16,7 @@ Maquettes de direction artistique : `documentation/maquettes_v6/` (section 5).
 | D3 | **Courbes** : Qt Graphs (6.8) ou tracé maison | **Tracé maison** (item C++ dans le scene graph) | Section 4.3 : fluidité avec 54 courbes et un curseur, même rendu dans les deux thèmes, fonctionne en 6.4 comme en 6.8. Le module 2D de Qt Graphs n'est complet que depuis la 6.8. |
 | D4 | **Équations** | SVG produits **pendant le développement** depuis le LaTeX du document (matplotlib mathtext), une version par thème | Qt n'a pas de moteur LaTeX. Aucune dépendance n'est ajoutée à l'exécutable. Les textes restent dans `contenu6/` et se mettent à jour sans recompiler. |
 | D5 | Police à chasse fixe (code, valeurs) | **JetBrains Mono** (licence OFL), embarquée comme Inter | Libre, très lisible, chiffres bien distincts. |
-| D6 | Runner macOS | `macos-15` (`macos-14` retiré par GitHub en décembre 2026), seulement aux revues (W4, W7) et pour W8 | Pendant le v5, `macos-latest` n'a jamais été attribué. |
+| D6 | Runner macOS | abandonné le 16/12/2026 à la demande de l'utilisateur (`macos-14` retiré, `macos-15` jamais attribué) ; avant : seulement aux revues (W4, W7) et pour W8 | Pendant le v5, `macos-latest` n'a jamais été attribué. |
 | D7 | Première version publiée | **2.0.0** (essais de revue : 1.9.x) | Ce que propose le cahier des charges. |
 | D8 | Signature des installateurs | Pas de signature pour 2.0.0 ; une note explique l'avertissement du premier lancement | Il faudrait des certificats payants. |
 | D9 | Direction artistique | Valider « Atelier » (section 5), ou demander des retouches | Pas de code d'interface avant votre accord (cahier des charges, §4). |

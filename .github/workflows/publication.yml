@@ -15,8 +15,6 @@ jobs:
         include:
           - os: windows-latest
             arch: win64_msvc2022_64
-          - os: macos-15
-            arch: clang_64
           - os: ubuntu-22.04
             arch: linux_gcc_64
     runs-on: ${{ matrix.os }}
@@ -70,9 +68,6 @@ jobs:
         run: |
           choco install innosetup -y --no-progress
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DVersion=$env:VERSION packaging\windows\installateur.iss
-      - name: Image disque macOS
-        if: runner.os == 'macOS'
-        run: bash packaging/macos/construire_dmg.sh "$VERSION"
       - name: AppImage Linux
         if: runner.os == 'Linux'
         run: bash packaging/linux/construire_appimage.sh "$VERSION"
@@ -82,7 +77,6 @@ jobs:
           name: installateur-${{ runner.os }}
           path: |
             dist/*.exe
-            dist/*.dmg
             dist/*.AppImage
       - name: Joindre à la version publiée
         if: github.ref_type == 'tag'
@@ -90,5 +84,4 @@ jobs:
         with:
           files: |
             dist/*.exe
-            dist/*.dmg
             dist/*.AppImage
