@@ -1,0 +1,15 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "densif6-core"
+version = "2.0.0"
+description = "Moteur C++ du modèle v6 de densification du peuplier (module de test : croisement avec le Python)"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[tool.scikit-build]
+cmake.build-type = "Release"
+cmake.define = { DENSIF6_PYTHON = "ON", DENSIF6_TESTS = "OFF" }
+wheel.packages = []

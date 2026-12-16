@@ -1,0 +1,699 @@
+{
+  "_aide": "Constantes du modèle v6. Chaque entrée : valeur, unité, étiquette (LIT littérature, DER dérivée, PROP proposition hors références, HYP hypothèse, MES mesurée, CAL calibrée), source (avec page quand elle est connue ; « 🔎 » = page ou valeur exacte à relever dans le texte), raison (pourquoi cette valeur), plage (domaine plausible, utilisé comme bornes de calibration). « fige »: true = ne jamais calibrer (ex. une valeur mesurée par DMA).",
+  "composition": {
+    "_aide": "Fractions massiques de la paroi sèche. Elles pondèrent les deux constituants de la matrice (lignine, hémicelluloses) et fixent la fraction volumique de cellulose.",
+    "cellulose": {
+      "valeur": 0.45,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Balatinecz & Kretschmann 2001, Poplar Culture in North America, ch. 9 (peupliers : cellulose 42–49 %) 🔎 ; même valeur que le v5",
+      "raison": "milieu de la plage publiée pour les peupliers"
+    },
+    "lignine": {
+      "valeur": 0.25,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "idem (lignine 20–25 %) 🔎",
+      "raison": "idem"
+    },
+    "hemicelluloses": {
+      "valeur": 0.2,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "idem (hémicelluloses 18–25 %) 🔎",
+      "raison": "idem"
+    },
+    "fraction_volumique_cellulose": {
+      "valeur": 0.42,
+      "unite": "-",
+      "etiquette": "DER",
+      "source": "fraction massique 0.45 convertie avec les masses volumiques de la cellulose (1.55) et de la matrice (1.40 g/cm³), Kellogg & Wangaard 1969",
+      "raison": "volume occupé par les microfibrilles dans la paroi sèche"
+    }
+  },
+  "transition_vitreuse": {
+    "_aide": "Loi de Kwei (1984) : Tg(M) = (w1 Tg1 + k w2 Tg2)/(w1 + k w2) + q w1 w2, w2 = M/(100 + M). L'eau abaisse la Tg (plastification). Le v6 garde les valeurs de la LITTÉRATURE (le v5 calibrait k et Tg sèche de la lignine) : les tests d'extrapolation en humidité du v5 (E9b) ont montré que ce sont elles qui extrapolent le mieux.",
+    "eau_Tg_C": {
+      "valeur": -137.0,
+      "unite": "°C",
+      "etiquette": "LIT",
+      "source": "Johari, Hallbrucker & Mayer 1987, Nature 330:552",
+      "raison": "Tg de l'eau vitreuse"
+    },
+    "lignine_Tg_sec_C": {
+      "valeur": 205.0,
+      "unite": "°C",
+      "etiquette": "LIT",
+      "plage": [
+        134,
+        235
+      ],
+      "source": "Back & Salmén 1982, Tappi 65(7):107–110 (lignine in situ, bois sec) 🔎",
+      "raison": "lignine EN PLACE dans le bois (et non isolée)"
+    },
+    "lignine_k": {
+      "valeur": 7.171,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage": [
+        6,
+        14
+      ],
+      "source": "Kelley, Rials & Glasser 1987, J. Mater. Sci. 22:617–624, via Morsing 2000 (thèse DTU) tab. 3.3 p. 36",
+      "raison": "plastification de la lignine EN PLACE par l'eau. Littérature (lignine isolée) : 10 ; calibrée sur les courbes de chargement (journal, étape A4 : courbes 0.157 → 0.085). MESURABLE par DMA du bois à plusieurs humidités (la Tg mesurée fixe k).",
+      "valeur_initiale": 10.0,
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    },
+    "lignine_q_K": {
+      "valeur": 585.0,
+      "unite": "K",
+      "etiquette": "LIT",
+      "source": "idem, tab. 3.3 p. 36",
+      "raison": "idem"
+    },
+    "hemicelluloses_Tg_sec_C": {
+      "valeur": 180.0,
+      "unite": "°C",
+      "etiquette": "LIT",
+      "source": "Irvine 1984, Tappi J. 67(5):118, via Morsing 2000 p. 36–38",
+      "raison": "hémicelluloses sèches"
+    },
+    "hemicelluloses_k": {
+      "valeur": 13.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Kelley et al. 1987, via Morsing 2000 tab. 3.3 p. 36",
+      "raison": "les hémicelluloses sont plus plastifiées par l'eau que la lignine",
+      "plage": [
+        2.0,
+        20.0
+      ]
+    },
+    "hemicelluloses_q_K": {
+      "valeur": 355.0,
+      "unite": "K",
+      "etiquette": "LIT",
+      "source": "idem",
+      "raison": "idem"
+    }
+  },
+  "paroi": {
+    "_aide": "Module TRANSVERSE de la paroi (chargée perpendiculairement aux microfibrilles) : cellulose (fibres, Halpin–Tsai) dans une matrice lignine + hémicelluloses (moyenne de Voigt). Chaque constituant relaxe de son module vitreux vers son module caoutchoutique en place selon SON temps de relaxation τ(T*), T* = T − Tg(M) (mobilite). Seuil d'écoulement de la paroi : composante intermoléculaire (Eyring), qui décroît linéairement jusqu'à Tg comme dans les polymères vitreux, lissée sur la largeur w_s.",
+    "E_cellulose_MPa": {
+      "valeur": 27200.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "constante transverse de la cellulose cristalline (Sakurada et al. 1962 ; Mark 1967) utilisée par Cousins et Salmén 🔎 ; même valeur que le v5",
+      "raison": "les microfibrilles ne ramollissent pas dans le domaine 20–170 °C"
+    },
+    "E_lignine_vitreux_MPa": {
+      "valeur": 6700.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "Cousins 1976, Wood Sci. Technol. 10:9–17 : lignine periodate, 6.7 GPa à 3.6 % (T* ≈ −114 °C)",
+      "raison": "module vitreux mesuré loin de la Tg"
+    },
+    "E_hemicelluloses_vitreux_MPa": {
+      "valeur": 8000.0,
+      "unite": "MPa",
+      "etiquette": "LIT",
+      "source": "Cousins 1978, Wood Sci. Technol. 12:161–167 : 8.0 GPa quasi sèches",
+      "raison": "idem"
+    },
+    "T_etoile_ref_C": {
+      "valeur": -114.0,
+      "unite": "°C",
+      "etiquette": "DER",
+      "source": "T* de la mesure de Cousins 1976 (3.6 %, 20 °C) par la loi de Kwei",
+      "raison": "température réduite où les modules vitreux sont donnés"
+    },
+    "pente_vitreuse_module_par_C": {
+      "valeur": 0.0025,
+      "unite": "1/°C",
+      "etiquette": "HYP",
+      "plage": [
+        0.0,
+        0.013
+      ],
+      "source": "polymères vitreux : le module ne baisse que de 20–30 % entre −100 °C et Tg − 20 °C (Ferry 1980, Viscoelastic Properties of Polymers, ch. 2 🔎) ; le v5 a trouvé une pente élastique ≈ 0 (E14)",
+      "raison": "sous Tg le module varie peu avec T (≠ seuil d'écoulement). La pente de la lignine isolée (0.0129, Cousins) est rejetée : elle rendait les couches chaudes trop molles (v5 E4f)"
+    },
+    "rapport_caoutchouc_paroi": {
+      "valeur": 0.1569,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage": [
+        0.01,
+        0.6
+      ],
+      "source": "valeur a priori 0.30 : Salmén 1984 (DMA du bois saturé, perte d'environ deux tiers du module à la transition de la lignine) 🔎 ; Placet et al. 2007 (module divisé par ≈ 2–3) 🔎",
+      "raison": "raideur que la paroi EN PLACE garde au-dessus de Tg (réseau lignine–polysaccharides). Calibrée sur les courbes de chargement ; MESURABLE par DMA transverse du bois humide en température (rapport des modules de stockage au-dessus et au-dessous de la transition)",
+      "valeur_initiale": 0.3,
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "raison_v62": "depuis la v6.2 (hémicelluloses en place), ce rapport ne s'applique qu'à la lignine",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    },
+    "halpin_tsai_xi": {
+      "valeur": 2.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Halpin & Kardos 1976, Polym. Eng. Sci. 16:344–352 : ξ = 2 pour le module transverse de fibres circulaires",
+      "raison": "renforts cylindriques chargés en travers"
+    },
+    "seuil_paroi_MPa": {
+      "valeur": 194.839,
+      "unite": "MPa",
+      "etiquette": "CAL",
+      "plage": [
+        40,
+        800
+      ],
+      "source": "à T* = −100 °C, vitesse de référence. Ordre de grandeur : micro-piliers de paroi (Zhang et al. 2010, Adusumalli et al. 2010 : 120–200 MPa en compression axiale) 🔎",
+      "raison": "seuil d'écoulement intermoléculaire de la paroi (charnières plastiques). Mesurable par micro-compression de paroi",
+      "valeur_initiale": 150.0,
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    },
+    "volume_activation_nm3": {
+      "valeur": 0.7365,
+      "unite": "nm³",
+      "etiquette": "CAL",
+      "plage": [
+        0.1,
+        5.0
+      ],
+      "source": "Hung, Wu & Wu 2019, Polymers 11:1215 : volume d'activation d'Eyring du bois non traité 0.832 nm³ (fluage)",
+      "raison": "sensibilité de l'écoulement à la contrainte : σ_v = k_B T / V*. Mesurable par sauts de vitesse",
+      "valeur_initiale": 0.83,
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    },
+    "largeur_seuil_C": {
+      "valeur": 7.0,
+      "unite": "°C",
+      "etiquette": "DER",
+      "plage": [
+        3,
+        15
+      ],
+      "source": "Salmén 1984 et Placet et al. 2007 : la transition du bois saturé s'étale sur ≈ 30 °C (70–105 °C) → w = 30/4.4",
+      "raison": "raccord lisse du seuil vitreux autour de Tg"
+    },
+    "facteur_matrice_en_place": {
+      "valeur": 0.422,
+      "valeur_initiale": 1.0,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage": [
+        0.1,
+        2.0
+      ],
+      "source": "modules vitreux de Cousins (1976, 1978) mesurés sur lignine et hémicelluloses ISOLÉES ; le module transverse de la paroi en place calculé par Bergander & Salmén 2002 (J. Mater. Sci. 37:151–156) est de l'ordre de 5–8 GPa 🔎, contre 12.8 GPa avec les modules isolés",
+      "raison": "rapport module vitreux de la matrice EN PLACE / module isolé ; la pente élastique des pièces froides H0 était 1.8 fois trop forte (journal A12). Mesurable par nano-indentation transverse de la paroi",
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    },
+    "rapport_caoutchouc_hemicelluloses": {
+      "valeur": 0.01,
+      "unite": "-",
+      "etiquette": "LIT",
+      "plage": [
+        0.001,
+        1.0
+      ],
+      "source": "Cousins 1978, Wood Sci. Technol. 12:161 : module des hémicelluloses isolées ≈ 8 GPa sec, de l'ordre de 10 MPa aux fortes humidités 🔎 (rapport ≈ 10⁻³) ; en place, ancrées aux microfibrilles, un peu plus raides : ordre de grandeur 10⁻²",
+      "raison": "module caoutchoutique / vitreux des hémicelluloses en place. Elles perdent bien plus de raideur que la lignine à leur Tg. Non calibré : calibré sur le réplicat 1, il vaut 0.037 pour un gain de 0.001 en log10 seulement (journal B3). Mesurable par DMA du bois à plusieurs humidités."
+    }
+  },
+  "anatomie": {
+    "_aide": "Deux populations de cellules en série dans l'épaisseur : vaisseaux (paroi mince, gros lumen : s'effondrent d'abord) et fibres (avec rayons et parenchyme). La densité relative des fibres est DÉRIVÉE de la masse volumique de chaque pièce (bilan de masse), celle des vaisseaux vient de leur géométrie. Les seuils de chaque population sont dispersés (log-normale de t/l).",
+    "fraction_vaisseaux": {
+      "valeur": 0.31,
+      "unite": "-",
+      "etiquette": "LIT",
+      "plage": [
+        0.2,
+        0.4
+      ],
+      "source": "Balatinecz & Kretschmann 2001, Poplar Culture in North America, ch. 9 : fibres 53–60 %, vaisseaux 28–34 %, rayons 11–14 % 🔎",
+      "raison": "fraction volumique des vaisseaux (milieu de la plage)"
+    },
+    "diametre_vaisseaux_um": {
+      "valeur": 65.0,
+      "unite": "µm",
+      "etiquette": "LIT",
+      "source": "Richter & Dallwitz 2000, Commercial timbers, Populus spp. : diamètre tangentiel moyen 40–65–95 µm",
+      "raison": "valeur moyenne du genre"
+    },
+    "paroi_vaisseaux_um": {
+      "valeur": 2.5,
+      "unite": "µm",
+      "etiquette": "HYP",
+      "plage": [
+        1.5,
+        4.0
+      ],
+      "source": "parois de vaisseaux de peuplier minces (2–3 µm) ; à mesurer sur coupes 🔎",
+      "raison": "fixe ρr des vaisseaux = 1 − (1 − 2t/D)² ≈ 0.15"
+    },
+    "dispersion_t_sur_l": {
+      "valeur": 0.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "source": "coefficient de variation de l'épaisseur de paroi des fibres de peuplier ≈ 15–25 % (mesures anatomiques usuelles) 🔎",
+      "raison": "0 : le plateau mesuré est plat. Dans un solide cellulaire, l'effondrement se propage par bandes à la contrainte de PROPAGATION (Gibson & Ashby 1997, ch. 5 🔎), pas cellule par cellule : la dispersion des parois ne se voit pas sur la courbe. Calibrée, elle va en butée basse (journal, étape A3). Option conservée (> 0 : classes de Gauss–Hermite)."
+    },
+    "n_classes": {
+      "valeur": 3,
+      "unite": "-",
+      "etiquette": "DER",
+      "source": "quadrature de Gauss–Hermite (3 ou 5 points)",
+      "raison": "représente la log-normale de t/l ; 3 points suffisent (écart < 1 % sur la courbe, test convergence), 5 points disponibles"
+    }
+  },
+  "cellules": {
+    "_aide": "Nid d'abeilles hexagonal chargé dans son plan (Gibson & Ashby 1997, Cellular Solids, 2e éd., ch. 4) : t/l = (√3/2) ρr. Trois mécanismes : flexion des parois (élastique), effondrement (le plus faible des deux : flambement élastique ; charnières plastiques + rappel élastique du réseau), contact des parois (densification).",
+    "C_module": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Gibson & Ashby 1997, ch. 10 (bois) : en direction RADIALE, les rayons ligneux raidissent la structure et le module varie comme Es (ρ/ρs)² au lieu de (ρ/ρs)³ (nid d'abeilles, direction tangentielle) 🔎 ; recoupement : E_R ≈ 0.1 E_L ≈ 0.7–0.9 GPa pour un peuplier de 0.37 (Wood Handbook 2010, tab. 5-1) 🔎",
+      "raison": "E* = C_E Es ρr^n_E ; le nid d'abeilles seul (1.49 Es ρr³) donnait une pente élastique 3 fois trop faible (niveau 0)"
+    },
+    "C_flambement": {
+      "valeur": 0.22,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Gibson & Ashby 1997, éq. 4.37 : σ_el = 0.22 Es (t/l)³ 🔎",
+      "raison": "flambement élastique des parois verticales"
+    },
+    "C_plastique": {
+      "valeur": 0.6667,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Gibson & Ashby 1997, éq. 4.43 : σ_pl = (2/3) σys (t/l)² 🔎",
+      "raison": "charnières plastiques"
+    },
+    "D_densification": {
+      "valeur": 2.3,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Gibson & Ashby 1997 (densification des mousses) ; même valeur que le v5",
+      "raison": "amplitude du contact des parois : σ_d = (σ_c/D) ε/(ε_D − ε)"
+    },
+    "alpha_compaction": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "DER",
+      "plage": [
+        0.9,
+        1.4
+      ],
+      "source": "ε_D = 1 − α ρr ; α = 1 : compaction complète à la masse volumique de la paroi (le v5 calibre 1.04 ; Gibson & Ashby : 1.4 pour les mousses)",
+      "raison": "limite géométrique : il ne reste plus de lumen"
+    },
+    "rho_paroi": {
+      "valeur": 1500.0,
+      "unite": "kg/m³",
+      "etiquette": "LIT",
+      "source": "Kellogg & Wangaard 1969, Wood Fiber 1:180–204",
+      "raison": "masse volumique de la paroi sèche"
+    },
+    "exposant_min": {
+      "valeur": 4.0,
+      "unite": "-",
+      "etiquette": "HYP",
+      "source": "raccord lisse entre flambement et charnières, (a^-n + b^-n)^(-1/n)",
+      "raison": "évite un coude numérique ; n = 4 donne < 16 % d'écart au minimum strict"
+    },
+    "exposant_module": {
+      "valeur": 2.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "idem (direction radiale)",
+      "raison": "⚠ suppose une compression RADIALE des pièces (à confirmer) ; en tangentiel : 3"
+    },
+    "dispersion_densite_locale": {
+      "valeur": 0.2,
+      "unite": "-",
+      "etiquette": "LIT",
+      "plage": [
+        0.05,
+        0.4
+      ],
+      "source": "coefficient de variation de l'épaisseur de paroi / de la densité locale des fibres de peuplier ≈ 15–25 % 🔎 (à mesurer sur coupes ou par densitométrie X)",
+      "raison": "la contrainte de propagation des bandes d'effondrement est celle de la cellule moyenne (coude net mesuré), mais chaque cellule se bloque à sa propre densité : 1 − ε_D ∝ ρr local"
+    },
+    "rho_reference": {
+      "valeur": 365.0,
+      "unite": "kg/m³",
+      "etiquette": "MES",
+      "plage": [
+        300,
+        450
+      ],
+      "source": "masse volumique anhydre moyenne des pièces de la phase A (lot étudié)",
+      "raison": "point de référence de la densité porteuse ; sans effet si κ = 1"
+    },
+    "exposant_densite_porteuse": {
+      "valeur": 1.0,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage": [
+        0.0,
+        1.0
+      ],
+      "source": "Gibson & Ashby 1997 (κ = 1, nid d'abeilles pur) ; entre planches d'un même arbre, la densité varie aussi par la proportion de vaisseaux, le bois juvénile/mature et les extractibles 🔎",
+      "raison": "part de l'écart de densité entre planches portée par l'épaisseur des parois. Mesurable sur micrographies (t/l en fonction de la densité de la planche).",
+      "remarque": "option inactive par défaut : cette constante n'intervient pas"
+    }
+  },
+  "memoire": {
+    "_aide": "Mémoire de forme : la part ÉLASTIQUE de l'écrasement (parois flambées, réseau caoutchoutique, contacts des parois) exerce une contrainte de rappel σ_B. À l'ouverture, elle ramène les cellules si elle dépasse la contrainte appliquée plus le seuil dissipatif (couches caoutchoutiques : tout de suite ; couches vitreuses : gelées). La fixation (scission et reformation des liaisons du réseau, hydrolyse, plus rapide avec l'eau et la température) et le séchage sous charge (mécanosorption) effacent cette mémoire : c'est le MÊME mécanisme qui relaxe la contrainte pendant le maintien et qui supprime la recouvrance (le v5 l'avait constaté : recouvrance ∝ force restante, corrélation 0.96).",
+    "tau_fixation_vapeur_180C_s": {
+      "valeur": 5.3028,
+      "unite": "s",
+      "etiquette": "CAL",
+      "plage": [
+        0.1,
+        20000
+      ],
+      "source": "ordre de grandeur : fixation permanente d'une compression transverse en 10 min de vapeur saturée à 180 °C, ou 20 h de chaleur sèche (Inoue et al. 1993, Wood Fiber Sci. 25:224–235 ; Dwianto et al. 1996) → τ ≈ 200 s. Ces essais jugent la fixation par une recouvrance à l'eau bouillante (critère beaucoup plus sévère que la recouvrance libre de 70 s des essais de presse) : la valeur effective peut être nettement plus courte.",
+      "raison": "temps de fixation du réseau en atmosphère saturée ; mesurable par essais de recouvrance après étuvage",
+      "valeur_initiale": 200.0,
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    },
+    "rapport_sec_vapeur": {
+      "valeur": 120.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "idem : 20 h à sec contre 10 min sous vapeur, à 180 °C",
+      "raison": "la fixation est une hydrolyse : 1/τ = a_w/τ_vapeur + 1/τ_sec"
+    },
+    "Ea_fixation_kJ_mol": {
+      "valeur": 81.0,
+      "unite": "kJ/mol",
+      "etiquette": "LIT",
+      "plage": [
+        50,
+        150
+      ],
+      "source": "Peuplier (P. cathayana) : énergie d'activation apparente de la relaxation 120–180 °C, 81.4 kJ/mol, attribuée à la dégradation des hémicelluloses et de la lignine (Wood Sci. Technol., doi 10.1007/s00226-010-0322-x) 🔎",
+      "raison": "dépendance en température de la fixation"
+    },
+    "fraction_contacts_elastiques": {
+      "valeur": 0.5899,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage": [
+        0.01,
+        1.0
+      ],
+      "source": "aucune valeur publiée pour le peuplier ; auto-collage des parois de bois humide comprimé à chaud (liaisons hydrogène entre surfaces en contact : Navi & Sandberg 2012, Thermo-Hydro-Mechanical Processing of Wood, ch. 6 🔎)",
+      "raison": "part de la contrainte de contact des parois qui reste élastique (non collée) et ramène la pièce à l'ouverture. Les deux extrêmes encadrent la mesure (1 : recouvrance trop forte ; 0 : aucune recouvrance, journal étape A6). Calibrée sur les épaisseurs après sortie ; mesurable par des essais de recouvrance (pièces chargées puis libérées sans maintien).",
+      "valeur_initiale": 0.5,
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    },
+    "rapport_relaxation_reseau": {
+      "valeur": 1000.0,
+      "valeur_initiale": 1000.0,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage": [
+        10,
+        10000000.0
+      ],
+      "source": "temps terminal d'un réseau polymère / temps segmental : 10²–10⁵ selon la densité de liaisons (Ferry 1980, ch. 13 🔎)",
+      "raison": "au-dessus de Tg, le réseau lignine–hémicelluloses relaxe sa contrainte par échange de liaisons hydrogène, au rythme de la mobilité τ(T*) : la mémoire d'une couche caoutchoutique s'efface plus vite",
+      "remarque": "option inactive par défaut : cette constante n'intervient pas"
+    },
+    "dispersion_fixation": {
+      "valeur": 1.1931,
+      "valeur_initiale": 1.5,
+      "unite": "-",
+      "etiquette": "CAL",
+      "source": "les liaisons du réseau n'ont pas toutes la même énergie : une distribution log-normale des temps de relaxation donne une relaxation en exponentielle étirée (Kohlrausch–Williams–Watts ; Lindsey & Patterson 1980, J. Chem. Phys. 73:3348 🔎) ; le v5 mesurait β ≈ 0.38 sur les maintiens",
+      "raison": "0 : la dispersion calibrée variait de 50 % d'un pli à l'autre pour un gain faible (journal A14, CV4) ; option conservée",
+      "plage": [
+        0.05,
+        4.0
+      ],
+      "calibration": "v6.1 : phase A (54 pièces, 20 mm/min), 2 tours, maillage de Tchebychev, 10/12/2026 — dernier pli de la validation 2026-12-10_042304",
+      "calibre_v63": "validation croisée v6.3 finale, pli « autres phases » (54 pièces de la phase A)"
+    }
+  },
+  "mecanosorption": {
+    "mu": {
+      "valeur": 0.10000001557370543,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage": [
+        0.1,
+        40
+      ],
+      "source": "complaisance mécanosorptive de paroi m_p ≈ 0.12–0.17 GPa⁻¹ par unité d'humidité (Salinas et al. 2022, BioResources 17:1047–1061, eucalyptus) × module vitreux de paroi ≈ 10 GPa → μ ≈ 1.6 (ordre de grandeur, autre essence)",
+      "raison": "NON IDENTIFIABLE avec ces essais (journal V4) : en butée basse (0.1) dans les 3 plis, sensibilité nulle sur les courbes, les maintiens et les épaisseurs. Figé à 0.1 (mécanosorption pratiquement absente du modèle actuel). À mesurer par un essai de fluage pendant un séchage ; la valeur a priori (paroi d'eucalyptus, Salinas et al. 2022) serait ≈ 1.6.",
+      "valeur_initiale": 1.6,
+      "calibration": "phase A (54 pièces, 20 mm/min), 2 tours, 09/12/2026 — dernier pli de la validation 2026-12-09_013357",
+      "fige": true
+    }
+  },
+  "thermique": {
+    "_aide": "Wood Handbook 2010 (FPL-GTR-190), ch. 4 : conductivité éq. 4-15 avec la densité LOCALE de la couche (elle augmente quand la couche se densifie), chaleur massique éq. 4-16a à 4-18. Mêmes valeurs que le v5.",
+    "conductivite_A": {
+      "valeur": 0.01864,
+      "unite": "W/(m K)",
+      "etiquette": "LIT",
+      "source": "Wood Handbook 2010, éq. 4-15"
+    },
+    "conductivite_B": {
+      "valeur": 0.1941,
+      "unite": "W/(m K)",
+      "etiquette": "LIT",
+      "source": "idem"
+    },
+    "conductivite_C": {
+      "valeur": 0.004064,
+      "unite": "W/(m K %)",
+      "etiquette": "LIT",
+      "source": "idem"
+    },
+    "c0_a": {
+      "valeur": 0.1031,
+      "unite": "kJ/(kg K)",
+      "etiquette": "LIT",
+      "source": "Wood Handbook 2010, éq. 4-16a"
+    },
+    "c0_b": {
+      "valeur": 0.003867,
+      "unite": "kJ/(kg K²)",
+      "etiquette": "LIT",
+      "source": "idem"
+    },
+    "c_eau": {
+      "valeur": 4.18,
+      "unite": "kJ/(kg K)",
+      "etiquette": "LIT",
+      "source": "idem"
+    },
+    "Ac_b1": {
+      "valeur": -0.06191,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Wood Handbook 2010, éq. 4-18"
+    },
+    "Ac_b2": {
+      "valeur": 0.000236,
+      "unite": "1/K",
+      "etiquette": "LIT",
+      "source": "idem"
+    },
+    "Ac_b3": {
+      "valeur": -0.000133,
+      "unite": "1/%",
+      "etiquette": "LIT",
+      "source": "idem"
+    }
+  },
+  "eau": {
+    "_aide": "Équilibre eau liée ⇄ vapeur des lumens (isotherme), chaleur de désorption, transport de la vapeur vers les bords (diffusion dans l'air des lumens + écoulement de Darcy si la vapeur dépasse la pression atmosphérique) par les vaisseaux encore ouverts. La vitesse de sortie est le premier mode de la diffusion dans le plan L × W (aucun temps ajusté).",
+    "chaleur_sorption_0_kJ_kg": {
+      "valeur": 1172.0,
+      "unite": "kJ/kg",
+      "etiquette": "LIT",
+      "source": "Skaar 1988, Wood–Water Relations, ch. 4 : chaleur différentielle de sorption Q = 1172 exp(−0.14 M) kJ/kg 🔎",
+      "raison": "énergie de liaison de l'eau liée, en plus de la chaleur de vaporisation"
+    },
+    "chaleur_sorption_decroissance_par_pct": {
+      "valeur": 0.14,
+      "unite": "1/%",
+      "etiquette": "LIT",
+      "source": "idem 🔎"
+    },
+    "diffusivite_vapeur_air_273K_m2_s": {
+      "valeur": 2.2e-05,
+      "unite": "m²/s",
+      "etiquette": "LIT",
+      "source": "Schirmer 1938, D_va = 2.20·10⁻⁵ (T/273.15)^1.75 (p_atm/p), via Siau 1995, Transport Processes in Wood 🔎",
+      "raison": "diffusion de la vapeur dans l'air des lumens"
+    },
+    "permeabilite_longitudinale_m2": {
+      "valeur": 1e-11,
+      "unite": "m²",
+      "etiquette": "LIT",
+      "plage": [
+        1e-13,
+        2e-10
+      ],
+      "source": "perméabilité spécifique longitudinale au gaz des peupliers : 10⁻¹³ à 1.6·10⁻¹⁰ m² (Taghiyari et al. ; Efhami et al. 2011, P. nigra) ; Hagen–Poiseuille avec 45 vaisseaux/mm² de 60 µm : 1.4·10⁻¹¹ m²",
+      "raison": "les vaisseaux sont des tubes ouverts le long du fil : la vapeur en surpression s'échappe presque instantanément tant qu'ils sont ouverts"
+    },
+    "facteur_transverse": {
+      "valeur": 0.02,
+      "unite": "-",
+      "etiquette": "HYP",
+      "plage": [
+        0.001,
+        0.1
+      ],
+      "source": "diffusion transverse ≈ 1/50 de la longitudinale (passage par les ponctuations ; ordre de grandeur Siau 1995 🔎)",
+      "raison": "sortie de la vapeur par les faces latérales (largeur W)"
+    },
+    "viscosite_gaz_Pa_s": {
+      "valeur": 1.5e-05,
+      "unite": "Pa s",
+      "etiquette": "LIT",
+      "source": "vapeur d'eau vers 130–170 °C (tables de propriétés de l'eau)"
+    },
+    "exposant_fermeture": {
+      "valeur": 3.0,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "écoulement dans un tube aplati (fente) : débit ∝ ouverture³ (Poiseuille plan) ; Kozeny–Carman ∝ porosité³",
+      "raison": "la perméabilité chute quand les vaisseaux s'effondrent"
+    },
+    "vapeur_ambiante_kg_m3": {
+      "valeur": 0.0087,
+      "unite": "kg/m³",
+      "etiquette": "HYP",
+      "source": "air du laboratoire à 20 °C, 50 % HR (l'enceinte chauffe cet air sans y ajouter d'eau)",
+      "raison": "concentration de vapeur loin de la pièce"
+    },
+    "isotherme_T_max_C": {
+      "valeur": 100.0,
+      "unite": "°C",
+      "etiquette": "HYP",
+      "source": "Hailwood–Horrobin (Simpson 1973) jusqu'à 100 °C ; au-delà, prolongement linéaire de la baisse 80–100 °C à humidité relative fixée (démarche de Simpson & Rosen 1981, Wood Fiber 13:150–158 🔎) : à 150 °C et 90 % HR, ≈ 9 % au lieu de 14 % (v6.0)",
+      "raison": "le bois chaud retient moins d'eau : la même humidité donne une vapeur plus forte, donc un séchage plus fort des couches chaudes (v6.0 : courbe figée à 100 °C, HYP)"
+    },
+    "facteur_diffusion_transverse": {
+      "valeur": 10.0,
+      "unite": "-",
+      "etiquette": "CAL",
+      "plage": [
+        1.0,
+        1000.0
+      ],
+      "source": "Siau 1984/1995 : la diffusion transverse du bois combine l'eau liée des parois et la vapeur des lumens ; pour un bois léger (porosité ≈ 0.75) à 95 °C, la voie vapeur domine et le coefficient total dépasse nettement celui de l'eau liée seule 🔎",
+      "raison": "D_transverse = facteur × D_eau liée (Siau). Choisi par balayage sur les 54 pièces (1 / 3 / 10 / 30 → courbe 0.074 / 0.075 / 0.064 / 0.074 ; optimum plat entre 3 et 30). Mesurable : cinétique de séchage d'une pièce pesée toutes les heures à 95 °C.",
+      "calibration": "balayage (pas moindres carrés) : 1 / 3 / 10 / 30"
+    }
+  },
+  "mobilite": {
+    "_aide": "Temps de relaxation segmentaire de la matrice τ(T*) : WLF au-dessus de Tg, Arrhenius en dessous (raccordés à Tg, où τ = 100 s). Le module de chaque constituant dépend du TEMPS d'observation t : E(T*, t) = E_r + (E_g − E_r)/(1 + t/τ(T*)) (relaxation de Debye). La réponse élastique est rapide (t_el ≈ 0.6 s : 1 % de déformation à la vitesse de référence) ; l'effondrement est lent (t_eff = 1/ε̇_ref = 60 s). Une couche près de Tg est donc raide en élastique mais molle à l'effondrement : c'est la séparation des deux modules que le v5 avait dû ajouter (E14), ici déduite d'une seule loi.",
+    "tau_Tg_s": {
+      "valeur": 100.0,
+      "unite": "s",
+      "etiquette": "LIT",
+      "source": "convention : τ(Tg) ≈ 100 s (Angell 1995, Science 267:1924–1935 ; Ediger, Angell & Nagel 1996, J. Phys. Chem. 100:13200–13212)",
+      "raison": "définit Tg comme la température où le temps de relaxation vaut ≈ 100 s (calorimétrie lente, comme les Tg de Kwei)"
+    },
+    "C1_WLF": {
+      "valeur": 17.44,
+      "unite": "-",
+      "etiquette": "LIT",
+      "source": "Williams, Landel & Ferry 1955, J. Am. Chem. Soc. 77:3701–3707 (constantes « universelles » rapportées à Tg)",
+      "raison": "polymères amorphes au-dessus de Tg ; utilisées pour le bois humide par Placet et al. 2007 🔎"
+    },
+    "C2_WLF_K": {
+      "valeur": 51.6,
+      "unite": "K",
+      "etiquette": "LIT",
+      "source": "idem",
+      "raison": "idem"
+    },
+    "Ea_sous_Tg_kJ_mol": {
+      "valeur": 350.0,
+      "unite": "kJ/mol",
+      "etiquette": "LIT",
+      "plage": [
+        100,
+        600
+      ],
+      "source": "énergie d'activation apparente du ramollissement de la lignine en place : quelques centaines de kJ/mol (Salmén 1984 ; Guo et al. 2017, Holzforschung 71:455–460) 🔎",
+      "raison": "relaxation sous Tg, raccordée à WLF à Tg"
+    },
+    "temps_elastique_s": {
+      "valeur": 0.6,
+      "unite": "s",
+      "etiquette": "DER",
+      "source": "1 % de déformation (limite élastique mesurée, v5 E14) à ε̇_ref = 1/60 s⁻¹",
+      "raison": "temps d'observation de la réponse élastique"
+    },
+    "temps_effondrement_s": {
+      "valeur": 60.0,
+      "unite": "s",
+      "etiquette": "DER",
+      "source": "1/ε̇_ref",
+      "raison": "temps d'observation de l'effondrement (écoulement des parois)"
+    },
+    "exposant_spectre_relaxation": {
+      "valeur": 0.4,
+      "unite": "-",
+      "etiquette": "LIT",
+      "plage": [
+        0.15,
+        1.0
+      ],
+      "source": "relaxations non exponentielles des polymères amorphes : exposant d'étirement β ≈ 0.3–0.5 (Böhmer, Ngai, Angell & Plazek 1993, J. Chem. Phys. 99:4201 🔎) ; transition vitreuse de la lignine en place étalée sur 40–60 K en DMA (Salmén 1984 🔎)",
+      "raison": "E(t) = E_r + (E_g − E_r)/(1 + (t/τ)^β) : la transition vitreuse s'étale sur un spectre de temps de relaxation ; avec β = 1 (Debye) le module bascule sur ≈ 10 K et la pente élastique devient très sensible à un point d'humidité"
+    }
+  },
+  "_aide_valeur_initiale": "« valeur_initiale » : valeur de la littérature (ou estimation a priori) d'une constante calibrée, utilisée par « python main.py niveau0 » (modèle sans aucun ajustement) et comme point de départ de la calibration.",
+  "contacts": {
+    "_aide": "Contact des parois densifiées par leurs aspérités (Greenwood & Williamson 1966) : la raideur du contact croît avec la charge, d'où un retour élastique instantané et logarithmique quand la force baisse, ε_ct = λ ln(1 + σ/σ0), sur la fraction de lumens fermés et la part non collée. λ = rugosité de la paroi / diamètre de la cellule (une couche de contacts par cellule).",
+    "rugosite_paroi_um": {
+      "valeur": 0.5,
+      "unite": "µm",
+      "etiquette": "HYP",
+      "plage": [
+        0.05,
+        3.0
+      ],
+      "source": "rugosité de la surface des lumens (paroi S3, verrues) : de l'ordre de 0.1 à 1 µm (mesures AFM sur bois) 🔎",
+      "raison": "hauteur caractéristique des aspérités qui se touchent quand les lumens se ferment ; mesurable par AFM ou profilométrie",
+      "valeur_initiale": 0.5
+    },
+    "diametre_cellule_um": {
+      "valeur": 20.0,
+      "unite": "µm",
+      "etiquette": "LIT",
+      "source": "fibres de peuplier : diamètre ≈ 20–25 µm (Balatinecz & Kretschmann 2001, ch. 9 🔎)",
+      "raison": "une couche de contacts par épaisseur de cellule"
+    },
+    "contrainte_adhesion_MPa": {
+      "valeur": 0.05,
+      "unite": "MPa",
+      "etiquette": "HYP",
+      "plage": [
+        0.005,
+        0.5
+      ],
+      "source": "raideur résiduelle des contacts à charge nulle (adhésion) ; la recouvrance mesurée reste logarithmique jusqu'à 200 N (0.08 MPa) : σ0 ≲ 0.08 MPa",
+      "raison": "évite une souplesse infinie à charge nulle"
+    }
+  }
+}
