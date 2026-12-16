@@ -32,12 +32,21 @@ BUILD_PY = RACINE / "build" / "module_python"
 ENV_SANS_ECRAN = {"QT_QPA_PLATFORM": "offscreen", "PYTHONIOENCODING": "utf-8"}
 
 
+QT_BIN: str | None = None   # dossier bin de Qt, ajouté au PATH des exécutables lancés (DLL sous Windows)
+
+
 def lancer(cmd: list[str], cwd: Path, env: dict | None = None, delai: float | None = None) -> tuple[int, str, float]:
     t0 = time.perf_counter()
+    e = {**os.environ, **(env or {})}
+    if QT_BIN:
+        e["PATH"] = QT_BIN + os.pathsep + e.get("PATH", "")
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           env={**os.environ, **(env or {})}, timeout=delai)
-        return r.returncode, r.stdout + r.stderr, time.perf_counter() - t0
+                           env=e, timeout=delai)
+        sortie = r.stdout + r.stderr
+        if r.returncode:   # code de sortie lisible (sous Windows, 0xC0000135 = DLL introuvable)
+            sortie += f"\n[{Path(cmd[0]).name} : code de sortie {r.returncode} (0x{r.returncode & 0xFFFFFFFF:08X})]"
+        return r.returncode, sortie, time.perf_counter() - t0
     except subprocess.TimeoutExpired as e:
         return 124, f"délai dépassé ({delai} s)\n{e.stdout or ''}{e.stderr or ''}", time.perf_counter() - t0
     except FileNotFoundError as e:
@@ -106,7 +115,10 @@ def famille_application(a) -> tuple[int, str, str, float]:
         codes |= code
         sorties += o
         t += dt
-    return codes, bilan_qttest(sorties), sorties, t
+    bilan = bilan_qttest(sorties)
+    if bilan == "?":
+        bilan = (sorties.strip().splitlines() or ["aucune sortie"])[-1]
+    return codes, bilan, sorties, t
 
 
 def famille_croisement(a) -> tuple[int, str, str, float]:
@@ -163,6 +175,9 @@ def main() -> int:
     ap.add_argument("--qt", help="dossier d'installation de Qt 6.8 (CMAKE_PREFIX_PATH)")
     a = ap.parse_args()
     a.qt = a.qt or os.environ.get("DENSIF_QT")
+    global QT_BIN
+    if a.qt and (Path(a.qt) / "bin").is_dir():
+        QT_BIN = str(Path(a.qt) / "bin")
     familles = {"cpp": famille_cpp, "application": famille_application, "croisement": famille_croisement,
                 "contenu": famille_contenu, "reference": famille_reference}
     choix = [a.famille] if a.famille else [f for f in familles if not (a.rapide and f == "reference")]

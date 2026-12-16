@@ -48,7 +48,10 @@ int main(int argc, char* argv[]) {
 
 #ifdef Q_OS_WIN
   // Application fenêtrée : en ligne de commande, les messages vont à la console qui l'a lancée.
-  if ((args.isSet(verifier) || args.isSet(nonRegression)) && AttachConsole(ATTACH_PARENT_PROCESS)) {
+  // (seulement si la sortie n'est pas déjà redirigée vers un fichier ou un tube)
+  const HANDLE sortie = GetStdHandle(STD_OUTPUT_HANDLE);
+  const bool redirigee = sortie && sortie != INVALID_HANDLE_VALUE && GetFileType(sortie) != FILE_TYPE_UNKNOWN;
+  if ((args.isSet(verifier) || args.isSet(nonRegression)) && !redirigee && AttachConsole(ATTACH_PARENT_PROCESS)) {
     freopen("CONOUT$", "w", stdout);
     freopen("CONOUT$", "w", stderr);
   }
