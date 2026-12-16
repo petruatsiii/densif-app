@@ -42,7 +42,10 @@ Column {
                 Repeater {
                     model: a.colonnes
                     Shape {
+                        id: cellule
                         required property int index
+                        readonly property real w: a.largeurCellule - 4
+                        readonly property real hh: rang.h - 2
                         x: index * a.largeurCellule + (rang.index % 2) * a.largeurCellule / 2
                         width: a.largeurCellule
                         height: rang.h
@@ -50,15 +53,13 @@ Column {
                             strokeColor: Theme.bois
                             strokeWidth: 1.6
                             fillColor: Qt.rgba(Theme.bois.r, Theme.bois.g, Theme.bois.b, 0.08 + 0.3 * rang.xr)
-                            readonly property real w: a.largeurCellule - 4
-                            readonly property real hh: rang.h - 2
-                            startX: 2 + w / 2; startY: 1
-                            PathLine { x: 2 + w; y: 1 + hh * 0.28 }
-                            PathLine { x: 2 + w; y: 1 + hh * 0.72 }
-                            PathLine { x: 2 + w / 2; y: 1 + hh }
-                            PathLine { x: 2; y: 1 + hh * 0.72 }
-                            PathLine { x: 2; y: 1 + hh * 0.28 }
-                            PathLine { x: 2 + w / 2; y: 1 }
+                            startX: 2 + cellule.w / 2; startY: 1
+                            PathLine { x: 2 + cellule.w; y: 1 + cellule.hh * 0.28 }
+                            PathLine { x: 2 + cellule.w; y: 1 + cellule.hh * 0.72 }
+                            PathLine { x: 2 + cellule.w / 2; y: 1 + cellule.hh }
+                            PathLine { x: 2; y: 1 + cellule.hh * 0.72 }
+                            PathLine { x: 2; y: 1 + cellule.hh * 0.28 }
+                            PathLine { x: 2 + cellule.w / 2; y: 1 }
                         }
                     }
                 }

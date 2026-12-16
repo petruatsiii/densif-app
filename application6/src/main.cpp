@@ -11,6 +11,10 @@
 #include <QTimer>
 
 #include <cstdio>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 #include "chemins.h"
 #include "donnees.h"
@@ -42,6 +46,13 @@ int main(int argc, char* argv[]) {
   args.process(app);
   if (args.isSet(contenu)) Chemins::forcerContenu(QDir(args.value(contenu)).absolutePath());
 
+#ifdef Q_OS_WIN
+  // Application fenêtrée : en ligne de commande, les messages vont à la console qui l'a lancée.
+  if ((args.isSet(verifier) || args.isSet(nonRegression)) && AttachConsole(ATTACH_PARENT_PROCESS)) {
+    freopen("CONOUT$", "w", stdout);
+    freopen("CONOUT$", "w", stderr);
+  }
+#endif
   if (args.isSet(verifier)) return Verification::verifier(stdout);
   if (args.isSet(nonRegression)) return Verification::nonRegression(stdout);
 

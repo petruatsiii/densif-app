@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Lance TOUS les tests de l'application et écrit resultats/tests_<date>/RAPPORT_TESTS.md.
+"""Lance TOUS les tests du v6 et écrit resultats/tests_<date>/RAPPORT_TESTS.md.
 
-  python outils/tests.py              # tout, tests lents de la référence compris
-  python outils/tests.py --rapide     # sans les tests lents (référence Python, validation croisée complète)
-  python outils/tests.py --famille croisement   # une seule famille : cpp, croisement, application, reference
+  python outils/tests.py                 # tout, tests lents compris
+  python outils/tests.py --rapide        # sans les tests lents (validation croisée complète, référence Python)
+  python outils/tests.py --famille cpp   # une seule famille : cpp, application, croisement, contenu, reference
+  python outils/tests.py --qt /chemin/vers/Qt/6.8.x/<compilateur>   # si CMake ne trouve pas Qt tout seul
 
 Familles :
-  cpp          tests unitaires du moteur C++ (compilés avec CMake, outil maison tests_cpp/verif.hpp)
-  croisement   moteur C++ contre moteur Python de référence (tolérances : PLAN.md, « Tolérances »)
-  application  démarrage de l'interface, pages, accès aux moteurs (sans écran : QT_QPA_PLATFORM=offscreen)
-  reference    les tests du projet Python de référence (reference_python/test.py), inchangés
-Code de sortie 0 si tout passe.
+  cpp          construction CMake (moteur6 + application6), tests C++ du moteur (tests_moteur6)
+  application  tests Qt Test (tests_application) et Qt Quick Test (tests_qml), sans écran
+  croisement   moteur C++ (module densif6_core) contre reference_python_v6 (pytest, tests_croisement6)
+  contenu      densif --verifier et densif --non-regression (72 pièces contre contenu6/references/)
+  reference    les tests du modèle Python de référence (reference_python_v6/test.py), inchangés (lents)
+Code de sortie 0 si tout passe. Qt est cherché dans --qt, puis dans les variables Qt6_DIR / CMAKE_PREFIX_PATH.
 """
 from __future__ import annotations
 
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -24,70 +27,151 @@ from datetime import datetime
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-BUILD = RACINE / "build" / "tests_cpp"
+BUILD = RACINE / "build" / "tests"
+BUILD_PY = RACINE / "build" / "module_python"
+ENV_SANS_ECRAN = {"QT_QPA_PLATFORM": "offscreen", "PYTHONIOENCODING": "utf-8"}
 
 
-def lancer(cmd: list[str], cwd: Path, env: dict | None = None) -> tuple[int, str, float]:
+def lancer(cmd: list[str], cwd: Path, env: dict | None = None, delai: float | None = None) -> tuple[int, str, float]:
     t0 = time.perf_counter()
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       env={**os.environ, **(env or {})})
-    return r.returncode, r.stdout + r.stderr, time.perf_counter() - t0
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, **(env or {})}, timeout=delai)
+        return r.returncode, r.stdout + r.stderr, time.perf_counter() - t0
+    except subprocess.TimeoutExpired as e:
+        return 124, f"délai dépassé ({delai} s)\n{e.stdout or ''}{e.stderr or ''}", time.perf_counter() - t0
+    except FileNotFoundError as e:
+        return 127, str(e), time.perf_counter() - t0
 
 
-def bilan_pytest(sortie: str) -> str:
-    m = re.findall(r"=+ (.*?) in [\d.]+s", sortie)
-    return m[-1] if m else sortie.strip().splitlines()[-1] if sortie.strip() else "?"
+def options_cmake(qt: str | None) -> list[str]:
+    o = ["-DCMAKE_BUILD_TYPE=Release", "-DDENSIF6_TESTS=ON"]
+    if qt:
+        o.append(f"-DCMAKE_PREFIX_PATH={qt}")
+    if shutil.which("ninja"):
+        o += ["-G", "Ninja"]
+    return o
 
 
-def famille_cpp() -> tuple[int, str, str, float]:
-    t = 0.0
-    for cmd in (["cmake", "-S", str(RACINE / "moteur"), "-B", str(BUILD), "-DDENSIF_TESTS=ON", "-DDENSIF_PYTHON=OFF",
-                 "-DCMAKE_BUILD_TYPE=Release"],
-                ["cmake", "--build", str(BUILD), "--config", "Release", "-j", str(os.cpu_count() or 2)]):
+def executable(nom: str) -> Path | None:
+    for p in (BUILD / nom, BUILD / f"{nom}.exe", BUILD / "Release" / f"{nom}.exe",
+              BUILD / "moteur6" / nom, BUILD / "moteur6" / f"{nom}.exe", BUILD / "moteur6" / "Release" / f"{nom}.exe",
+              BUILD / "application6" / nom, BUILD / "application6" / f"{nom}.exe",
+              BUILD / "application6" / "Release" / f"{nom}.exe",
+              BUILD / "application6" / "densif.app" / "Contents" / "MacOS" / nom):
+        if p.exists():
+            return p
+    return None
+
+
+def construire(qt: str | None) -> tuple[int, str, float]:
+    t, sortie = 0.0, ""
+    for cmd in (["cmake", "-S", str(RACINE), "-B", str(BUILD), *options_cmake(qt)],
+                ["cmake", "--build", str(BUILD), "--config", "Release", "--parallel", str(os.cpu_count() or 2)]):
         code, out, dt = lancer(cmd, RACINE)
         t += dt
+        sortie += out
         if code:
-            return code, "compilation impossible", out, t
-    exe = next((p for p in (BUILD / "tests_moteur", BUILD / "Release" / "tests_moteur.exe",
-                            BUILD / "tests_moteur.exe") if p.exists()), None)
+            return code, sortie, t
+    return 0, sortie, t
+
+
+def famille_cpp(a) -> tuple[int, str, str, float]:
+    code, out, t = construire(a.qt)
+    if code:
+        return code, "construction impossible", out, t
+    exe = executable("tests_moteur6")
     if exe is None:
-        return 1, "exécutable de test introuvable", "", t
-    code, out, dt = lancer([str(exe)], RACINE)
-    return code, out.strip().splitlines()[-1] if out.strip() else "?", out, t + dt
+        return 1, "tests_moteur6 introuvable", out, t
+    code, o, dt = lancer([str(exe)], RACINE)
+    return code, o.strip().splitlines()[-1] if o.strip() else "?", o, t + dt
 
 
-def famille_pytest(dossier: str, rapide: bool = True) -> tuple[int, str, str, float]:
-    # DENSIF_TESTS_LENTS=1 : tests lents du croisement (validation croisée complète en C++, ≈ 10 min)
-    code, out, dt = lancer([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", dossier], RACINE,
-                           {"QT_QPA_PLATFORM": "offscreen", "DENSIF_TESTS_LENTS": "0" if rapide else "1"})
-    return code, bilan_pytest(out), out, dt
+def bilan_qttest(sortie: str) -> str:
+    m = re.findall(r"Totals: (.*?),\s*\d+ blacklisted", sortie)
+    return " ; ".join(m) if m else "?"
 
 
-def famille_reference(rapide: bool) -> tuple[int, str, str, float]:
-    cmd = [sys.executable, "test.py"] + (["--rapide"] if rapide else [])
-    code, out, dt = lancer(cmd, RACINE / "reference_python")
-    lignes = [l for l in out.splitlines() if "OK," in l and "ÉCHEC" in l]
-    return code, lignes[-1] if lignes else bilan_pytest(out), out, dt
+def famille_application(a) -> tuple[int, str, str, float]:
+    if executable("tests_application") is None:
+        code, out, t = construire(a.qt)
+        if code:
+            return code, "construction impossible", out, t
+    codes, sorties, t = 0, "", 0.0
+    for nom in ("tests_application", "tests_qml"):
+        exe = executable(nom)
+        if exe is None:
+            return 1, f"{nom} introuvable (Qt Test et Qt Quick Test sont-ils installés ?)", sorties, t
+        code, o, dt = lancer([str(exe)], RACINE, ENV_SANS_ECRAN, 1800)
+        codes |= code
+        sorties += o
+        t += dt
+    return codes, bilan_qttest(sorties), sorties, t
+
+
+def famille_croisement(a) -> tuple[int, str, str, float]:
+    t, sortie = 0.0, ""
+    try:
+        import pybind11
+        pyb = ["-Dpybind11_DIR=" + pybind11.get_cmake_dir()]
+    except ImportError:
+        return 1, "pybind11 manquant (pip install -r requirements-dev.txt)", "", 0.0
+    for cmd in (["cmake", "-S", str(RACINE / "moteur6"), "-B", str(BUILD_PY), "-DCMAKE_BUILD_TYPE=Release",
+                 "-DDENSIF6_PYTHON=ON", f"-DPython_EXECUTABLE={sys.executable}", *pyb]
+                + (["-G", "Ninja"] if shutil.which("ninja") else []),
+                ["cmake", "--build", str(BUILD_PY), "--config", "Release", "--parallel", str(os.cpu_count() or 2)]):
+        code, out, dt = lancer(cmd, RACINE)
+        t += dt
+        sortie += out
+        if code:
+            return code, "construction du module densif6_core impossible", sortie, t
+    dossiers = [str(BUILD_PY), str(BUILD_PY / "Release")]
+    env = {"PYTHONPATH": os.pathsep.join(dossiers + [os.environ.get("PYTHONPATH", "")]),
+           "DENSIF_TESTS_LENTS": "0" if a.rapide else "1", **ENV_SANS_ECRAN}
+    code, out, dt = lancer([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests_croisement6"],
+                           RACINE, env)
+    m = re.findall(r"=+ (.*?) in [\d.]+s", out)
+    return code, m[-1] if m else (out.strip().splitlines() or ["?"])[-1], sortie[-3000:] + out, t + dt
+
+
+def famille_contenu(a) -> tuple[int, str, str, float]:
+    exe = executable("densif")
+    if exe is None:
+        code, out, t = construire(a.qt)
+        if code:
+            return code, "construction impossible", out, t
+        exe = executable("densif")
+    if exe is None:
+        return 1, "densif introuvable", "", 0.0
+    contenu = str(RACINE / "contenu6")
+    c1, o1, t1 = lancer([str(exe), "--verifier", "--contenu", contenu], RACINE, ENV_SANS_ECRAN, 600)
+    c2, o2, t2 = lancer([str(exe), "--non-regression", "--contenu", contenu], RACINE, ENV_SANS_ECRAN, 1800)
+    bilan = (o2.strip().splitlines() or ["?"])[-1]
+    return c1 | c2, bilan, o1 + "\n" + o2, t1 + t2
+
+
+def famille_reference(a) -> tuple[int, str, str, float]:
+    code, out, dt = lancer([sys.executable, "test.py"], RACINE / "reference_python_v6", ENV_SANS_ECRAN)
+    m = re.findall(r"=*\s*(\d+ passed.*?) in [\d.]+s", out)
+    return code, m[-1] if m else (out.strip().splitlines() or ["?"])[-1], out, dt
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rapide", action="store_true")
-    ap.add_argument("--famille", choices=["cpp", "croisement", "application", "reference"])
+    ap.add_argument("--famille", choices=["cpp", "application", "croisement", "contenu", "reference"])
+    ap.add_argument("--qt", help="dossier d'installation de Qt 6.8 (CMAKE_PREFIX_PATH)")
     a = ap.parse_args()
-    familles = {
-        "cpp": famille_cpp,
-        "croisement": lambda: famille_pytest("tests_croisement", a.rapide),
-        "application": lambda: famille_pytest("tests_application"),
-        "reference": lambda: famille_reference(a.rapide),
-    }
-    choix = [a.famille] if a.famille else list(familles)
+    a.qt = a.qt or os.environ.get("DENSIF_QT")
+    familles = {"cpp": famille_cpp, "application": famille_application, "croisement": famille_croisement,
+                "contenu": famille_contenu, "reference": famille_reference}
+    choix = [a.famille] if a.famille else [f for f in familles if not (a.rapide and f == "reference")]
     dossier = RACINE / "resultats" / f"tests_{datetime.now():%Y%m%d_%H%M%S}"
     dossier.mkdir(parents=True, exist_ok=True)
     lignes, details, ok = [], [], True
     for nom in choix:
         print(f"[{nom}] …", flush=True)
-        code, bilan, sortie, dt = familles[nom]()
+        code, bilan, sortie, dt = familles[nom](a)
         etat = "OK" if code == 0 else "ÉCHEC"
         ok &= code == 0
         print(f"[{nom}] {etat} — {bilan} ({dt:.1f} s)", flush=True)
@@ -95,7 +179,7 @@ def main() -> int:
             print("\n".join(sortie.strip().splitlines()[-80:]), flush=True)
         lignes.append(f"| {nom} | {etat} | {bilan} | {dt:.1f} |")
         details.append(f"## {nom}\n\n```\n{sortie[-20000:]}\n```\n")
-    rapport = ["# Rapport des tests", "", f"Date : {datetime.now():%d/%m/%Y %H:%M} · Python {sys.version.split()[0]} · "
+    rapport = ["# Rapport des tests (v6)", "", f"Date : {datetime.now():%d/%m/%Y %H:%M} · Python {sys.version.split()[0]} · "
                f"{sys.platform}" + (" · mode rapide" if a.rapide else ""), "",
                "| famille | état | bilan | durée (s) |", "|---|---|---|---|", *lignes, "",
                f"**{'TOUT PASSE' if ok else 'AU MOINS UN ÉCHEC'}**", "", *details]

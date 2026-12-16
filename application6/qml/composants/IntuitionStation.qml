@@ -103,7 +103,7 @@ RowLayout {
                     width: parent.width - 168
                     spacing: 6
                     Text {
-                        text: (r.cfg.profils || []).map(n => Donnees.grandeur(n).titre + " (" + Donnees.grandeur(n).unite + ")").join(" · ")
+                        text: (r.cfg.profils || []).map(n => { const g = Donnees.grandeur(n); return g.titre + (g.unite && g.unite !== "—" ? " (" + g.unite + ")" : "") }).join(" · ")
                         textFormat: Text.StyledText
                         color: Theme.texte2
                         font.family: Theme.police

@@ -1,10 +1,12 @@
+# Développement et tests du v6 (l'application elle-même n'a besoin que de Qt 6.8 et d'un compilateur C++17).
+# Modèle Python de référence (reference_python_v6) : tests de croisement, sorties de référence, export du contenu
 numpy>=1.24
 scipy>=1.10
 matplotlib>=3.7
 openpyxl>=3.1
+numba>=0.58
 pytest>=7.4
-PySide6>=6.6
-pyqtgraph>=0.13
+# Module densif6_core (moteur C++ appelé depuis Python, pour le croisement)
 pybind11>=2.12
-scikit-build-core>=0.10
-pyinstaller>=6.6
+cmake>=3.24
+ninja>=1.11

@@ -11,3 +11,7 @@ reference_python/resultats/*
 *.avant_maj
 MAJ_HISTORIQUE.json
 .DS_Store
+resultats/
+build/
+outils_build/
+dist/

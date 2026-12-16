@@ -253,12 +253,14 @@ QString MiseAJour::appliquerPaquet(const QString& url) {
     QDir(neuf).removeRecursively();
     return QStringLiteral("le contenu mis à jour ne se lit pas (%1) ; rien n'a changé").arg(QString::fromUtf8(e.what()));
   }
-  // non-régression du nouveau contenu (processus séparé : même exécutable, --contenu)
+  // non-régression du nouveau contenu (processus séparé : même exécutable, --contenu). Tout échec la refuse.
   QProcess p;
-  p.start(QCoreApplication::applicationFilePath(), {"--non-regression", "--contenu", neuf});
-  if (p.waitForFinished(600000) && p.exitCode() != 0 &&
-      QFile::exists(QDir(neuf).filePath("references/references.json"))) {
-    const QString sortie = QString::fromUtf8(p.readAllStandardOutput());
+  p.start(qEnvironmentVariable("DENSIF_EXECUTABLE", QCoreApplication::applicationFilePath()),
+          {"--non-regression", "--contenu", neuf});
+  const bool fini = p.waitForFinished(600000);
+  if (!fini || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
+    const QString sortie = QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+    p.kill();
     QDir(neuf).removeRecursively();
     return QStringLiteral("la non-régression échoue avec le nouveau contenu ; rien n'a changé.\n") + sortie.right(800);
   }
