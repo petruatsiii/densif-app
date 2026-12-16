@@ -1,0 +1,2134 @@
+{
+ "source": "reference_python_v6/documentation/modele_physique_v6.tex",
+ "version_modele": "6.3.4",
+ "empreinte_source": "832e4625c94eae5012b6e2c3d07948de4d5b4000b625ab7a65d104dca30a45a6",
+ "sections": [
+  {
+   "id": "le_probleme",
+   "titre": "Le problème",
+   "nom": "Le problème",
+   "station": null,
+   "question": null,
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Le v6 prédit tout l'essai de densification d'une pièce de peuplier (courbe contrainte-déformation, relaxation pendant le maintien, épaisseur après sortie) à partir de ses seules mesures avant essai, avec 8 constantes ajustées et 1 choisie par balayage. Chaque équation décrit un mécanisme réel du bois : rien n'est une courbe d'ajustement."
+    },
+    {
+     "type": "texte",
+     "titre": "La densification THM.",
+     "html": "On écrase une pièce de bois entre deux plateaux chauds pour en augmenter la masse volumique. Trois ingrédients agissent ensemble, d'où le nom : la <b>T</b>empérature ramollit la paroi des cellules, l'eau (<b>H</b>ydro) la plastifie, la force (<b>M</b>écanique) écrase les cellules creuses. Le peuplier est léger (≈ 365 kg/m³ sec, soit 24 % de paroi et 76 % de vide) : il y a beaucoup de vide à fermer."
+    },
+    {
+     "type": "schema",
+     "image": "schema_presse.png",
+     "legende": "La chaleur entre par les plateaux, la vapeur sort par les bords (La pièce dans la presse · couches, chaleur, vapeur)"
+    },
+    {
+     "type": "texte",
+     "html": "Le modèle suit 40 couches dans l'épaisseur : chacune a sa température, son humidité et son écrasement."
+    },
+    {
+     "type": "texte",
+     "titre": "L'essai.",
+     "html": "Une pièce d'environ 20 mm d'épaisseur passe par six étapes :"
+    },
+    {
+     "type": "liste",
+     "ordonnee": true,
+     "elements": [
+      "<b>Pose</b> : 35 s sur le plateau inférieur chaud (130 ou 170 °C) ; la face du bas chauffe.",
+      "<b>Charge</b> : le plateau supérieur descend à vitesse constante (20 mm/min ; aussi 2 et 200) jusqu'à 60 % d'écrasement. On mesure σ(ε).",
+      "<b>Maintien</b> : la position est tenue ; la force relaxe. On mesure r(t) = σ(t)/σ(0).",
+      "<b>Remontée</b> : le plateau remonte jusqu'à 200 N ; la pièce reprend une partie de son épaisseur.",
+      "<b>Suivi</b> : 60 s à 200 N.",
+      "<b>Sortie</b> : la pièce sort à l'air ; on mesure son épaisseur 10 s plus tard."
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Pourquoi c'est difficile.",
+     "html": "Tout se passe en même temps et dépend de tout : la chaleur avance depuis les plateaux pendant qu'on écrase, l'eau s'évapore et change la raideur, la paroi passe de l'état vitreux (raide) à l'état caoutchoutique (mou) quelque part dans l'épaisseur, et ce qui a été écrasé garde une mémoire qui le fait revenir à l'ouverture. Trois groupes de pièces couvrent ces effets :"
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Groupe",
+      "Température initiale",
+      "Humidité initiale",
+      "Ce qui domine"
+     ],
+     "lignes": [
+      [
+       "H0",
+       "20 °C",
+       "≈ 9 %",
+       "Le cœur froid reste vitreux ; seules les couches chauffées s'écrasent"
+      ],
+      [
+       "H1",
+       "95 °C",
+       "≈ 10 %",
+       "Pièce chaude mais assez sèche ; paroi proche de sa transition"
+      ],
+      [
+       "H2",
+       "95 °C",
+       "≈ 17 %",
+       "Pièce chaude et humide ; paroi molle, plateau bas"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Ce qu'on demande au modèle.",
+     "html": "Prédire une pièce jamais vue, sans rien ajuster pour elle. Il est jugé en validation croisée : chaque pièce est prévue par un modèle calibré sans sa planche."
+    }
+   ]
+  },
+  {
+   "id": "le_parcours_en_dix_stations",
+   "titre": "Le parcours en dix stations",
+   "nom": "Le parcours en dix stations",
+   "station": null,
+   "question": null,
+   "blocs": [
+    {
+     "type": "texte",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "Le modèle suit la pièce comme une chaîne : chaque station reçoit des grandeurs des stations précédentes, calcule les siennes et les transmet. Les stations 1 à 7 sont refaites à chaque pas de temps, couche par couche ; la station 8 prend le relais à la fin de la charge."
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Station",
+      "Question",
+      "Ce qu'elle produit"
+     ],
+     "lignes": [
+      [
+       "0 La pièce",
+       "Qu'a-t-on au départ ?",
+       "Couches, ρ<sub>0</sub>, M0, T initiale, protocole"
+      ],
+      [
+       "1 Chauffer",
+       "Quelle est la température de chaque couche ?",
+       "T(z, t)"
+      ],
+      [
+       "2 Sécher",
+       "Combien d'eau reste dans chaque couche ?",
+       "M(z, t)"
+      ],
+      [
+       "3 Ramollir",
+       "La paroi est-elle vitreuse ou caoutchoutique ?",
+       "T<sup>*</sup> = T − Tg, temps de mobilité τ"
+      ],
+      [
+       "4 La paroi",
+       "Quelle raideur et quel seuil a la paroi ?",
+       "Es, seuil σ<sub>ys</sub>"
+      ],
+      [
+       "5 Les cellules",
+       "À quelle contrainte les cellules s'effondrent-elles ?",
+       "E<sup>*</sup>, σ<sub>c</sub>, ε<sub>D</sub>"
+      ],
+      [
+       "6 Écraser",
+       "Comment l'écrasement se répartit-il ?",
+       "σ et écrasement x de chaque couche"
+      ],
+      [
+       "7 Pas suivant",
+       "Comment avance-t-on dans le temps ?",
+       "Nouvel état de la pièce"
+      ],
+      [
+       "8 Maintenir et ouvrir",
+       "Que garde la pièce une fois libérée ?",
+       "r(t), épaisseur après sortie"
+      ],
+      [
+       "9 Comparer",
+       "Le modèle prévoit-il des pièces jamais vues ?",
+       "Écarts, validation croisée"
+      ]
+     ]
+    },
+    {
+     "type": "schema",
+     "image": "schema_stations.png",
+     "legende": "Les stations 1 à 7 se répètent à chaque pas ; 8 et 9 suivent la charge (Le parcours des stations · boucle de calcul et fin d'essai)"
+    },
+    {
+     "type": "texte",
+     "html": "La station 6 (en couleur) est le cœur : c'est là que l'écrasement de la presse se répartit entre les couches."
+    },
+    {
+     "type": "texte",
+     "titre": "Comment lire une station.",
+     "html": "Chaque station suit le même ordre : la question, l'explication simple, ce qu'elle reçoit, calcule et transmet, puis ses équations. Chaque équation est suivie d'une phrase qui dit ce qu'elle veut dire et d'un tableau qui explique chaque terme : d'où il vient (une autre station) ou quelle constante il est."
+    },
+    {
+     "type": "texte",
+     "titre": "Étiquettes des constantes.",
+     "html": "LIT : littérature · DER : dérivée d'autres grandeurs · HYP : hypothèse · MES : mesurée · CAL : ajustée sur les essais (toujours une grandeur physique qu'on pourrait mesurer). Toutes les valeurs, avec leur source et leur raison, sont dans <tt>config/materiau_v6.json</tt>."
+    }
+   ]
+  },
+  {
+   "id": "station0",
+   "titre": "Station 0 — La pièce",
+   "nom": "La pièce",
+   "station": 0,
+   "question": "qu'a-t-on au départ ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Tout part de la pièce telle qu'elle a été mesurée avant l'essai, et du protocole de la presse. Rien n'est calculé ici. Le modèle découpe l'épaisseur en 40 couches minces, resserrées près des plateaux, là où la chaleur arrive et où l'écrasement commence. Chaque couche garde sa masse de bois sec : quand elle s'écrase, elle s'amincit mais reste la même matière."
+    },
+    {
+     "type": "chaine",
+     "recoit": "Mesures de la pièce : e0, L0, W0, ρ<sub>0</sub>, M0, T initiale ; pesées datées du conditionnement (facultatives)",
+     "calcule": "Position des couches",
+     "transmet": "T initiale et T des plateaux → 1 ; M0 et pesées → 2 ; ρ<sub>0</sub> → 5 ; course imposée → 6"
+    },
+    {
+     "type": "texte",
+     "titre": "Humidité initiale M0.",
+     "html": "Pour une pièce séchée à l'étuve, son humidité vraie. Sinon, pour H1 et H2, la moyenne de l'échantillon : l'humidité pesée pièce par pièce porte environ 1.4 point d'erreur (évaporation entre l'enceinte et la balance), et le modèle amplifiait ce bruit. Pour H0, la valeur de la pièce."
+    },
+    {
+     "type": "loi",
+     "titre": "Le découpage en couches (maillage de Tchebychev).",
+     "intro": "La position de la face k (k = 0 à n) dans l'épaisseur initiale e0 :",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "z_k = \\frac{e_0}{2}\\left(1 - \\cos\\frac{\\pi k}{n}\\right), \\qquad n = 40",
+       "id": "station0_1"
+      },
+      {
+       "type": "texte",
+       "html": "Les couches sont fines près des deux plateaux et plus épaisses au cœur. Avec 40 couches, la courbe calculée est à moins de 0.009 (en log10 σ) d'un calcul à 160 couches."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "e0",
+         "sens": "épaisseur initiale de la pièce",
+         "origine": "mesurée (MES)",
+         "statuts": [
+          "MES"
+         ]
+        },
+        {
+         "terme": "n",
+         "sens": "nombre de couches",
+         "origine": "40, réglage numérique",
+         "statuts": []
+        },
+        {
+         "terme": "ρ<sub>0</sub>",
+         "sens": "masse volumique anhydre",
+         "origine": "mesurée ; ρ<sub>r</sub> = ρ<sub>0</sub>/ρ<sub>s</sub> est la part de paroi dans le volume, ρ<sub>s</sub> = 1500 kg/m³ (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT",
+      "MES"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "station1",
+   "titre": "Station 1 — Chauffer",
+   "nom": "Chauffer",
+   "station": 1,
+   "question": "quelle est la température de chaque couche ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "La chaleur entre par les faces en contact avec les plateaux et avance vers le cœur par conduction. Pendant la pose, seule la face du bas touche un plateau ; l'autre est à l'air. Le bois conduit mal la chaleur : une pièce froide H0 garde un cœur à 40 °C environ alors que ses faces sont à 170 °C. C'est ce gradient qui décide où l'écrasement commence. Quand l'eau s'évapore dans une couche, elle lui prend de la chaleur."
+    },
+    {
+     "type": "chaine",
+     "recoit": "T initiale et T des plateaux (0) ; masse volumique et humidité de chaque couche (2, 7) ; eau évaporée (2)",
+     "calcule": "T(z, t)",
+     "transmet": "T → 2 (vapeur), 3 (ramollissement), 6 (vitesse d'écoulement)"
+    },
+    {
+     "type": "loi",
+     "titre": "Bilan d'énergie d'une couche",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\rho\\,c\\,\\frac{\\partial T}{\\partial t} = \\frac{\\partial}{\\partial z}\\left(k\\,\\frac{\\partial T}{\\partial z}\\right) - \\Delta h_s\\,\\dot m_{evap}",
+       "id": "station1_1"
+      },
+      {
+       "type": "texte",
+       "html": "La température d'une couche monte de ce que ses voisines plus chaudes lui envoient, moins ce que coûte l'eau qui s'évapore."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "ρ c",
+         "sens": "capacité thermique par volume de la couche (bois + eau)",
+         "origine": "ρ : masse volumique actuelle de la couche (7) ; c : Wood Handbook 2010 (LIT), selon T et M",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "k",
+         "sens": "conductivité thermique transverse",
+         "origine": "Wood Handbook 2010 (LIT) : k = G(0.1941 + 0.004064 M%) + 0.01864 W/(m K), G = densité actuelle",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "Δ h<sub>s</sub>",
+         "sens": "chaleur de désorption de l'eau liée",
+         "origine": "1172 kJ/kg à sec, décroît avec M (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "ṁ<sub>evap</sub>",
+         "sens": "eau qui quitte la couche par seconde",
+         "origine": "station 2",
+         "statuts": []
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT"
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Conditions aux faces.",
+     "html": "Contact parfait avec un plateau (la face prend sa température, HYP) ; à l'air, échange h = 20 W/(m² K) vers 20 °C (HYP). L'équation est résolue de façon implicite, couplée à l'eau (station 2), à chaque pas."
+    }
+   ]
+  },
+  {
+   "id": "station2",
+   "titre": "Station 2 — Sécher",
+   "nom": "Sécher",
+   "station": 2,
+   "question": "combien d'eau reste dans chaque couche ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "L'eau du bois est surtout de l'eau liée, accrochée aux parois. Chauffée, elle passe en vapeur, et la vapeur s'échappe par les vaisseaux encore ouverts vers les bords de la pièce (pas à travers les plateaux, qui sont étanches). Quand les cellules s'écrasent, les vaisseaux se ferment et la vapeur reste piégée. Avant l'essai, la pièce n'est pas uniforme : son cœur est souvent plus humide que ses faces, ce que le modèle reconstruit depuis les pesées."
+    },
+    {
+     "type": "chaine",
+     "recoit": "M0 et pesées (0) ; T (1) ; écrasement des couches (6, fermeture des vaisseaux)",
+     "calcule": "M(z, t), vapeur sortie",
+     "transmet": "M → 1 (chaleur, capacité), 3 (Tg), 5 (gonflement), 8 (fixation)"
+    },
+    {
+     "type": "loi",
+     "titre": "1. Équilibre eau liée ⇄ vapeur (isotherme de Hailwood–Horrobin)",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "M = \\frac{18}{W}\\left(\\frac{K_1 K_2\\,h}{1 + K_1 K_2\\,h} + \\frac{K\\,h}{1 - K\\,h}\\right), \\qquad p_v = h\\,p_{sat}(T)",
+       "id": "station2_1"
+      },
+      {
+       "type": "texte",
+       "html": "À une humidité donnée, plus la couche est chaude, plus la vapeur pousse pour sortir."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "M",
+         "sens": "humidité de la couche (kg d'eau / kg de bois sec)",
+         "origine": "état de la couche",
+         "statuts": []
+        },
+        {
+         "terme": "h",
+         "sens": "humidité relative de l'air des pores (activité de l'eau a<sub>w</sub>)",
+         "origine": "calculée",
+         "statuts": []
+        },
+        {
+         "terme": "W, K, K1, K2",
+         "sens": "coefficients de l'isotherme, fonctions de T",
+         "origine": "Simpson 1973 (LIT) ; figés à leur valeur de 100 °C au-delà (HYP)",
+         "statuts": [
+          "LIT",
+          "HYP"
+         ]
+        },
+        {
+         "terme": "p<sub>v</sub>, p<sub>sat</sub>",
+         "sens": "pression de vapeur, pression de vapeur saturante",
+         "origine": "calculées",
+         "statuts": []
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT",
+      "HYP"
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "2. Sortie de la vapeur",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "La vapeur sort par diffusion dans les vaisseaux ouverts (coefficient de Schirmer, LIT) et, au-dessus de 1 atm, par écoulement de Darcy (perméabilité longitudinale du peuplier 10⁻¹¹ m², LIT). Le débit est proportionnel au cube de la part des vaisseaux encore ouverts (LIT) : une couche écrasée garde sa vapeur."
+    },
+    {
+     "type": "loi",
+     "titre": "3. Profil d'humidité avant l'essai",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "texte",
+       "html": "Pendant le conditionnement, l'eau diffuse dans l'épaisseur (loi de Fick). L'humidité de surface est déduite exactement de chaque pesée datée, puis le profil est recentré sur M0."
+      },
+      {
+       "type": "equation",
+       "latex": "\\frac{\\partial M}{\\partial t} = \\frac{\\partial}{\\partial z}\\left(D\\,\\frac{\\partial M}{\\partial z}\\right), \\qquad D = f \\cdot 7\\cdot10^{-6}\\,\\exp\\left(-\\frac{38\\,500 - 290\\,M_\\%}{R\\,T}\\right)\\ \\mathrm{m^2/s}",
+       "id": "station2_2"
+      },
+      {
+       "type": "texte",
+       "html": "L'eau migre du cœur humide vers les faces sèches, d'autant plus vite que le bois est chaud et humide."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "D",
+         "sens": "coefficient de diffusion transverse",
+         "origine": "Siau 1984 (LIT) pour l'eau liée dans la paroi",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "f",
+         "sens": "rapport entre le transport total et celui de l'eau liée seule",
+         "origine": "<b>10</b>, choisi par balayage (1, 3, 10, 30)",
+         "statuts": []
+        },
+        {
+         "terme": "R T",
+         "sens": "constante des gaz × température du conditionnement",
+         "origine": "—",
+         "statuts": []
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT"
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Pourquoi f = 10 : dans un bois léger à 95 °C, la vapeur circule aussi dans les cavités des cellules, plus vite que l'eau dans la paroi. Avec f = 1, le cœur restait trop humide et le plateau des pièces H1 et H2 montait trop. On peut mesurer f en pesant une pièce toutes les heures pendant son séchage à 95 °C."
+    }
+   ]
+  },
+  {
+   "id": "station3",
+   "titre": "Station 3 — Ramollir",
+   "nom": "Ramollir",
+   "station": 3,
+   "question": "la paroi est-elle vitreuse ou caoutchoutique ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "La paroi du bois est faite de fibrilles de cellulose, toujours raides, collées par une matrice de lignine et d'hémicelluloses. Ces deux polymères ont une température de transition vitreuse Tg : en dessous ils sont raides et cassants comme du verre, au-dessus ils deviennent mous comme du caoutchouc. L'eau abaisse fortement Tg : c'est pour cela que le bois humide se densifie plus facilement. Ce qui compte n'est donc pas T seule, mais l'écart T<sup>*</sup> = T − Tg. Plus T<sup>*</sup> est grand, plus les chaînes bougent vite : c'est le temps de mobilité τ."
+    },
+    {
+     "type": "chaine",
+     "recoit": "T (1) ; M (2)",
+     "calcule": "Tg de la lignine et des hémicelluloses, T<sup>*</sup> = T − Tg, τ(T<sup>*</sup>)",
+     "transmet": "T<sup>*</sup>, τ → 4 (raideur et seuil de la paroi) ; τ → 8 (fixation)"
+    },
+    {
+     "type": "loi",
+     "titre": "1. Tg abaissée par l'eau (équation de Kwei)",
+     "intro": ", pour chaque constituant :",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "T_g = \\frac{w_1\\,T_{g1} + k\\,w_2\\,T_{g2}}{w_1 + k\\,w_2} + q\\,w_1 w_2, \\qquad T^* = T - T_g",
+       "id": "station3_1"
+      },
+      {
+       "type": "texte",
+       "html": "La Tg du mélange polymère + eau est une moyenne pondérée des deux Tg, tirée vers celle de l'eau d'autant plus que k est grand."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "w1, w2",
+         "sens": "fractions massiques du polymère et de l'eau",
+         "origine": "w2 calculée depuis M (2)",
+         "statuts": []
+        },
+        {
+         "terme": "Tg1",
+         "sens": "Tg du polymère sec",
+         "origine": "lignine 205 °C, hémicelluloses 180 °C (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "Tg2",
+         "sens": "Tg de l'eau",
+         "origine": "−137 °C (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "k",
+         "sens": "sensibilité de Tg à l'eau",
+         "origine": "lignine en place <b>7.17 (CAL)</b>, littérature 6–14 ; hémicelluloses 13 (LIT)",
+         "statuts": [
+          "LIT",
+          "CAL"
+         ]
+        },
+        {
+         "terme": "q",
+         "sens": "terme d'interaction",
+         "origine": "lignine 585 K, hémicelluloses 355 K (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT",
+      "CAL"
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Ordres de grandeur : à 9 % d'humidité, Tg vaut environ 115 °C pour la lignine et 36 °C pour les hémicelluloses ; à 17 %, environ 90 °C et 6 °C. Une pièce H2 à 95 °C a donc sa lignine juste à sa transition."
+    },
+    {
+     "type": "loi",
+     "titre": "2. Temps de mobilité τ (WLF au-dessus de Tg, Arrhenius en dessous)",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "T^* > 0 : \\quad \\log_{10}\\frac{\\tau}{\\tau_g} = -\\frac{C_1\\,T^*}{C_2 + T^*} \\qquad\\quad T^* < 0 : \\quad \\tau = \\tau_g \\exp\\left[\\frac{E_a}{R}\\left(\\frac{1}{T} - \\frac{1}{T_g}\\right)\\right]",
+       "id": "station3_2"
+      },
+      {
+       "type": "texte",
+       "html": "Au-dessus de Tg, chaque degré gagné accélère énormément les mouvements des chaînes ; en dessous, ils sont presque gelés."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "τ<sub>g</sub>",
+         "sens": "temps de mobilité à Tg",
+         "origine": "100 s (LIT, définition usuelle de Tg)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "C1, C2",
+         "sens": "constantes universelles de WLF",
+         "origine": "17.44 et 51.6 K (Williams, Landel &amp; Ferry 1955, LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "E<sub>a</sub>",
+         "sens": "énergie d'activation sous Tg",
+         "origine": "350 kJ/mol (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "station4",
+   "titre": "Station 4 — La paroi",
+   "nom": "La paroi",
+   "station": 4,
+   "question": "quelle raideur et quel seuil d'écoulement a la paroi ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "La paroi est un composite : des fibrilles de cellulose (très raides) noyées dans la matrice lignine + hémicelluloses. En travers des fibrilles, c'est la matrice qui cède : la raideur de la paroi suit donc celle de la matrice. Chaque polymère de la matrice passe de son module vitreux à son module caoutchoutique selon le temps qu'on lui laisse pour réagir : sur 0.6 s (la réponse élastique), une paroi près de Tg paraît raide ; sur 60 s (la durée de l'effondrement), elle paraît molle."
+    },
+    {
+     "type": "chaine",
+     "recoit": "T<sup>*</sup>, τ de la lignine et des hémicelluloses (3) ; T (1)",
+     "calcule": "Raideur de paroi Es à 0.6 s et à 60 s, rappel du réseau caoutchoutique E<sub>N</sub>, seuil σ<sub>ys</sub>",
+     "transmet": "Es, E<sub>N</sub>, σ<sub>ys</sub> → 5"
+    },
+    {
+     "type": "loi",
+     "titre": "1. Chaque constituant relaxe de vitreux vers caoutchoutique",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "E_i(T^*, t) = E_{r,i} + \\frac{E_{g,i} - E_{r,i}}{1 + t/\\tau(T^*)}, \\qquad E_{r,i} = r_i\\,E_{g,i}, \\qquad E_{g,i} = f_m\\,E_{g,i}^{\\text{isolé}}",
+       "id": "station4_1"
+      },
+      {
+       "type": "texte",
+       "html": "Si le temps d'observation t est court devant τ, le polymère répond comme un verre ; s'il est long, comme un caoutchouc."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "E<sub>g,i</sub><sup>isolé</sup>",
+         "sens": "module vitreux du polymère isolé",
+         "origine": "lignine 6.7 GPa, hémicelluloses 8 GPa (Cousins 1976, 1978, LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "f<sub>m</sub>",
+         "sens": "matrice en place / polymères isolés",
+         "origine": "<b>0.42 (CAL)</b> ; mesurable par nano-indentation transverse de la paroi",
+         "statuts": [
+          "CAL"
+         ]
+        },
+        {
+         "terme": "r<sub>i</sub>",
+         "sens": "rapport caoutchouc/vitreux",
+         "origine": "lignine <b>0.157 (CAL)</b> ; hémicelluloses <b>0.01 (LIT)</b> : Cousins 1978 mesure une chute de près de 3 ordres de grandeur avec l'eau",
+         "statuts": [
+          "LIT",
+          "CAL"
+         ]
+        },
+        {
+         "terme": "t",
+         "sens": "temps d'observation",
+         "origine": "0.6 s (élastique), 60 s (effondrement) (DER, de la vitesse d'essai)",
+         "statuts": [
+          "DER"
+         ]
+        },
+        {
+         "terme": "τ(T<sup>*</sup>)",
+         "sens": "temps de mobilité",
+         "origine": "station 3",
+         "statuts": []
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT",
+      "DER",
+      "CAL"
+     ]
+    },
+    {
+     "type": "loi",
+     "titre": "2. La matrice dans la paroi (Halpin–Tsai)",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "E_m = x_L E_L + x_H E_H, \\qquad E_s = E_m\\,\\frac{1 + \\xi\\,\\eta\\,V_c}{1 - \\eta\\,V_c}, \\qquad \\eta = \\frac{E_c/E_m - 1}{E_c/E_m + \\xi}",
+       "id": "station4_2"
+      },
+      {
+       "type": "texte",
+       "html": "La raideur transverse de la paroi est celle de la matrice, renforcée par les fibrilles de cellulose."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "x<sub>L</sub>, x<sub>H</sub>",
+         "sens": "parts de lignine et d'hémicelluloses dans la matrice",
+         "origine": "composition du peuplier (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "E<sub>c</sub>",
+         "sens": "module de la cellulose",
+         "origine": "27.2 GPa (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "V<sub>c</sub>",
+         "sens": "fraction volumique de cellulose",
+         "origine": "composition (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "ξ",
+         "sens": "paramètre de forme",
+         "origine": "2 (Halpin &amp; Kardos 1976, LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT"
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Le même calcul avec les modules caoutchoutiques et un rapport commun r<sub>L</sub> donne E<sub>N</sub>, le rappel à long terme du réseau réticulé lignine–hémicelluloses (station 5)."
+    },
+    {
+     "type": "loi",
+     "titre": "3. Seuil d'écoulement de la paroi",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\sigma_{ys} = \\sigma_{100}\\;\\frac{x_L\\,\\langle -T^*_L\\rangle + x_H\\,\\langle -T^*_H\\rangle}{100\\ ^\\circ\\mathrm{C}}",
+       "id": "station4_3"
+      },
+      {
+       "type": "texte",
+       "html": "Comme dans un polymère vitreux, le seuil décroît linéairement quand T approche Tg, et s'annule au-dessus (raccord lissé sur 7 °C)."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "σ<sub>100</sub>",
+         "sens": "seuil de la paroi à 100 °C sous Tg",
+         "origine": "<b>195 MPa (CAL)</b> ; mesurable par micro-compression de paroi",
+         "statuts": [
+          "CAL"
+         ]
+        },
+        {
+         "terme": "⟨−T<sup>*</sup>⟩",
+         "sens": "distance à Tg côté vitreux (0 au-dessus de Tg)",
+         "origine": "station 3",
+         "statuts": []
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "CAL"
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Ce que donnent les stations 3 à 5, calculé avec le modèle",
+     "html": "(bois à 365 kg/m³, 9 et 17 % d'humidité) :"
+    },
+    {
+     "type": "figure",
+     "image": "paroi_et_cellules.png",
+     "legende": "Tg, raideur de paroi et seuil d'effondrement calculés par le v6.3"
+    },
+    {
+     "type": "liste",
+     "ordonnee": true,
+     "elements": [
+      "L'eau abaisse la Tg des deux polymères ; à 17 %, la lignine passe sa transition vers 90 °C. (b) La paroi perd sa raideur en deux marches : les hémicelluloses d'abord, la lignine ensuite ; vue sur 60 s (tirets), elle cède quelques degrés plus tôt que vue sur 0.6 s. (c) Le seuil d'effondrement des cellules baisse avec la température jusqu'à la Tg de la lignine, puis reste au niveau du rappel du réseau caoutchoutique (≈ 1.3 MPa) : c'est le plateau bas des pièces chaudes et humides."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "station5",
+   "titre": "Station 5 — Les cellules",
+   "nom": "Les cellules",
+   "station": 5,
+   "question": "à quelle contrainte les cellules s'effondrent-elles, et quand se touchent-elles ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Le bois est un nid d'abeilles de cellules creuses. Comprimées en travers, leurs parois fléchissent d'abord (régime élastique), puis cèdent : soit elles flambent comme une règle qu'on comprime, soit des charnières plastiques se forment aux coins. Les cellules s'effondrent rangée par rangée, à contrainte presque constante : c'est le plateau. Quand toutes sont aplaties, les parois opposées se touchent et la contrainte remonte vite : c'est la densification."
+    },
+    {
+     "type": "chaine",
+     "recoit": "Es, E<sub>N</sub>, σ<sub>ys</sub> (4) ; ρ<sub>r</sub> de la couche (0, 7) ; M (2, gonflement)",
+     "calcule": "E<sup>*</sup> de la couche, σ<sub>c</sub>, ε<sub>D</sub>, part élastique ψ<sub>c</sub>",
+     "transmet": "Loi de chaque couche → 6"
+    },
+    {
+     "type": "texte",
+     "titre": "Géométrie.",
+     "html": "Pour un hexagone régulier, l'épaisseur relative des parois découle de la part de paroi dans le volume : t/l = (√3/2) ρ<sub>r</sub>."
+    },
+    {
+     "type": "schema",
+     "image": "schema_cellule.png",
+     "legende": "Une cellule fléchit, s'effondre, puis se bloque quand ses parois se touchent (Les états d'une cellule et la loi σ(x) d'une couche)"
+    },
+    {
+     "type": "texte",
+     "html": "Les trois équations ci-dessous donnent les trois parties de cette loi : la pente élastique, le plateau, la remontée."
+    },
+    {
+     "type": "loi",
+     "titre": "1. Régime élastique",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "E^* = C_E\\,E_s(0.6\\ \\mathrm{s})\\;\\rho_r^{\\,2}",
+       "id": "station5_1"
+      },
+      {
+       "type": "texte",
+       "html": "La raideur de la couche est celle de la paroi, réduite par le carré de la part de matière : en direction radiale, les rayons du bois raidissent la structure."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "C<sub>E</sub>",
+         "sens": "constante de forme",
+         "origine": "1 (Gibson &amp; Ashby 1997, LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "E<sub>s</sub>(0.6 s)",
+         "sens": "raideur de paroi vue par la réponse élastique",
+         "origine": "station 4",
+         "statuts": []
+        },
+        {
+         "terme": "ρ<sub>r</sub>",
+         "sens": "part de paroi dans le volume de la couche",
+         "origine": "stations 0 et 7",
+         "statuts": []
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT"
+     ]
+    },
+    {
+     "type": "loi",
+     "titre": "2. Effondrement : le plus faible des deux mécanismes",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\sigma_{el} = 0.22\\,E_s\\,(t/l)^3, \\quad \\sigma_{pl} = \\tfrac{2}{3}\\,\\sigma_{ys}\\,(t/l)^2, \\quad \\sigma_N = 0.22\\,E_N\\,(t/l)^3, \\quad \\sigma_c = \\left[\\sigma_{el}^{-n} + (\\sigma_{pl} + \\sigma_N)^{-n}\\right]^{-1/n}",
+       "id": "station5_2"
+      },
+      {
+       "type": "texte",
+       "html": "La cellule cède par le mécanisme qui demande le moins de contrainte : flambement de la paroi si elle est molle, charnières plastiques si elle est vitreuse ; le réseau caoutchoutique ajoute son rappel aux charnières."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "σ<sub>el</sub>",
+         "sens": "flambement élastique des parois",
+         "origine": "Gibson &amp; Ashby 1997, coefficient 0.22 (LIT) ; E<sub>s</sub> à 60 s",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "σ<sub>pl</sub>",
+         "sens": "charnières plastiques aux coins",
+         "origine": "Gibson &amp; Ashby 1997, coefficient 2/3 (LIT) ; σ<sub>ys</sub> (4)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "σ<sub>N</sub>",
+         "sens": "rappel du réseau caoutchoutique",
+         "origine": "E<sub>N</sub> (4)",
+         "statuts": []
+        },
+        {
+         "terme": "n",
+         "sens": "raideur du raccord entre les deux mécanismes",
+         "origine": "4 (HYP)",
+         "statuts": [
+          "HYP"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT",
+      "HYP"
+     ]
+    },
+    {
+     "type": "loi",
+     "titre": "3. Contact des parois (densification)",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\sigma_d = \\frac{\\sigma_c}{D}\\,\\frac{x}{\\varepsilon_D - x}, \\qquad \\varepsilon_D = 1 - \\alpha\\,\\rho_r\\left(1 + \\min(M, 0.30)\\,\\frac{\\rho_s}{\\rho_w}\\right)",
+       "id": "station5_3"
+      },
+      {
+       "type": "texte",
+       "html": "Plus la couche s'approche de son écrasement maximal ε<sub>D</sub>, plus les parois se touchent et résistent ; l'eau liée gonfle la paroi et avance ce moment."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "x",
+         "sens": "écrasement de la couche",
+         "origine": "station 6",
+         "statuts": []
+        },
+        {
+         "terme": "D",
+         "sens": "constante de densification",
+         "origine": "2.3 (Gibson &amp; Ashby 1997, LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "ε<sub>D</sub>",
+         "sens": "écrasement où tout le vide est fermé",
+         "origine": "α = 1 (DER : compaction complète) ; M plafonnée au point de saturation des fibres (30 %)",
+         "statuts": [
+          "DER"
+         ]
+        },
+        {
+         "terme": "ρ<sub>s</sub>, ρ<sub>w</sub>",
+         "sens": "masse volumique de la paroi et de l'eau",
+         "origine": "1500 et 1000 kg/m³ (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT",
+      "DER"
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Ce que les données ont montré (v6.2–6.3).",
+     "html": "Le coude mesuré est net : les cellules d'une couche s'effondrent toutes à la contrainte de la cellule moyenne, ce qui est la propagation par bandes de Papka &amp; Kyriakides 1994. Une dispersion des épaisseurs de paroi donnerait un premier palier qu'on ne voit pas. La loi de blocage divergente de Gibson &amp; Ashby (plateau plat puis mur) remonte trop vite : la forme additive ci-dessus reste la meilleure."
+    }
+   ]
+  },
+  {
+   "id": "station6",
+   "titre": "Station 6 — Écraser",
+   "nom": "Écraser",
+   "station": 6,
+   "question": "comment l'écrasement imposé par la presse se répartit-il entre les couches ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Les couches sont empilées entre les plateaux comme des ressorts en série : elles portent toutes la même contrainte σ, mais chacune s'écrase selon sa propre loi. Une couche chaude et molle s'écrase beaucoup, une couche froide presque pas. La presse elle-même est un ressort très raide en série avec la pièce. Dans chaque couche, la résistance a deux parts : une part dissipée (les charnières qui plient, définitivement) et une part élastique stockée, la <b>mémoire</b> σ<sub>B</sub>, qui voudrait faire revenir la cellule."
+    },
+    {
+     "type": "schema",
+     "image": "schema_couches.png",
+     "legende": "Même contrainte dans toutes les couches ; dans chacune, deux parts (Couches en série et les deux parts de la résistance d'une couche)"
+    },
+    {
+     "type": "chaine",
+     "recoit": "Lois des couches : σ<sub>c</sub>, σ<sub>d</sub>, ψ<sub>c</sub>, E<sup>*</sup> (5) ; T (1) ; course imposée (0)",
+     "calcule": "σ commune, écrasement x et vitesse de chaque couche, mémoire σ<sub>B</sub>",
+     "transmet": "σ(ε) → 9 ; x → 2, 7 ; σ<sub>B</sub> → 8"
+    },
+    {
+     "type": "loi",
+     "titre": "1. Équilibre : même contrainte partout, épaisseurs qui s'additionnent",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\sigma_1 = \\sigma_2 = \\dots = \\sigma, \\qquad \\Delta e_{\\text{imposée}} = \\sum_k h_k\\,x_k + \\frac{F}{k_{presse}}",
+       "id": "station6_1"
+      },
+      {
+       "type": "texte",
+       "html": "La course de la traverse est la somme des écrasements des couches, plus le peu que cède la presse."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "h<sub>k</sub>, x<sub>k</sub>",
+         "sens": "épaisseur et écrasement de la couche k",
+         "origine": "stations 0 et 6",
+         "statuts": []
+        },
+        {
+         "terme": "F",
+         "sens": "force sur la pièce (σ × section)",
+         "origine": "—",
+         "statuts": []
+        },
+        {
+         "terme": "k<sub>presse</sub>",
+         "sens": "raideur de la presse",
+         "origine": "100 kN/mm (HYP)",
+         "statuts": [
+          "HYP"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "HYP"
+     ]
+    },
+    {
+     "type": "loi",
+     "titre": "2. Deux parts dans la résistance d'une couche (Boyce, Parks &amp; Argon 1988)",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\sigma_B = \\left(k_n\\,\\psi_c\\,\\sigma_c + k_c\\,\\sigma_d\\right) f(x), \\qquad \\sigma_A = (1 - k_n\\psi_c)\\,\\sigma_c + (1 - k_c)\\,\\sigma_d",
+       "id": "station6_2"
+      },
+      {
+       "type": "texte",
+       "html": "La part σ<sub>B</sub> est stockée comme dans un ressort et pourra faire revenir la cellule ; la part σ<sub>A</sub> est le seuil à franchir pour écraser davantage."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "ψ<sub>c</sub>",
+         "sens": "part élastique de l'effondrement (1 en flambement pur, σ<sub>N</sub>/(σ<sub>pl</sub> + σ<sub>N</sub>) en charnières)",
+         "origine": "station 5",
+         "statuts": []
+        },
+        {
+         "terme": "k<sub>c</sub>, k<sub>n</sub>",
+         "sens": "part non collée des contacts et des parois flambées",
+         "origine": "<b>0.59 (CAL)</b>, station 8",
+         "statuts": [
+          "CAL"
+         ]
+        },
+        {
+         "terme": "f(x)",
+         "sens": "montée élastique de la mémoire avec l'écrasement",
+         "origine": "DER",
+         "statuts": [
+          "DER"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "DER",
+      "CAL"
+     ]
+    },
+    {
+     "type": "loi",
+     "titre": "3. Vitesse d'écrasement (écoulement d'Eyring dans les deux sens)",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\dot x = \\dot\\varepsilon_0\\left[\\exp\\frac{(\\sigma - \\sigma_B) - \\sigma_A}{\\sigma_v} - \\exp\\frac{-(\\sigma - \\sigma_B) - \\sigma_A}{\\sigma_v}\\right], \\qquad \\sigma_v = \\frac{k_B T}{V^* \\cdot 100\\ \\mathrm{MPa}}\\,(\\sigma_c + \\sigma_d)",
+       "id": "station6_3"
+      },
+      {
+       "type": "texte",
+       "html": "La couche s'écrase d'autant plus vite que la contrainte dépasse son seuil ; si la mémoire l'emporte, elle revient. La sensibilité à la vitesse σ<sub>v</sub> est la même fraction du seuil pour tous les états du bois, comme le montrent les maintiens mesurés."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "̇varepsilon<sub>0</sub>",
+         "sens": "vitesse de référence",
+         "origine": "DER",
+         "statuts": [
+          "DER"
+         ]
+        },
+        {
+         "terme": "k<sub>B</sub> T",
+         "sens": "énergie thermique",
+         "origine": "T de la couche (1)",
+         "statuts": []
+        },
+        {
+         "terme": "V<sup>*</sup>",
+         "sens": "volume d'activation",
+         "origine": "<b>0.74 nm³ (CAL)</b> ; valeur publiée pour le bois 0.83 nm³ (Hung et al. 2019) ; mesurable par sauts de vitesse",
+         "statuts": [
+          "CAL"
+         ]
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "DER",
+      "CAL"
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Mécanosorption.",
+     "html": "Le séchage sous charge accélère l'écoulement (mécanosorption, LIT). Les essais ne permettent pas de mesurer son intensité : elle est fixée à 0.1 (HYP)."
+    }
+   ]
+  },
+  {
+   "id": "station7",
+   "titre": "Station 7 — Pas suivant",
+   "nom": "Pas suivant",
+   "station": 7,
+   "question": "comment avance-t-on dans le temps ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Le calcul avance par petits pas. À chaque pas, on refait les stations 1 à 6 avec l'état laissé par le pas précédent : une couche écrasée est plus dense, donc conduit mieux la chaleur, laisse moins sortir la vapeur et a un ρ<sub>r</sub> plus grand."
+    },
+    {
+     "type": "chaine",
+     "recoit": "État de chaque couche en fin de pas : T, M, x, mémoire",
+     "calcule": "Nouvelle épaisseur et masse volumique de chaque couche",
+     "transmet": "ρ et ρ<sub>r</sub> → 1, 2, 5 ; état complet → pas suivant"
+    },
+    {
+     "type": "texte",
+     "titre": "La boucle d'un pas",
+     "html": ""
+    },
+    {
+     "type": "liste",
+     "ordonnee": true,
+     "elements": [
+      "Chaleur et eau ensemble, de façon implicite (stations 1 et 2).",
+      "Tg, mobilité, paroi et cellules de chaque couche (stations 3 à 5).",
+      "Contrainte commune σ trouvée par Newton, l'écrasement de chaque couche étant intégré en Euler implicite (station 6).",
+      "Mise à jour : masse volumique de chaque couche ρ = ρ<sub>0</sub>/(1 − x), mémoire, fixation (station 8)."
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Taille des pas",
+     "html": "(réglages numériques, vérifiés par convergence) : 0.002 d'écrasement par pas pendant la charge, au plus 5 s pendant le maintien, 0.1 s pendant l'ouverture, 0.5 s pendant la pose. Le cœur du calcul est compilé (Numba) ; une pièce prend moins d'une seconde pour la charge."
+    }
+   ]
+  },
+  {
+   "id": "station8",
+   "titre": "Station 8 — Maintenir et ouvrir",
+   "nom": "Maintenir et ouvrir",
+   "station": 8,
+   "question": "que garde la pièce une fois libérée ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "Un seul mécanisme explique à la fois la relaxation pendant le maintien et le retour à l'ouverture : la mémoire σ<sub>B</sub> stockée pendant l'écrasement. Pendant le maintien, la chaleur et l'eau font céder les liaisons du réseau qui portent cette mémoire, puis elles se reforment dans la forme écrasée : c'est la <b>fixation</b>. La mémoire diminue, donc la force que la pièce exerce sur les plateaux diminue (relaxation). À l'ouverture, la mémoire qui reste ramène la pièce vers son épaisseur initiale. Les parois qui se sont touchées se sont en partie collées (liaisons hydrogène) : cette part ne revient jamais."
+    },
+    {
+     "type": "schema",
+     "image": "schema_memoire.png",
+     "legende": "La mémoire s'efface pendant le maintien ; ce qui reste fait revenir la pièce (Épaisseur et mémoire au fil de l'essai · schéma)"
+    },
+    {
+     "type": "chaine",
+     "recoit": "Mémoire σ<sub>B</sub> (6) ; T (1) ; activité de l'eau a<sub>w</sub> (2)",
+     "calcule": "Fixation de la mémoire, r(t), recouvrance, épaisseur après sortie",
+     "transmet": "r(t) et épaisseurs → 9"
+    },
+    {
+     "type": "loi",
+     "titre": "1. Fixation : la mémoire s'efface, plus vite avec l'eau et la chaleur",
+     "intro": "",
+     "blocs": [
+      {
+       "type": "equation",
+       "latex": "\\frac{d\\sigma_B}{dt} = -\\frac{\\sigma_B}{\\tau_{fix}}, \\qquad \\frac{1}{\\tau_{fix}} = \\frac{a_w}{\\tau_{vap}(T)} + \\frac{1}{120\\,\\tau_{vap}(T)}, \\qquad \\tau_{vap}(T) = \\tau_{180}\\,\\exp\\left[\\frac{E_a}{R}\\left(\\frac{1}{T} - \\frac{1}{453\\ \\mathrm{K}}\\right)\\right]",
+       "id": "station8_1"
+      },
+      {
+       "type": "texte",
+       "html": "Sous vapeur la fixation est rapide ; à sec elle est 120 fois plus lente ; chaque degré l'accélère."
+      },
+      {
+       "type": "termes",
+       "lignes": [
+        {
+         "terme": "τ<sub>180</sub>",
+         "sens": "temps de fixation sous vapeur à 180 °C",
+         "origine": "<b>5.3 s (CAL)</b> ; mesurable par relaxation à plusieurs températures",
+         "statuts": [
+          "CAL"
+         ]
+        },
+        {
+         "terme": "120",
+         "sens": "rapport sec / vapeur",
+         "origine": "LIT",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "E<sub>a</sub>",
+         "sens": "énergie d'activation de la fixation",
+         "origine": "81 kJ/mol (LIT)",
+         "statuts": [
+          "LIT"
+         ]
+        },
+        {
+         "terme": "a<sub>w</sub>",
+         "sens": "activité de l'eau de la couche",
+         "origine": "station 2",
+         "statuts": []
+        }
+       ]
+      }
+     ],
+     "statuts": [
+      "LIT",
+      "CAL"
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Spectre de fixation.",
+     "html": "Toutes les liaisons n'ont pas la même énergie : la mémoire est répartie sur 3 temps de fixation (loi log-normale, poids 1/6, 2/3, 1/6), d'écart-type <b>1.19 en ln τ (CAL)</b>. C'est l'origine classique d'une relaxation en exponentielle étirée, comme celle qu'on mesure."
+    },
+    {
+     "type": "texte",
+     "titre": "2. Collage des parois",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "Quand les parois se touchent (contacts de densification et parois opposées d'une cellule effondrée), une part de leur mémoire se colle définitivement. La part non collée k<sub>c</sub> vaut <b>0.59 (CAL)</b> : c'est la seule constante propre à l'ouverture (le v5 en avait 7). Mesurable par des essais de recouvrance libre."
+    },
+    {
+     "type": "texte",
+     "titre": "3. Ouverture et sortie",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "Le plateau remonte jusqu'à 200 N, reste 60 s, puis la pièce sort à l'air. Dans chaque couche, l'écoulement d'Eyring (station 6) repart dans l'autre sens, poussé par la mémoire restante. Une couche redevenue vitreuse en refroidissant garde sa mémoire gelée ; une couche chaude et humide reprend sa forme."
+    },
+    {
+     "type": "texte",
+     "titre": "Épaisseur donnée en plage.",
+     "html": "Le modèle 1D prévoit l'épaisseur moyenne. Une pièce réelle varie jusqu'à 0.5 mm entre son ventre et ses côtés : l'épaisseur prévue est donc donnée comme une plage, prévue ± 0.25 mm."
+    }
+   ]
+  },
+  {
+   "id": "station9",
+   "titre": "Station 9 — Comparer à la mesure",
+   "nom": "Comparer à la mesure",
+   "station": 9,
+   "question": "le modèle prévoit-il des pièces qu'il n'a jamais vues ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "Sur des pièces jamais vues, le v6.3 prévoit la courbe à 0.068 en log10 σ (environ 17 % d'écart), au niveau du v5 (0.066) et sous la dispersion entre planches (0.073), avec 8 constantes ajustées + 1 choisie par balayage au lieu de 18."
+    },
+    {
+     "type": "texte",
+     "titre": "Calibration par mécanisme.",
+     "html": "Chaque constante est ajustée sur la partie de l'essai qu'elle gouverne, uniquement sur les presses de la phase A, sans aucune constante par groupe :"
+    },
+    {
+     "type": "liste",
+     "ordonnee": true,
+     "elements": [
+      "<b>Charge</b> (courbe σ(ε)) : seuil de paroi σ<sub>100</sub>, rapport caoutchouc/vitreux de la lignine, k de la lignine, matrice en place f<sub>m</sub>.",
+      "<b>Maintien</b> (r(t)) : temps de fixation τ<sub>180</sub>, largeur du spectre, volume d'activation V<sup>*</sup>.",
+      "<b>Ouverture</b> (épaisseurs) : part non collée k<sub>c</sub>.",
+      "<b>Conditionnement</b> (balayage 1 / 3 / 10 / 30) : facteur de diffusion transverse f."
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Validation croisée.",
+     "html": "Les 54 pièces de la phase A viennent de 18 planches (3 répétitions chacune). Trois fois, on calibre sur 36 pièces et on prévoit les 18 autres, dont la planche n'a pas servi. Les constantes changent de 0 à 11 % d'un pli à l'autre : elles sont bien fixées par les essais."
+    },
+    {
+     "type": "tableau",
+     "entetes": [],
+     "lignes": [
+      [
+       "Courbe de charge (RMS log10 σ)",
+       "0.068",
+       "0.066",
+       "0.073"
+      ],
+      [
+       "Pente du plateau (critère de forme)",
+       "0.335",
+       "0.335",
+       "—"
+      ],
+      [
+       "Contrainte au coude (log10)",
+       "0.138",
+       "0.103",
+       "—"
+      ],
+      [
+       "Maintiens 1–600 s (RMS de r)",
+       "0.042",
+       "0.024",
+       "0.012"
+      ],
+      [
+       "Épaisseur après sortie (RMS, mm)",
+       "0.41",
+       "0.40",
+       "0.30"
+      ],
+      [
+       "Recouvrance pendant la remontée (RMS, mm)",
+       "0.55",
+       "0.27",
+       "0.17"
+      ],
+      [
+       "Constantes ajustées",
+       "8 + 1",
+       "18",
+       "—"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Courbe par condition (RMS log10 σ, v6.3 / v5) : H0 130 °C 0.051 / 0.038 · H1 130 °C 0.076 / 0.062 · H2 130 °C 0.079 / 0.071 · H0 170 °C 0.054 / 0.050 · H1 170 °C 0.080 / 0.085 · H2 170 °C 0.056 / 0.074."
+    },
+    {
+     "type": "figure",
+     "image": "courbes_v6_mesures.png",
+     "legende": "v6.3 contre mesures, une couleur par planche"
+    },
+    {
+     "type": "texte",
+     "html": "Chaque couleur est une planche : en tirets la moyenne de ses 3 répétitions mesurées, en trait plein la moyenne des 3 prévisions du v6.3 calibré sans cette planche. Le plateau plat puis la remontée sont rendus dans les six conditions ; les écarts restants sont surtout des décalages de niveau d'une planche (H0 : C0a et C8a trop raides)."
+    },
+    {
+     "type": "figure",
+     "image": "courbes_v6_v5_mesures.png",
+     "legende": "v6.3 contre v5 contre mesures"
+    },
+    {
+     "type": "texte",
+     "html": "Moyenne des 9 pièces de chaque condition : mesure en noir, v5 en bleu tireté, v6.3 en orange. Les deux modèles suivent la courbe moyenne à un écart comparable ; le v6.3 fait mieux sur H1 et H2 à 170 °C, le v5 sur les autres conditions."
+    },
+    {
+     "type": "texte",
+     "titre": "Épaisseur en plage.",
+     "html": "Pour 54 % des pièces jamais vues, l'épaisseur mesurée tombe dans la plage prévue ± 0.25 mm ; pour 72 %, la plage prévue recouvre celle de la pièce réelle (écart ≤ 0.5 mm)."
+    },
+    {
+     "type": "texte",
+     "titre": "Hors du domaine de calibration.",
+     "html": "Autres vitesses (2 et 200 mm/min) : 0.125. Autres planches (phases B et C) : 0.223, tiré vers le haut par des pièces H2 conditionnées en 1 à 2 jours dont l'histoire est mal connue."
+    }
+   ]
+  },
+  {
+   "id": "v5_et_v6_lequel_est_le_modele_physique",
+   "titre": "v5 et v6 : lequel est le modèle physique",
+   "nom": "v5 et v6 : lequel est le modèle physique",
+   "station": null,
+   "question": null,
+   "blocs": [
+    {
+     "type": "texte",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "Le v6 est le modèle physique cohérent : chaque terme y est un mécanisme du bois avec une constante mesurable, alors que le v5 décrit plusieurs étapes par des lois ajustées sur ces essais. Sur la courbe de charge, les deux prévoient aussi bien ; le v5 reste plus précis sur les maintiens et l'ouverture, justement parce qu'il a des lois taillées pour eux."
+    },
+    {
+     "type": "texte",
+     "titre": "Les deux modèles partagent la même charpente",
+     "html": ": couches en série dans l'épaisseur, conduction de la chaleur, séchage et sortie de la vapeur par les bords, Tg abaissée par l'eau (Kwei), paroi en cellulose + matrice, nid d'abeilles de Gibson &amp; Ashby, écoulement d'Eyring. Ils diffèrent sur la manière de décrire chaque étape :"
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Étape",
+      "v5 (E14)",
+      "v6.3"
+     ],
+     "lignes": [
+      [
+       "Raideur de la paroi",
+       "Exponentielle ajustée : Es = Es<sub>v</sub> exp(−s T<sup>*</sup> − s<sub>r</sub> …), 3 constantes ; un second jeu pour la réponse élastique",
+       "Modules mesurés des constituants (Cousins) qui relaxent selon la mobilité WLF ; élastique et effondrement diffèrent par le temps d'observation (0.6 s, 60 s), sans constante de plus"
+      ],
+      [
+       "Effondrement des cellules",
+       "σ<sub>c</sub> = κ E<sup>*</sup> : proportionnel à la raideur, κ ajusté",
+       "Le plus faible du flambement et des charnières plastiques (Gibson &amp; Ashby), seuil de polymère vitreux"
+      ],
+      [
+       "Effet de la densité entre planches",
+       "Exposant n_ρ ajusté, instable (0.27–0.93 selon le pli)",
+       "Géométrie (ρ<sub>r</sub>², t/l) ; aucun exposant"
+      ],
+      [
+       "Longueur interne",
+       "ℓ = 2 mm imposée pour éviter les marches",
+       "Aucune : maillage convergé"
+      ],
+      [
+       "Maintien",
+       "Viscosité C ajustée + mécanosorption μ = 14.3 (6 fois la littérature)",
+       "Volume d'activation (0.74 nm³, publié 0.83) + fixation de la mémoire par la chaleur et l'eau"
+      ],
+      [
+       "Ouverture",
+       "Loi propre : e_après = e0 − u(1 − λ r), part instantanée φ, cinétique τ, β, p, q, poids M<sub>c</sub> : 7 constantes",
+       "Même mémoire que le maintien, qui repart à l'ouverture ; 1 constante (part non collée)"
+      ],
+      [
+       "Profil d'humidité initial",
+       "Non modélisé",
+       "Diffusion depuis les pesées datées"
+      ],
+      [
+       "Tg de la lignine",
+       "k et Tg sèche ajustés (Tg sèche en butée, 235 °C)",
+       "k ajusté (7.17, dans la plage publiée), Tg sèche de la littérature"
+      ],
+      [
+       "Constantes ajustées",
+       "18",
+       "8 + 1 choisie par balayage"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Ce que donnent les deux sur des pièces jamais vues",
+     "html": ""
+    },
+    {
+     "type": "tableau",
+     "entetes": [],
+     "lignes": [
+      [
+       "Courbe de charge (RMS log10 σ)",
+       "0.066",
+       "0.068",
+       "égal"
+      ],
+      [
+       "Pente du plateau (forme)",
+       "0.335",
+       "0.335",
+       "égal"
+      ],
+      [
+       "Maintiens (RMS r)",
+       "0.024",
+       "0.042",
+       "v5"
+      ],
+      [
+       "Épaisseur après sortie",
+       "0.40 mm",
+       "0.41 mm",
+       "égal"
+      ],
+      [
+       "Recouvrance pendant la remontée",
+       "0.27 mm",
+       "0.55 mm",
+       "v5"
+      ],
+      [
+       "Constantes stables d'un pli à l'autre",
+       "1–33 %",
+       "0–11 %",
+       "v6"
+      ],
+      [
+       "Autres vitesses (courbe)",
+       "—",
+       "0.125",
+       "—"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Pourquoi le v6 est celui qui explique la densification.",
+     "html": ""
+    },
+    {
+     "type": "liste",
+     "ordonnee": true,
+     "elements": [
+      "<b>Chaque terme a un sens physique et une mesure qui le vérifie.</b> Les 9 constantes du v6 sont des grandeurs du bois (Tg, modules, seuil, volume d'activation, temps de fixation) qu'on peut mesurer par DMA, nano-indentation ou relaxation, et plusieurs retombent sur des valeurs publiées. Celles du v5 sont pour moitié des coefficients de forme (κ, n_ρ, ℓ, φ, τ, β, p, q, λ) qui n'existent que dans le modèle.",
+      "<b>Un seul mécanisme pour plusieurs effets.</b> Dans le v6, la mémoire et sa fixation expliquent à la fois la relaxation du maintien, la recouvrance à l'ouverture et le rôle de l'eau. Le v5 a une loi pour chacun.",
+      "<b>Rien n'est lié au protocole.</b> La loi d'ouverture du v5 a été ajustée sur ce protocole (remontée à 200 N, suivi de 60 s) ; elle n'a pas de sens pour une autre presse ou un autre cycle. Le v6 calcule n'importe quel cycle avec les mêmes équations."
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Pour d'autres conditions",
+     "html": "(autres températures, humidités, vitesses, épaisseurs, cycles), le v6 est le seul des deux qui peut s'appliquer sans recalibration de principe, à condition de mesurer ses constantes. Deux réserves honnêtes :"
+    },
+    {
+     "type": "liste",
+     "ordonnee": false,
+     "elements": [
+      "Refaits sur le v6.3 (audit du 14/12/2026), les tests d'extrapolation donnent l'avantage au v6 partout : température 0.069–0.075 contre 0.077 pour le v5 ; pièces froides 0.069 contre 0.083 ; H2 prévu depuis H0 et H1, 0.089 contre 0.308 ; l'inverse, 0.110 contre 0.122. L'extrapolation vers le bois sec reste la plus difficile (une constante en butée), car vos essais contiennent peu d'information sur l'humidité (H0 et H1 à 9 et 10 %).",
+      "La transférabilité n'est prouvée que par des essais à l'aveugle hors du lot : un autre peuplier, une autre humidité, un autre cycle. C'est la prochaine étape, avec la DMA du bois à plusieurs humidités."
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "En résumé : pour décrire au mieux ces essais-ci, le v5 et le v6 se valent sur la courbe et le v5 gagne sur l'ouverture ; pour comprendre la densification et l'appliquer ailleurs, c'est le v6."
+    }
+   ]
+  },
+  {
+   "id": "les_constantes_ajustees",
+   "titre": "Les constantes ajustées",
+   "nom": "Les constantes ajustées",
+   "station": null,
+   "question": null,
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Neuf constantes viennent des essais ; toutes sont des grandeurs physiques qu'une mesure dédiée pourrait fixer à la place de la calibration. Les autres (une soixantaine) viennent de la littérature ou de la géométrie, avec leur source dans <tt>config/materiau_v6.json</tt>."
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Constante",
+      "Valeur",
+      "Station",
+      "Ce qu'elle représente",
+      "Mesure qui la remplacerait"
+     ],
+     "lignes": [
+      [
+       "k de la lignine en place",
+       "7.17",
+       "3",
+       "Sensibilité de la Tg de la lignine à l'eau (littérature 6–14)",
+       "DMA du bois à plusieurs humidités"
+      ],
+      [
+       "Rapport caoutchouc/vitreux de la lignine",
+       "0.157",
+       "4",
+       "Raideur perdue par la lignine au-dessus de Tg",
+       "DMA du bois à plusieurs humidités"
+      ],
+      [
+       "Matrice en place f<sub>m</sub>",
+       "0.42",
+       "4",
+       "Raideur de la matrice dans la paroi / polymères isolés",
+       "Nano-indentation transverse de la paroi"
+      ],
+      [
+       "Seuil de paroi σ<sub>100</sub>",
+       "195 MPa",
+       "4",
+       "Seuil d'écoulement de la paroi à 100 °C sous Tg",
+       "Micro-compression de paroi"
+      ],
+      [
+       "Volume d'activation V<sup>*</sup>",
+       "0.74 nm³",
+       "6",
+       "Sensibilité à la vitesse (publié : 0.83 nm³)",
+       "Essais à sauts de vitesse"
+      ],
+      [
+       "Temps de fixation τ<sub>180</sub>",
+       "5.3 s",
+       "8",
+       "Effacement de la mémoire sous vapeur à 180 °C",
+       "Relaxation à plusieurs températures"
+      ],
+      [
+       "Largeur du spectre de fixation",
+       "1.19",
+       "8",
+       "Dispersion des énergies de liaison (écart-type de ln τ)",
+       "Relaxation longue à plusieurs températures"
+      ],
+      [
+       "Part non collée k<sub>c</sub>",
+       "0.59",
+       "8",
+       "Part de la mémoire des parois en contact qui ne se colle pas",
+       "Recouvrance libre après écrasement"
+      ],
+      [
+       "Facteur de diffusion f",
+       "10 (balayage)",
+       "2",
+       "Transport total de l'eau / eau liée seule",
+       "Cinétique de séchage pesée toutes les heures"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "limites_connues",
+   "titre": "Limites connues",
+   "nom": "Limites connues",
+   "station": null,
+   "question": null,
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Le v6.3 prévoit bien la forme des courbes ; ses points faibles sont l'ouverture, le coude des pièces H1 et ce qui sort du lot étudié."
+    },
+    {
+     "type": "liste",
+     "ordonnee": false,
+     "elements": [
+      "<b>Ouverture</b> : la recouvrance pendant la remontée et le suivi est deux fois moins bien prévue qu'au v5 (0.55 / 0.74 mm contre 0.27 / 0.36 mm), alors que l'épaisseur finale est au même niveau.",
+      "<b>Coude des pièces H1</b> (≈ 10 %, 95 °C) : trop bas. À 9 % d'humidité, le bois réel perd peu de raideur entre 20 et 95 °C ; aucune loi de paroi testée ne le reproduit sans dégrader H2.",
+      "<b>Densité</b> : les planches les plus denses sont prévues trop raides (C0a, C8a, et D11b à 441 kg/m³ jusqu'à 2.5 fois). L'audit du 14/12 montre que c'est bien un effet de densité : à condition égale, l'écart croît avec la masse volumique (pente +1.1 en log-log). La contrainte d'effondrement du nid d'abeilles suit trop fortement ρ<sub>r</sub> ; fixer une meilleure loi demande des pièces de densités variées.",
+      "<b>Pièces conditionnées en 1–2 jours</b> (H2 des autres phases) : trop raides ; leur histoire réelle (durées exactes, heure de l'essai) n'est pas assez connue.",
+      "<b>Hypothèses</b> : compression radiale ; isotherme figée à 100 °C ; contact parfait avec les plateaux ; mécanosorption fixée.",
+      "<b>Une seule essence, un seul lot.</b> Toutes les entrées propres à l'arbre sont mesurables ; seuls des essais sur un autre peuplier prouveront que le modèle se transfère."
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Ajouts de l'audit du 14/12/2026.",
+     "html": "Le bilan d'eau n'avait jamais été comparé aux pesées : le modèle prévoit en moyenne 2.4 points d'humidité perdue de moins que les masses avant et après essai (jusqu'à 5 points pour H2). Après 5 min de maintien, la reprise immédiate à l'ouverture est presque nulle dans le modèle (0.01–0.03 mm) contre 0.3–0.5 mm mesurés. Des contacts élastiques non fixés, testés pour la combler, n'ont apporté que des gains du niveau d'une recalibration : ils restent en option désactivée. L'origine de cette reprise demande des essais de charge–décharge."
+    },
+    {
+     "type": "texte",
+     "titre": "Mesures qui transformeraient des constantes ajustées en mesures",
+     "html": ": DMA du bois à 9 et 17 % entre 20 et 100 °C (la plus utile : elle tranche aussi le coude de H1), humidités vraies à l'étuve, cinétique de séchage pesée, micro-compression et nano-indentation de paroi, essais à sauts de vitesse, recouvrance libre, densitométrie X d'une pièce H0 (le modèle prévoit un profil en U : cœur froid non écrasé)."
+    }
+   ]
+  },
+  {
+   "id": "glossaire_des_symboles",
+   "titre": "Glossaire des symboles",
+   "nom": "Glossaire des symboles",
+   "station": null,
+   "question": null,
+   "blocs": [
+    {
+     "type": "tableau",
+     "entetes": [
+      "Symbole",
+      "Sens",
+      "Unité",
+      "Station"
+     ],
+     "lignes": [
+      [
+       "ε",
+       "déformation nominale de la pièce (écrasement / e0)",
+       "—",
+       "6, 9"
+      ],
+      [
+       "σ",
+       "contrainte nominale (force / section initiale)",
+       "MPa",
+       "6"
+      ],
+      [
+       "x",
+       "écrasement d'une couche",
+       "—",
+       "6"
+      ],
+      [
+       "ρ<sub>0</sub>, ρ<sub>r</sub>",
+       "masse volumique anhydre ; part de paroi dans le volume (ρ<sub>0</sub>/ρ<sub>s</sub>)",
+       "kg/m³ ; —",
+       "0, 5"
+      ],
+      [
+       "M",
+       "humidité (eau / bois sec)",
+       "kg/kg",
+       "2"
+      ],
+      [
+       "a<sub>w</sub>",
+       "activité de l'eau (humidité relative d'équilibre)",
+       "—",
+       "2"
+      ],
+      [
+       "Tg, T<sup>*</sup>",
+       "température de transition vitreuse ; écart T − Tg",
+       "°C",
+       "3"
+      ],
+      [
+       "τ",
+       "temps de mobilité des chaînes",
+       "s",
+       "3"
+      ],
+      [
+       "E<sub>s</sub>, E<sub>N</sub>",
+       "raideur de la paroi ; rappel du réseau caoutchoutique",
+       "MPa",
+       "4"
+      ],
+      [
+       "σ<sub>ys</sub>",
+       "seuil d'écoulement de la paroi",
+       "MPa",
+       "4"
+      ],
+      [
+       "t/l",
+       "épaisseur relative des parois d'une cellule",
+       "—",
+       "5"
+      ],
+      [
+       "E<sup>*</sup>",
+       "module de la couche (cellules intactes)",
+       "MPa",
+       "5"
+      ],
+      [
+       "σ<sub>c</sub>",
+       "contrainte d'effondrement des cellules",
+       "MPa",
+       "5"
+      ],
+      [
+       "ε<sub>D</sub>, σ<sub>d</sub>",
+       "écrasement de blocage ; contrainte de contact des parois",
+       "— ; MPa",
+       "5"
+      ],
+      [
+       "σ<sub>B</sub>, σ<sub>A</sub>",
+       "mémoire élastique ; seuil dissipatif",
+       "MPa",
+       "6"
+      ],
+      [
+       "σ<sub>v</sub>, V<sup>*</sup>",
+       "sensibilité à la vitesse ; volume d'activation",
+       "MPa ; nm³",
+       "6"
+      ],
+      [
+       "τ<sub>fix</sub>",
+       "temps de fixation de la mémoire",
+       "s",
+       "8"
+      ],
+      [
+       "k<sub>c</sub>",
+       "part non collée des parois en contact",
+       "—",
+       "8"
+      ],
+      [
+       "r(t)",
+       "force relative pendant le maintien, σ(t)/σ(0)",
+       "—",
+       "8, 9"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sources",
+   "titre": "Sources",
+   "nom": "Sources",
+   "station": null,
+   "question": null,
+   "blocs": [
+    {
+     "type": "texte",
+     "html": "Chaque loi et chaque mécanisme du modèle, avec son origine. Le statut dit comment le justifier : <b>LIT</b>, la loi ou la valeur est publiée telle quelle ; <b>LIT adapté</b>, publiée pour un autre matériau et appliquée ici au bois ; <b>DER</b>, déduite d'autres grandeurs sans nouvelle hypothèse ; <b>PROP</b>, proposition propre à ce modèle (à présenter comme une hypothèse de modélisation, en citant ce qui l'inspire) ; <b>HYP</b>, choix simplificateur ; <b>CAL</b>, grandeur physique ajustée sur les essais de la phase A. Les références avec DOI ont été vérifiées dans Crossref le 14/12/2026 (aucune n'est rétractée) ; celles sans DOI n'ont pas pu l'être."
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Équation ou mécanisme",
+      "Station",
+      "Source",
+      "Statut"
+     ],
+     "lignes": [
+      [
+       "Maillage de Tchebychev resserré près des plateaux",
+       "0",
+       "Choix numérique ; convergence vérifiée à 160 couches",
+       "DER"
+      ],
+      [
+       "L'effondrement démarre dans une bande d'une rangée de cellules",
+       "0",
+       "<a href=\"https://doi.org/10.1016/0022-5096\\%2894\\%2990085-x\">Papka &amp; Kyriakides 1994</a>",
+       "LIT"
+      ],
+      [
+       "Raideur de la presse 100 kN/mm",
+       "0",
+       "Valeur à remplacer par celle du laboratoire",
+       "HYP"
+      ],
+      [
+       "Conduction de Fourier ; k(ρ, M) et c(T, M) du bois",
+       "1",
+       "Wood Handbook 2010, FPL-GTR-190, ch. 4, éq. 4-15, 4-16a, 4-18",
+       "LIT"
+      ],
+      [
+       "Contact parfait aux plateaux ; h = 20 W/m²K à l'air",
+       "1",
+       "Choix simplificateur",
+       "HYP"
+      ],
+      [
+       "Isotherme de sorption (Hailwood–Horrobin)",
+       "2",
+       "<a href=\"https://doi.org/10.1039/tf946420b084\">Hailwood &amp; Horrobin 1946</a> ; coefficients du bois : Simpson 1973, Wood and Fiber 5:41",
+       "LIT ; figée à 100 °C : HYP"
+      ],
+      [
+       "Chaleur de sorption Q = 1172 exp(−0.14 M)",
+       "2",
+       "<a href=\"https://doi.org/10.1007/978-3-642-73683-4\">Skaar 1988</a>, ch. 4",
+       "LIT"
+      ],
+      [
+       "Diffusion de l'eau liée D(T, M) (loi de Fick)",
+       "0, 2",
+       "<a href=\"https://doi.org/10.1007/978-3-642-69213-0\">Siau 1984</a>",
+       "LIT ; facteur 10 : CAL"
+      ],
+      [
+       "Diffusion de la vapeur dans l'air D(T, p)",
+       "2",
+       "Schirmer 1938, repris par <a href=\"https://doi.org/10.1007/978-3-642-69213-0\">Siau 1984</a>",
+       "LIT"
+      ],
+      [
+       "Sortie de la vapeur par Darcy, perméabilité longitudinale 10⁻¹¹ m²",
+       "2",
+       "Ordre de grandeur Hagen–Poiseuille avec les vaisseaux du peuplier",
+       "DER"
+      ],
+      [
+       "Débit ∝ ouverture³ quand les cellules se ferment",
+       "2",
+       "Écoulement de Poiseuille dans une fente (loi classique)",
+       "LIT adapté"
+      ],
+      [
+       "Tg d'un polymère abaissée par l'eau (Kwei)",
+       "3",
+       "<a href=\"https://doi.org/10.1002/pol.1984.130220603\">Kwei 1984</a> ; paramètres des constituants du bois : <a href=\"https://doi.org/10.1007/bf01160778\">Kelley, Rials &amp; Glasser 1987</a>",
+       "LIT ; k de la lignine : CAL"
+      ],
+      [
+       "Tg sèches : lignine 205 °C, hémicelluloses 180 °C ; eau −137 °C",
+       "3",
+       "Back &amp; Salmén 1982, Tappi 65(7):107 ; Irvine 1984, Tappi J. 67(5):118 ; <a href=\"https://doi.org/10.1038/330552a0\">Johari, Hallbrucker &amp; Mayer 1987</a>",
+       "LIT"
+      ],
+      [
+       "Mobilité WLF au-dessus de Tg (C1 = 17.44, C2 = 51.6 K)",
+       "3",
+       "<a href=\"https://doi.org/10.1021/ja01619a008\">Williams, Landel &amp; Ferry 1955</a>",
+       "LIT"
+      ],
+      [
+       "τ(Tg) = 100 s",
+       "3",
+       "Convention de la transition vitreuse, <a href=\"https://doi.org/10.1126/science.267.5206.1924\">Angell 1995</a>",
+       "LIT"
+      ],
+      [
+       "Arrhenius sous Tg, Ea ≈ 350 kJ/mol",
+       "3",
+       "Ordre de grandeur, <a href=\"https://doi.org/10.1007/bf01026988\">Salmén 1984</a>",
+       "LIT"
+      ],
+      [
+       "Modules vitreux des constituants : lignine 6.7 GPa, hémicelluloses 8.0 GPa",
+       "4",
+       "<a href=\"https://doi.org/10.1007/bf00376380\">Cousins 1976</a> ; <a href=\"https://doi.org/10.1007/bf00372862\">Cousins 1978</a>",
+       "LIT"
+      ],
+      [
+       "Module transverse de la cellulose 27.2 GPa",
+       "4",
+       "Valeur reprise par Cousins et Salmén (origine : Sakurada et al. 1962, Mark 1967, non vérifiés)",
+       "LIT"
+      ],
+      [
+       "Composite cellulose dans la matrice (Halpin–Tsai, ξ = 2)",
+       "4",
+       "<a href=\"https://doi.org/10.1002/pen.760160512\">Halpin &amp; Kardos 1976</a>",
+       "LIT"
+      ],
+      [
+       "Chaque constituant relaxe de E<sub>g</sub> vers E<sub>r</sub> : E = E<sub>r</sub> + (E<sub>g</sub> − E<sub>r</sub>)/(1 + t/τ)",
+       "4",
+       "Forme à un seul temps de relaxation (Debye) ; l'appliquer à chaque constituant est propre au modèle",
+       "PROP"
+      ],
+      [
+       "Temps d'observation 0.6 s (élastique) et 60 s (effondrement)",
+       "4",
+       "Déduits de la vitesse de référence (1 % de déformation, et 1/ε̇)",
+       "DER"
+      ],
+      [
+       "Matrice en place 0.42 × modules des constituants isolés",
+       "4",
+       "Ajustée ; contrôle : module transverse de paroi de <a href=\"https://doi.org/10.1023/a:1013115925679\">Bergander &amp; Salmén 2002</a>",
+       "CAL"
+      ],
+      [
+       "Rapport caoutchouc/vitreux : lignine 0.16, hémicelluloses 0.01",
+       "4",
+       "Lignine ajustée, a priori <a href=\"https://doi.org/10.1007/bf01026988\">Salmén 1984</a> et <a href=\"https://doi.org/10.1515/hf.2007.093\">Placet, Passard &amp; Perré 2007</a> ; hémicelluloses : <a href=\"https://doi.org/10.1007/bf00372862\">Cousins 1978</a>",
+       "CAL ; LIT"
+      ],
+      [
+       "Seuil d'écoulement de la paroi, décroissant linéairement jusqu'à Tg",
+       "4",
+       "Comportement des polymères vitreux ; la forme est propre au modèle, la valeur ajustée",
+       "PROP ; CAL"
+      ],
+      [
+       "Nid d'abeilles : t/l = (√3/2) ρ<sub>r</sub>, flambement 0.22 Es (t/l)³, charnières (2/3) σys (t/l)²",
+       "5",
+       "<a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a>, ch. 4",
+       "LIT"
+      ],
+      [
+       "Module en ρ<sub>r</sub>² en direction radiale (rayons ligneux)",
+       "5",
+       "<a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a>, ch. 10 ; suppose une compression radiale",
+       "LIT"
+      ],
+      [
+       "Raccord lisse flambement/charnières, (a⁻⁴ + b⁻⁴)(−1/4)",
+       "5",
+       "Raccord numérique",
+       "HYP"
+      ],
+      [
+       "Rappel du réseau caoutchoutique ajouté à la contrainte d'effondrement",
+       "5",
+       "Propre au modèle",
+       "PROP"
+      ],
+      [
+       "Contact des parois : σ<sub>d</sub> = (σ<sub>c</sub>/D) x/(ε<sub>D</sub> − x), D = 2.3",
+       "5",
+       "Loi de densification des mousses de <a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a>, appliquée au bois",
+       "LIT adapté"
+      ],
+      [
+       "ε<sub>D</sub> = 1 − ρ<sub>r</sub>(1 + M ρ<sub>s</sub>/ρ<sub>w</sub>), ρ<sub>s</sub> = 1500 kg/m³",
+       "5",
+       "Compaction jusqu'à la paroi gonflée d'eau ; ρ<sub>s</sub> : Kellogg &amp; Wangaard 1969, Wood and Fiber 1:180",
+       "DER ; LIT"
+      ],
+      [
+       "Résistance en deux parts : dissipative et élastique stockée (mémoire)",
+       "6",
+       "<a href=\"https://doi.org/10.1016/0167-6636\\%2888\\%2990003-8\">Boyce, Parks &amp; Argon 1988</a> pour les polymères vitreux, appliqué ici au bois",
+       "LIT adapté"
+      ],
+      [
+       "Écoulement thermiquement activé (Eyring), dans les deux sens",
+       "6",
+       "<a href=\"https://doi.org/10.1063/1.1749836\">Eyring 1936</a>",
+       "LIT"
+      ],
+      [
+       "Travail d'activation constant, V<sup>*</sup>·σ ≈ 13 k<sub>B</sub> T",
+       "6",
+       "Propre au modèle ; appuyé par la sensibilité à la vitesse identique des maintiens mesurés",
+       "PROP"
+      ],
+      [
+       "Volume d'activation V<sup>*</sup> = 0.74 nm³",
+       "6",
+       "Ajusté ; comparé au bois témoin de <a href=\"https://doi.org/10.3390/polym11071215\">Hung, Wu &amp; Wu 2019</a> (0.83 nm³)",
+       "CAL"
+      ],
+      [
+       "Seule la part élastique de l'écrasement est mémorisée",
+       "8",
+       "Conséquence de la décomposition de Boyce et al.",
+       "PROP"
+      ],
+      [
+       "Collage des parois en contact par liaisons hydrogène ; part non collée k<sub>c</sub>",
+       "8",
+       "Idée tirée de l'auto-collage du bois comprimé à chaud, <a href=\"https://doi.org/10.1201/b10143\">Navi &amp; Sandberg 2012</a> ; k<sub>c</sub> ajustée",
+       "PROP ; CAL"
+      ],
+      [
+       "Fixation : 1/τ = a<sub>w</sub>/τ<sub>vap</sub>(T) + 1/(120 τ<sub>vap</sub>(T))",
+       "8",
+       "Forme propre au modèle ; rapport vapeur/sec de 120 et ordre de grandeur de τ : Inoue et al. 1993, Wood Fiber Sci. 25:224",
+       "PROP ; LIT"
+      ],
+      [
+       "Énergie d'activation de la fixation 81 kJ/mol",
+       "8",
+       "<a href=\"https://doi.org/10.1007/s00226-010-0322-x\">Yan &amp; Cao 2010</a> : relaxation du peuplier entre 120 et 180 °C, attribuée à la dégradation des hémicelluloses ou de la lignine",
+       "LIT, autre condition"
+      ],
+      [
+       "Spectre log-normal de temps de fixation (exponentielle étirée)",
+       "8",
+       "<a href=\"https://doi.org/10.1063/1.440530\">Lindsey &amp; Patterson 1980</a>",
+       "LIT"
+      ],
+      [
+       "Fluage mécanosorptif, μ = 0.1",
+       "8",
+       "Ordre de grandeur Salinas et al. 2022 (eucalyptus) ; non identifiable avec ces essais",
+       "HYP"
+      ],
+      [
+       "Contact rugueux des parois (option non retenue)",
+       "7",
+       "<a href=\"https://doi.org/10.1098/rspa.1966.0242\">Greenwood &amp; Williamson 1966</a>",
+       "LIT"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Points à vérifier avant le dépôt.",
+     "html": ""
+    },
+    {
+     "type": "liste",
+     "ordonnee": false,
+     "elements": [
+      "<b>Énergie d'activation de la fixation (81 kJ/mol).</b> Yan &amp; Cao 2010 l'ont mesurée sur du peuplier imprégné de glycérine et sur du bois anhydre, pas sous vapeur. Elle reste un ordre de grandeur pour ton procédé.",
+      "<b>Volume d'activation de Hung et al. 2019.</b> L'article porte sur des composites bois–SiO₂ et bois–TiO₂. La valeur 0.83 nm³ est celle du bois témoin ; relève-la dans l'article avant de la citer.",
+      "<b>Numéros de page et d'équation.</b> Ceux de Gibson &amp; Ashby (ch. 4 et 10), Siau, Skaar et du Wood Handbook sont à relever dans les ouvrages.",
+      "<b>Références sans DOI.</b> Simpson 1973, Back &amp; Salmén 1982, Irvine 1984, Inoue et al. 1993, Kellogg &amp; Wangaard 1969, Salinas et al. 2022, Schirmer 1938 et le Wood Handbook n'ont pas pu être vérifiées dans un registre. Les paramètres de Kelley et al. 1987 ont été repris via Morsing 2000 (thèse DTU, tab. 3.3, p. 36)."
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Références complètes : <tt>MODELE_PHYSIQUE_V6.md</tt> et <tt>config/materiau_v6.json</tt> ; chemin parcouru et décisions : <tt>JOURNAL_V6.md</tt>."
+    }
+   ]
+  }
+ ]
+}

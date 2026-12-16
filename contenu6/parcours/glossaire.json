@@ -1,0 +1,159 @@
+{
+ "symboles": [
+  {
+   "symbole": "ε",
+   "sens": "déformation nominale de la pièce (écrasement / e0)",
+   "unite": "—",
+   "stations": [
+    6,
+    9
+   ]
+  },
+  {
+   "symbole": "σ",
+   "sens": "contrainte nominale (force / section initiale)",
+   "unite": "MPa",
+   "stations": [
+    6
+   ]
+  },
+  {
+   "symbole": "x",
+   "sens": "écrasement d'une couche",
+   "unite": "—",
+   "stations": [
+    6
+   ]
+  },
+  {
+   "symbole": "ρ<sub>0</sub>, ρ<sub>r</sub>",
+   "sens": "masse volumique anhydre ; part de paroi dans le volume (ρ<sub>0</sub>/ρ<sub>s</sub>)",
+   "unite": "kg/m³ ; —",
+   "stations": [
+    0,
+    5
+   ]
+  },
+  {
+   "symbole": "M",
+   "sens": "humidité (eau / bois sec)",
+   "unite": "kg/kg",
+   "stations": [
+    2
+   ]
+  },
+  {
+   "symbole": "a<sub>w</sub>",
+   "sens": "activité de l'eau (humidité relative d'équilibre)",
+   "unite": "—",
+   "stations": [
+    2
+   ]
+  },
+  {
+   "symbole": "Tg, T<sup>*</sup>",
+   "sens": "température de transition vitreuse ; écart T − Tg",
+   "unite": "°C",
+   "stations": [
+    3
+   ]
+  },
+  {
+   "symbole": "τ",
+   "sens": "temps de mobilité des chaînes",
+   "unite": "s",
+   "stations": [
+    3
+   ]
+  },
+  {
+   "symbole": "E<sub>s</sub>, E<sub>N</sub>",
+   "sens": "raideur de la paroi ; rappel du réseau caoutchoutique",
+   "unite": "MPa",
+   "stations": [
+    4
+   ]
+  },
+  {
+   "symbole": "σ<sub>ys</sub>",
+   "sens": "seuil d'écoulement de la paroi",
+   "unite": "MPa",
+   "stations": [
+    4
+   ]
+  },
+  {
+   "symbole": "t/l",
+   "sens": "épaisseur relative des parois d'une cellule",
+   "unite": "—",
+   "stations": [
+    5
+   ]
+  },
+  {
+   "symbole": "E<sup>*</sup>",
+   "sens": "module de la couche (cellules intactes)",
+   "unite": "MPa",
+   "stations": [
+    5
+   ]
+  },
+  {
+   "symbole": "σ<sub>c</sub>",
+   "sens": "contrainte d'effondrement des cellules",
+   "unite": "MPa",
+   "stations": [
+    5
+   ]
+  },
+  {
+   "symbole": "ε<sub>D</sub>, σ<sub>d</sub>",
+   "sens": "écrasement de blocage ; contrainte de contact des parois",
+   "unite": "— ; MPa",
+   "stations": [
+    5
+   ]
+  },
+  {
+   "symbole": "σ<sub>B</sub>, σ<sub>A</sub>",
+   "sens": "mémoire élastique ; seuil dissipatif",
+   "unite": "MPa",
+   "stations": [
+    6
+   ]
+  },
+  {
+   "symbole": "σ<sub>v</sub>, V<sup>*</sup>",
+   "sens": "sensibilité à la vitesse ; volume d'activation",
+   "unite": "MPa ; nm³",
+   "stations": [
+    6
+   ]
+  },
+  {
+   "symbole": "τ<sub>fix</sub>",
+   "sens": "temps de fixation de la mémoire",
+   "unite": "s",
+   "stations": [
+    8
+   ]
+  },
+  {
+   "symbole": "k<sub>c</sub>",
+   "sens": "part non collée des parois en contact",
+   "unite": "—",
+   "stations": [
+    8
+   ]
+  },
+  {
+   "symbole": "r(t)",
+   "sens": "force relative pendant le maintien, σ(t)/σ(0)",
+   "unite": "—",
+   "stations": [
+    8,
+    9
+   ]
+  }
+ ]
+}
