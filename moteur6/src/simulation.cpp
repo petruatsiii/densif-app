@@ -567,7 +567,7 @@ void Simulation::bloc_eau() {
   const double Tiso = p[P_T_iso_max];
   const double rv_inf = p[P_rho_v_amb];
   const double fv = el_.fraction_vaisseaux, rrv = el_.rr_vaisseaux, rr_bois = el_.rr_bois;
-  for (int i = 0; i < N_; ++i) {
+  for (int i = 0; i < N_ && p[P_opt_sechage] > 0.5; ++i) {
     double num = 0.0, den = 0.0;
     for (int e = 0; e < NE_; ++e) {
       if (el_.pop[e] == 0) {
@@ -578,6 +578,7 @@ void Simulation::bloc_eau() {
     }
     double o = den > 0 ? 1.0 - num / den : 0.0;
     if (o < 0.0) o = 0.0;
+    if (p[P_opt_fermeture] < 0.5) o = 1.0;  // ablation : vaisseaux toujours ouverts
     const double phiL = fv * (1.0 - rrv) * o;
     double phiT = 1.0 - rr_bois / std::max(1.0 - eps_c_[i], 1e-3);
     if (phiT < 0.0) phiT = 0.0;
@@ -609,7 +610,7 @@ void Simulation::bloc_eau() {
     if (i == 0 && faces_air_bas) surf += h_m / h0_[i];
     if (i == N_ - 1 && faces_air_haut) surf += h_m / h0_[i];
     const double Cv = rho0_ * (1.0 + M_[i]) * chaleur_massique(T_[i], M_[i], p);
-    const double Lat = chaleur_desorption_J_kg(T_[i], M_[i], p);
+    const double Lat = p[P_f_latente] * chaleur_desorption_J_kg(T_[i], M_[i], p);
     const double beta = Lat * rho0_ / Cv;
     // F(ΔM) = ΔM − dt R(M − ΔM, T − β ΔM)/ρ0 : F' ≥ 1, racine entre 0 et −F(0) ; fausse position (Illinois)
     const double lam = lam_diff + surf, c_eau = dt / rho0_, Mi = M_[i], Ti = T_[i];
@@ -656,7 +657,7 @@ void Simulation::bloc_eau() {
     dM_[i] = dm;
   }
   // humidité qui diffuse d'une couche à l'autre (même loi que pendant le conditionnement ; plateaux étanches)
-  if (p[P_opt_diff_transv] > 0.5) {
+  if (p[P_opt_diff_transv] > 0.5 && p[P_opt_migration] > 0.5) {
     for (int i = 0; i < N_; ++i) {
       const double va = 1.0 - rr_bois * (1.0 + M_[i] * p[P_rho_s] / 1000.0) / std::max(1.0 - eps_c_[i], 0.05);
       msec_[i] = rho0_ * h0_[i];

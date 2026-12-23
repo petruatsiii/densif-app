@@ -1,0 +1,675 @@
+{
+ "source": "reference_python_v6/densif6/analyse/ablation.py et resultats/v6.7.0_2026-12-23_144232_ablation",
+ "n_couches": 20,
+ "reference": {
+  "recalibre": {
+   "courbe": 0.06761,
+   "maintien": 0.04608,
+   "eApres": 0.2808,
+   "eau": 2.026
+  },
+  "extrapole": {
+   "courbe": 0.07776,
+   "maintien": 0.04805,
+   "eApres": 0.3119
+  }
+ },
+ "briques": [
+  {
+   "cle": "gradient",
+   "station": 1,
+   "nom": "Gradient de température",
+   "remplacement": "toute la pièce à la température des plateaux",
+   "reglages": {
+    "facteurs": {
+     "thermique.conductivite_A": 10000.0,
+     "thermique.conductivite_B": 10000.0,
+     "thermique.conductivite_C": 10000.0
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.1965,
+    "maintien": 0.07648,
+    "eApres": 0.6096,
+    "eau": 3.539
+   },
+   "extrapole": null,
+   "compensation": "τ_180 15.9 → 10.2"
+  },
+  {
+   "cle": "evaporation",
+   "station": 1,
+   "nom": "Chaleur prise par l'évaporation",
+   "remplacement": "l'eau part sans refroidir le bois",
+   "reglages": {
+    "modele": {
+     "chaleur_evaporation": false
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.07494,
+    "maintien": 0.06208,
+    "eApres": 0.2645,
+    "eau": 2.604
+   },
+   "extrapole": null,
+   "compensation": ""
+  },
+  {
+   "cle": "pose",
+   "station": 1,
+   "nom": "Préchauffage pendant la pose (35 s)",
+   "remplacement": "charge immédiate",
+   "reglages": {
+    "protocole": {
+     "mise_en_place_s": 0.5
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.06785,
+    "maintien": 0.04385,
+    "eApres": 0.301,
+    "eau": 2.093
+   },
+   "extrapole": {
+    "courbe": 0.07371,
+    "maintien": 0.04761,
+    "eApres": 0.3498
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "sechage",
+   "station": 2,
+   "nom": "Séchage pendant l'essai",
+   "remplacement": "aucune eau ne sort",
+   "reglages": {
+    "modele": {
+     "sechage": false
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.09111,
+    "maintien": 0.05752,
+    "eApres": 0.3181,
+    "eau": 10.93
+   },
+   "extrapole": null,
+   "compensation": "τ_180 15.9 → 34.3"
+  },
+  {
+   "cle": "darcy",
+   "station": 2,
+   "nom": "Vapeur chassée par la pression (Darcy)",
+   "remplacement": "diffusion seule",
+   "reglages": {
+    "valeurs": {
+     "eau.permeabilite_longitudinale_m2": 1e-30
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.08734,
+    "maintien": 0.05907,
+    "eApres": 0.3176,
+    "eau": 9.326
+   },
+   "extrapole": null,
+   "compensation": "τ_180 15.9 → 34.2"
+  },
+  {
+   "cle": "bords",
+   "station": 2,
+   "nom": "Bords secs, milieu humide",
+   "remplacement": "séchage réparti sur toute la pièce (v6.5)",
+   "reglages": {
+    "modele": {
+     "diffusion_temps_courts": false
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.06785,
+    "maintien": 0.0459,
+    "eApres": 0.2814,
+    "eau": 2.389
+   },
+   "extrapole": {
+    "courbe": 0.07894,
+    "maintien": 0.04733,
+    "eApres": 0.3092
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "fermeture",
+   "station": 2,
+   "nom": "Fermeture des vaisseaux écrasés",
+   "remplacement": "vaisseaux toujours ouverts",
+   "reglages": {
+    "modele": {
+     "fermeture_vaisseaux": false
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.06761,
+    "maintien": 0.04731,
+    "eApres": 0.3173,
+    "eau": 1.809
+   },
+   "extrapole": {
+    "courbe": 0.101,
+    "maintien": 0.04947,
+    "eApres": 0.3618
+   },
+   "compensation": "τ_180 15.9 → 9.24"
+  },
+  {
+   "cle": "migration",
+   "station": 2,
+   "nom": "Migration de l'eau entre couches",
+   "remplacement": "chaque couche garde son eau",
+   "reglages": {
+    "modele": {
+     "migration_eau": false
+    }
+   },
+   "conclusion": "sans effet",
+   "recalibre": {
+    "courbe": 0.06751,
+    "maintien": 0.04561,
+    "eApres": 0.2823,
+    "eau": 2.097
+   },
+   "extrapole": {
+    "courbe": 0.07713,
+    "maintien": 0.0481,
+    "eApres": 0.3135
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "profil",
+   "station": 2,
+   "nom": "Profil d'humidité avant l'essai",
+   "remplacement": "humidité uniforme au départ",
+   "reglages": {
+    "modele": {
+     "profil_humidite_initial": false
+    }
+   },
+   "conclusion": "sans effet",
+   "recalibre": {
+    "courbe": 0.06758,
+    "maintien": 0.04609,
+    "eApres": 0.2813,
+    "eau": 2.027
+   },
+   "extrapole": {
+    "courbe": 0.07784,
+    "maintien": 0.048,
+    "eApres": 0.3118
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "radiale",
+   "station": 2,
+   "nom": "Diffusion radiale plus rapide (× 1.5)",
+   "remplacement": "diffusion tangentielle",
+   "reglages": {
+    "modele": {
+     "diffusion_radiale": false
+    }
+   },
+   "conclusion": "sans effet",
+   "recalibre": {
+    "courbe": 0.0678,
+    "maintien": 0.04591,
+    "eApres": 0.2813,
+    "eau": 2.045
+   },
+   "extrapole": {
+    "courbe": 0.07784,
+    "maintien": 0.04818,
+    "eApres": 0.3127
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "isotherme",
+   "station": 2,
+   "nom": "Isotherme prolongée au-delà de 100 °C",
+   "remplacement": "isotherme figée à 100 °C",
+   "reglages": {
+    "modele": {
+     "isotherme_prolongee": false
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.06545,
+    "maintien": 0.04674,
+    "eApres": 0.2886,
+    "eau": 2.231
+   },
+   "extrapole": {
+    "courbe": 0.07724,
+    "maintien": 0.04646,
+    "eApres": 0.3345
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "eau_tg",
+   "station": 3,
+   "nom": "L'eau abaisse la Tg",
+   "remplacement": "Tg du bois sec",
+   "reglages": {
+    "valeurs": {
+     "transition_vitreuse.facteur_eau_en_place": 1e-09,
+     "transition_vitreuse.lignine_q_K": 0.0,
+     "transition_vitreuse.hemicelluloses_q_K": 0.0
+    },
+    "figer": [
+     "transition_vitreuse.facteur_eau_en_place"
+    ]
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.1723,
+    "maintien": 0.09232,
+    "eApres": 0.525,
+    "eau": 1.742
+   },
+   "extrapole": null,
+   "compensation": "V* 0.798 → 1.12, r 0.095 → 0.036, τ_180 15.9 → 9.14, k_c 0.569 → 0.907"
+  },
+  {
+   "cle": "facteur_f",
+   "station": 3,
+   "nom": "Facteur f sur l'effet de l'eau",
+   "remplacement": "valeurs publiées brutes (f = 1)",
+   "reglages": {
+    "valeurs": {
+     "transition_vitreuse.facteur_eau_en_place": 1.0
+    },
+    "figer": [
+     "transition_vitreuse.facteur_eau_en_place"
+    ]
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.166,
+    "maintien": 0.04291,
+    "eApres": 0.3879,
+    "eau": 1.988
+   },
+   "extrapole": null,
+   "compensation": "r 0.095 → 0.165"
+  },
+  {
+   "cle": "deux_polymeres",
+   "station": 3,
+   "nom": "Deux polymères (lignine, hémicelluloses)",
+   "remplacement": "une seule Tg, celle de la lignine",
+   "reglages": {
+    "valeurs": {
+     "transition_vitreuse.hemicelluloses_Tg_sec_C": 205.0,
+     "transition_vitreuse.hemicelluloses_k": 10.0,
+     "transition_vitreuse.hemicelluloses_q_K": 585.0
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.07583,
+    "maintien": 0.06676,
+    "eApres": 0.4394,
+    "eau": 2.082
+   },
+   "extrapole": null,
+   "compensation": "V* 0.798 → 1.04"
+  },
+  {
+   "cle": "ramollissement",
+   "station": 4,
+   "nom": "Ramollissement de la paroi à la Tg",
+   "remplacement": "paroi toujours vitreuse",
+   "reglages": {
+    "valeurs": {
+     "mobilite.tau_Tg_s": 1e+40
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.168,
+    "maintien": 0.08216,
+    "eApres": 0.5058,
+    "eau": 1.76
+   },
+   "extrapole": null,
+   "compensation": "r 0.095 → 0.0374, f 0.692 → 0.4 (butée), τ_180 15.9 → 9.08, k_c 0.569 → 0.882"
+  },
+  {
+   "cle": "reseau",
+   "station": 4,
+   "nom": "Raideur restante au-dessus de Tg (r)",
+   "remplacement": "paroi chaude 10 fois plus molle (r = 0.01, bas de la plage)",
+   "reglages": {
+    "valeurs": {
+     "paroi.rapport_caoutchouc_paroi": 0.01
+    },
+    "figer": [
+     "paroi.rapport_caoutchouc_paroi"
+    ]
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.1155,
+    "maintien": 0.1095,
+    "eApres": 0.5283,
+    "eau": 3.746
+   },
+   "extrapole": null,
+   "compensation": "V* 0.798 → 0.396, τ_180 15.9 → 8.41, k_c 0.569 → 1 (butée)"
+  },
+  {
+   "cle": "seuil_chaud",
+   "station": 4,
+   "nom": "La chaleur abaisse le seuil de la paroi",
+   "remplacement": "seuil figé à sa valeur à 20 °C",
+   "reglages": {
+    "modele": {
+     "seuil_thermique": false
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.07304,
+    "maintien": 0.06554,
+    "eApres": 0.4124,
+    "eau": 2.229
+   },
+   "extrapole": null,
+   "compensation": ""
+  },
+  {
+   "cle": "flambement",
+   "station": 5,
+   "nom": "Flambement des parois",
+   "remplacement": "charnières et réseau seuls",
+   "reglages": {
+    "modele": {
+     "flambement": false
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.07268,
+    "maintien": 0.05322,
+    "eApres": 0.3305,
+    "eau": 1.918
+   },
+   "extrapole": {
+    "courbe": 0.09705,
+    "maintien": 0.05517,
+    "eApres": 0.3759
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "charnieres",
+   "station": 5,
+   "nom": "Charnières plastiques",
+   "remplacement": "flambement seul",
+   "reglages": {
+    "modele": {
+     "charnieres": false
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.2362,
+    "maintien": 0.08715,
+    "eApres": 0.5165,
+    "eau": 4.506
+   },
+   "extrapole": null,
+   "compensation": "V* 0.798 → 0.484"
+  },
+  {
+   "cle": "contact",
+   "station": 5,
+   "nom": "Contact des parois (densification)",
+   "remplacement": "pas de remontée finale",
+   "reglages": {
+    "valeurs": {
+     "cellules.D_densification": 1000000000.0
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.1303,
+    "maintien": 0.0623,
+    "eApres": 0.4988,
+    "eau": 5.589
+   },
+   "extrapole": null,
+   "compensation": "r 0.095 → 0.154"
+  },
+  {
+   "cle": "densite",
+   "station": 5,
+   "nom": "Densité propre à chaque pièce",
+   "remplacement": "toutes les pièces à 365 kg/m³",
+   "reglages": {
+    "modele": {
+     "densite_porteuse": true
+    },
+    "valeurs": {
+     "cellules.exposant_densite_porteuse": 0.0
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.07383,
+    "maintien": 0.04968,
+    "eApres": 0.2875,
+    "eau": 2.03
+   },
+   "extrapole": {
+    "courbe": 0.09241,
+    "maintien": 0.05001,
+    "eApres": 0.3159
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "cellules",
+   "station": 5,
+   "nom": "Loi des cellules ouvertes",
+   "remplacement": "loi du nid d'abeilles (v6.5)",
+   "reglages": {
+    "modele": {
+     "effondrement": "nid_abeilles"
+    }
+   },
+   "conclusion": "sans effet",
+   "recalibre": {
+    "courbe": 0.07162,
+    "maintien": 0.0458,
+    "eApres": 0.271,
+    "eau": 2.023
+   },
+   "extrapole": {
+    "courbe": 0.08227,
+    "maintien": 0.04709,
+    "eApres": 0.2963
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "retrait",
+   "station": 6,
+   "nom": "Retrait du bois qui sèche",
+   "remplacement": "aucun retrait",
+   "reglages": {
+    "modele": {
+     "retrait": false
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.06642,
+    "maintien": 0.05325,
+    "eApres": 0.3107,
+    "eau": 2.068
+   },
+   "extrapole": {
+    "courbe": 0.07186,
+    "maintien": 0.05688,
+    "eApres": 0.3851
+   },
+   "compensation": ""
+  },
+  {
+   "cle": "vitesse",
+   "station": 6,
+   "nom": "Sensibilité à la vitesse (Eyring)",
+   "remplacement": "10 fois moins sensible à la vitesse",
+   "reglages": {
+    "modele": {
+     "sensibilite_vitesse": false
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.06915,
+    "maintien": 0.1275,
+    "eApres": 0.5231,
+    "eau": 1.986
+   },
+   "extrapole": null,
+   "compensation": "V* 0.798 → 0.591, τ_180 15.9 → 23.5"
+  },
+  {
+   "cle": "memoire",
+   "station": 8,
+   "nom": "Mémoire élastique",
+   "remplacement": "tout l'écrasement est définitif",
+   "reglages": {
+    "valeurs": {
+     "memoire.fraction_contacts_elastiques": 1e-06
+    },
+    "figer": [
+     "memoire.fraction_contacts_elastiques",
+     "memoire.tau_fixation_vapeur_180C_s"
+    ]
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.07208,
+    "maintien": 0.08172,
+    "eApres": 2.804,
+    "eau": 2.514
+   },
+   "extrapole": null,
+   "compensation": ""
+  },
+  {
+   "cle": "fixation",
+   "station": 8,
+   "nom": "Fixation de la mémoire",
+   "remplacement": "la mémoire ne s'efface jamais",
+   "reglages": {
+    "modele": {
+     "fixation": false
+    },
+    "figer": [
+     "memoire.tau_fixation_vapeur_180C_s"
+    ]
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.07227,
+    "maintien": 0.08195,
+    "eApres": 1.683,
+    "eau": 2.087
+   },
+   "extrapole": null,
+   "compensation": ""
+  },
+  {
+   "cle": "fixation_vapeur",
+   "station": 8,
+   "nom": "La vapeur accélère la fixation",
+   "remplacement": "même vitesse à sec",
+   "reglages": {
+    "valeurs": {
+     "memoire.rapport_sec_vapeur": 1.0
+    }
+   },
+   "conclusion": "utile",
+   "recalibre": {
+    "courbe": 0.0681,
+    "maintien": 0.0476,
+    "eApres": 0.3025,
+    "eau": 2.007
+   },
+   "extrapole": {
+    "courbe": 0.07871,
+    "maintien": 0.05222,
+    "eApres": 0.3485
+   },
+   "compensation": "τ_180 15.9 → 39.1"
+  },
+  {
+   "cle": "fixation_chaleur",
+   "station": 8,
+   "nom": "La chaleur accélère la fixation",
+   "remplacement": "même vitesse à toute température",
+   "reglages": {
+    "valeurs": {
+     "memoire.Ea_fixation_kJ_mol": 0.0
+    }
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.06722,
+    "maintien": 0.04867,
+    "eApres": 0.5681,
+    "eau": 2.281
+   },
+   "extrapole": null,
+   "compensation": "τ_180 15.9 → 145"
+  },
+  {
+   "cle": "collage",
+   "station": 8,
+   "nom": "Collage des parois en contact",
+   "remplacement": "aucune paroi ne se colle",
+   "reglages": {
+    "valeurs": {
+     "memoire.fraction_contacts_elastiques": 1.0
+    },
+    "figer": [
+     "memoire.fraction_contacts_elastiques"
+    ]
+   },
+   "conclusion": "indispensable",
+   "recalibre": {
+    "courbe": 0.104,
+    "maintien": 0.07795,
+    "eApres": 0.4625,
+    "eau": 2.796
+   },
+   "extrapole": null,
+   "compensation": "V* 0.798 → 0.463, r 0.095 → 0.0274, τ_180 15.9 → 5.89"
+  }
+ ]
+}

@@ -41,7 +41,8 @@ class Outils : public QObject {
   QVariantMap resultats() const { return resultats_; }
   double dureeDerniere() const { return duree_; }
 
-  // tache : evaluation, planchers, calibration, validation, sensibilite, extrapolation, identifiabilite, bilan_eau
+  // tache : evaluation, planchers, calibration, validation, sensibilite, extrapolation, identifiabilite, bilan_eau,
+  // ablation
   // options : selection (« A20 », « tout »), pas, filtre…
   Q_INVOKABLE bool lancer(const QString& tache, const QVariantMap& options = {});
   Q_INVOKABLE void annuler();

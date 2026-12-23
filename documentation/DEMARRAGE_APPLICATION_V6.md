@@ -3,7 +3,7 @@
 Branche `v6` du dépôt `densif-app`. Rédigé le 16/12/2026 à partir des décisions de l'utilisateur. Il remplace, pour
 ce chantier, `documentation/DEMARRAGE_APPLICATION.md` (application v5, version 1.0.0 publiée, qui reste sur `main`).
 
-> Mise à jour du 23/12/2026 : le modèle de référence est passé de la 6.3.4 à la **6.6.0** (application 2.1.0). Les
+> Mise à jour du 23/12/2026 : le modèle de référence est passé de la 6.3.4 à la **6.7.0** (application 2.2.0). Les
 > chiffres de version ci-dessous sont ceux du lancement du chantier ; l'état à jour est dans `ETAT_V6.md`.
 
 ## 1. Contexte

@@ -27,7 +27,7 @@ from ._jit import jit
 from .mobilite import tau_mobilite_s
 from .parametres import (P_E_c, P_EL_g, P_EH_g, P_Tref_star, P_s_g, P_Em_r_ratio, P_xi, P_Vc, P_xL, P_xH,
                          P_sig_y100, P_w_C, P_beta_r, P_opt_hemi_liees, P_rH_ratio, P_opt_visco_mem,
-                         P_opt_caoutchouc_unique, P_sig_0, P_Vact_m3)
+                         P_opt_caoutchouc_unique, P_sig_0, P_Vact_m3, P_opt_seuil_chaud)
 
 
 @jit
@@ -138,7 +138,7 @@ def seuil_eyring(Ew, EN, Ev, T_C, p):
     σ_0 : seuil sans agitation thermique (CAL) ; V* : LE MÊME volume d'activation que l'écoulement et la relaxation du
     maintien (cellules.py) ; k_B T/h : fréquence d'essai de la théorie du complexe activé, aucune constante. g : part
     encore vitreuse de la paroi (la part réseau, caoutchoutique, reste élastique : elle ne cède pas, elle rappelle)."""
-    TK = T_C + 273.15
+    TK = T_C + 273.15 if p[P_opt_seuil_chaud] > 0.5 else 293.15     # ablation : seuil figé à sa valeur à 20 °C
     s = p[P_sig_0] - K_B * TK / p[P_Vact_m3] * 1e-6 * math.log(K_B * TK / H_PLANCK / EPS_REF)
     if s <= 0.0 or Ew <= EN:
         return 0.0

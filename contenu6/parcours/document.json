@@ -1,7 +1,7 @@
 {
  "source": "reference_python_v6/documentation/modele_physique_v6.tex",
- "version_modele": "6.6.0",
- "empreinte_source": "61897b6497e68a0b78cfdcd6054c97f186acd186fda6c73b8bcf125e2ab50170",
+ "version_modele": "6.7.0",
+ "empreinte_source": "e5a16f6547ab136903f62a1397496f1265b65f46a3d232ae189bd78c5699e41e",
  "sections": [
   {
    "id": "le_probleme",
@@ -12,7 +12,7 @@
    "blocs": [
     {
      "type": "texte",
-     "html": "Le v6 prédit tout l'essai de densification d'une pièce de peuplier (courbe contrainte-déformation, relaxation pendant le maintien, épaisseur après sortie) à partir de ses mesures avant essai, avec 5 constantes ajustées. Chaque équation décrit un mécanisme du bois. Ce qui n'est pas publié tel quel est signalé : la section « Hypothèses propres au modèle » rassemble ce qui a été déduit ou proposé ici, et la section « Sources » donne, pour chaque loi, la page, la valeur et ce qui a vraiment été lu. Version 6.6.0, 22 décembre 2026."
+     "html": "Le v6 prédit tout l'essai de densification d'une pièce de peuplier (courbe contrainte-déformation, relaxation pendant le maintien, épaisseur après sortie) à partir de ses mesures avant essai, avec 5 constantes ajustées. Chaque équation décrit un mécanisme du bois. Ce qui n'est pas publié tel quel est signalé : la section « Hypothèses propres au modèle » rassemble ce qui a été déduit ou proposé ici, et la section « Sources » donne, pour chaque loi, la page, la valeur et ce qui a vraiment été lu. Version 6.7.0 (même modèle que la 6.6.0), texte du 23 décembre 2026."
     },
     {
      "type": "texte",
@@ -953,6 +953,64 @@
      ]
     },
     {
+     "type": "texte",
+     "titre": "Ce que ce changement apporte, isolé.",
+     "html": "Les 7 tests d'extrapolation (station 9) ont été refaits avec la version 6.6 en ne changeant que la loi des cellules. Les cinq constantes sont recalibrées à chaque test (20 couches)."
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Conditions jamais vues",
+      "Nid d'abeilles",
+      "Cellules ouvertes"
+     ],
+     "lignes": [
+      [
+       "Courbe, moyenne des 7 tests (RMS log10 σ)",
+       "0.082",
+       "0.078"
+      ],
+      [
+       "Planches denses, depuis les légères",
+       "0.084",
+       "0.072"
+      ],
+      [
+       "Planches légères, depuis les denses",
+       "0.081",
+       "0.067"
+      ],
+      [
+       "Biais selon la densité (log10 σ)",
+       "± 0.049",
+       "± 0.022"
+      ],
+      [
+       "Épaisseur, moyenne des 7 tests (mm)",
+       "0.30",
+       "0.31"
+      ],
+      [
+       "Maintiens, moyenne des 7 tests (RMS de r)",
+       "0.047",
+       "0.048"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Le gain moyen est faible ; il porte surtout sur la densité, où l'erreur systématique est divisée par deux. Le nid d'abeilles donne à la densité un exposant trop fort de 1.5 ± 0.4, les cellules ouvertes de 0.55 ± 0.4. Pour la température et l'humidité, la différence reste dans la dispersion entre planches."
+    },
+    {
+     "type": "texte",
+     "html": "Le changement n'ajoute aucune constante et ramène les lois à une seule famille. Il améliore aussi un essai extérieur : sur le peuplier baumier à 20 °C, de 2 à 12 % d'humidité (station 9), l'écart passe de 4 à 6 % à 2 % au plus."
+    },
+    {
+     "type": "texte",
+     "titre": "Comment on y est arrivé.",
+     "html": "La remontée finale suit une loi de mousse depuis le v5, et le module une loi de cellules ouvertes depuis le v6.0. Seul l'effondrement gardait le nid d'abeilles, le choix habituel pour le bois. Le défaut était déjà visible dans le v5 : entre la pièce la plus légère et la plus dense (331 et 441 kg/m³), cette loi prévoyait un rapport de contrainte de 2.4, contre environ 1.1 mesuré. Il avait été corrigé par un exposant ajusté. Les cellules ouvertes réduisent cet écart sans constante ; elles ne le suppriment pas."
+    },
+    {
      "type": "figure",
      "image": "schema_cellule.png",
      "legende": "Les états d'une cellule et la loi σ(x) d'une couche"
@@ -1880,6 +1938,431 @@
    ]
   },
   {
+   "id": "retirer_une_brique_ce_que_chacune_apporte",
+   "titre": "Retirer une brique : ce que chacune apporte",
+   "nom": "Retirer une brique : ce que chacune apporte",
+   "station": null,
+   "question": "si on retire une brique du modèle et qu'on garde tout le reste, qu'est-ce qui change ?",
+   "blocs": [
+    {
+     "type": "texte",
+     "html": ""
+    },
+    {
+     "type": "texte",
+     "html": "Sur 29 briques, 17 sont indispensables, 8 sont utiles et 4 n'ont pas d'effet mesurable sur ces essais."
+    },
+    {
+     "type": "texte",
+     "html": "Chaque brique est d'abord retirée seule, sans toucher aux constantes : c'est son effet direct. Les constantes ajustées sont ensuite recalibrées sans elle : on voit si le reste du modèle peut la remplacer. Les règles de jugement ont été fixées avant de voir les résultats :"
+    },
+    {
+     "type": "liste",
+     "ordonnee": false,
+     "elements": [
+      "<b>indispensable</b> : même après recalibration, au moins une erreur augmente de 25 % ou plus ;",
+      "<b>utile</b> : au moins une erreur augmente de 5 à 25 %, ou le modèle prévoit moins bien des conditions jamais vues ;",
+      "<b>sans effet mesurable</b> : rien de tout cela."
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Une hausse ne compte que si elle sort du bruit : l'intervalle à 95 % de la différence, calculé en retirant au sort les 18 planches, ne doit pas contenir zéro."
+    },
+    {
+     "type": "figure",
+     "image": "ablation.png",
+     "legende": "Erreur sans chaque brique, rapportée au modèle complet"
+    },
+    {
+     "type": "texte",
+     "html": "Sur la figure, chaque ligne est une brique retirée. Cercle vide : constantes inchangées. Point plein : constantes recalibrées, en orange si l'erreur change d'au moins 5 % hors du bruit. Quand le point plein reste loin de 1, aucune autre brique ne remplace celle qu'on a retirée. La dernière colonne ne porte que sur les 12 briques qui ne sont pas indispensables ; un tiret veut dire « non testée »."
+    },
+    {
+     "type": "texte",
+     "html": "Erreurs sans la brique, après recalibration (54 pièces de la phase A, 20 couches). En gras : hausse d'au moins 5 %, hors du bruit."
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Brique retirée",
+      "St.",
+      "Courbe (log10 σ)",
+      "Maintiens (r)",
+      "Épaisseur (mm)",
+      "Eau (points)",
+      "Conclusion"
+     ],
+     "lignes": [
+      [
+       "Aucune (modèle complet)",
+       "—",
+       "0.068",
+       "0.046",
+       "0.28",
+       "2.0",
+       "—"
+      ],
+      [
+       "Gradient de température",
+       "1",
+       "<b>0.197</b>",
+       "<b>0.076</b>",
+       "<b>0.61</b>",
+       "<b>3.5</b>",
+       "indispensable"
+      ],
+      [
+       "Chaleur prise par l'évaporation",
+       "1",
+       "<b>0.075</b>",
+       "<b>0.062</b>",
+       "0.26",
+       "2.6",
+       "indispensable"
+      ],
+      [
+       "Préchauffage pendant la pose (35 s)",
+       "1",
+       "0.068",
+       "0.044",
+       "0.30",
+       "2.1",
+       "utile"
+      ],
+      [
+       "Séchage pendant l'essai",
+       "2",
+       "<b>0.091</b>",
+       "<b>0.058</b>",
+       "0.32",
+       "<b>10.9</b>",
+       "indispensable"
+      ],
+      [
+       "Vapeur chassée par la pression (Darcy)",
+       "2",
+       "<b>0.087</b>",
+       "<b>0.059</b>",
+       "0.32",
+       "<b>9.3</b>",
+       "indispensable"
+      ],
+      [
+       "Bords secs, milieu humide",
+       "2",
+       "0.068",
+       "0.046",
+       "0.28",
+       "<b>2.4</b>",
+       "utile"
+      ],
+      [
+       "Fermeture des vaisseaux écrasés",
+       "2",
+       "0.068",
+       "0.047",
+       "<b>0.32</b>",
+       "1.8",
+       "utile"
+      ],
+      [
+       "Migration de l'eau entre couches",
+       "2",
+       "0.068",
+       "0.046",
+       "0.28",
+       "2.1",
+       "sans effet"
+      ],
+      [
+       "Profil d'humidité avant l'essai",
+       "2",
+       "0.068",
+       "0.046",
+       "0.28",
+       "2.0",
+       "sans effet"
+      ],
+      [
+       "Diffusion radiale × 1.5",
+       "2",
+       "0.068",
+       "0.046",
+       "0.28",
+       "2.0",
+       "sans effet"
+      ],
+      [
+       "Isotherme prolongée au-delà de 100 °C",
+       "2",
+       "0.065",
+       "0.047",
+       "0.29",
+       "<b>2.2</b>",
+       "utile"
+      ],
+      [
+       "L'eau abaisse la Tg",
+       "3",
+       "<b>0.172</b>",
+       "<b>0.092</b>",
+       "<b>0.52</b>",
+       "1.7",
+       "indispensable"
+      ],
+      [
+       "Facteur f sur l'effet de l'eau (f = 1)",
+       "3",
+       "<b>0.166</b>",
+       "0.043",
+       "<b>0.39</b>",
+       "2.0",
+       "indispensable"
+      ],
+      [
+       "Deux polymères (une seule Tg)",
+       "3",
+       "0.076",
+       "<b>0.067</b>",
+       "<b>0.44</b>",
+       "2.1",
+       "indispensable"
+      ],
+      [
+       "Ramollissement de la paroi à la Tg",
+       "4",
+       "<b>0.168</b>",
+       "<b>0.082</b>",
+       "<b>0.51</b>",
+       "1.8",
+       "indispensable"
+      ],
+      [
+       "Raideur restante au-dessus de Tg (r)",
+       "4",
+       "<b>0.116</b>",
+       "<b>0.109</b>",
+       "<b>0.53</b>",
+       "<b>3.7</b>",
+       "indispensable"
+      ],
+      [
+       "La chaleur abaisse le seuil de la paroi",
+       "4",
+       "0.073",
+       "<b>0.066</b>",
+       "<b>0.41</b>",
+       "<b>2.2</b>",
+       "indispensable"
+      ],
+      [
+       "Flambement des parois",
+       "5",
+       "<b>0.073</b>",
+       "<b>0.053</b>",
+       "<b>0.33</b>",
+       "1.9",
+       "utile"
+      ],
+      [
+       "Charnières plastiques",
+       "5",
+       "<b>0.236</b>",
+       "<b>0.087</b>",
+       "<b>0.52</b>",
+       "<b>4.5</b>",
+       "indispensable"
+      ],
+      [
+       "Contact des parois (densification)",
+       "5",
+       "<b>0.130</b>",
+       "<b>0.062</b>",
+       "<b>0.50</b>",
+       "<b>5.6</b>",
+       "indispensable"
+      ],
+      [
+       "Densité propre à chaque pièce",
+       "5",
+       "0.074",
+       "<b>0.050</b>",
+       "0.29",
+       "2.0",
+       "utile"
+      ],
+      [
+       "Cellules ouvertes (remplacées par le nid d'abeilles)",
+       "5",
+       "0.072",
+       "0.046",
+       "0.27",
+       "2.0",
+       "sans effet"
+      ],
+      [
+       "Retrait du bois qui sèche",
+       "6",
+       "0.066",
+       "<b>0.053</b>",
+       "<b>0.31</b>",
+       "2.1",
+       "utile"
+      ],
+      [
+       "Sensibilité à la vitesse (Eyring)",
+       "6",
+       "0.069",
+       "<b>0.128</b>",
+       "<b>0.52</b>",
+       "2.0",
+       "indispensable"
+      ],
+      [
+       "Mémoire élastique",
+       "8",
+       "0.072",
+       "<b>0.082</b>",
+       "<b>2.80</b>",
+       "<b>2.5</b>",
+       "indispensable"
+      ],
+      [
+       "Fixation de la mémoire",
+       "8",
+       "0.072",
+       "<b>0.082</b>",
+       "<b>1.68</b>",
+       "2.1",
+       "indispensable"
+      ],
+      [
+       "La vapeur accélère la fixation",
+       "8",
+       "0.068",
+       "0.048",
+       "0.30",
+       "2.0",
+       "utile"
+      ],
+      [
+       "La chaleur accélère la fixation",
+       "8",
+       "0.067",
+       "0.049",
+       "<b>0.57</b>",
+       "<b>2.3</b>",
+       "indispensable"
+      ],
+      [
+       "Collage des parois en contact",
+       "8",
+       "<b>0.104</b>",
+       "<b>0.078</b>",
+       "<b>0.46</b>",
+       "<b>2.8</b>",
+       "indispensable"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Dans des conditions jamais vues.",
+     "html": "Les 12 briques non indispensables ont aussi été retirées dans les 7 tests d'extrapolation de la station 9. C'est là que plusieurs montrent leur utilité :"
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Sans cette brique, conditions jamais vues",
+      "Courbe (log10 σ)",
+      "Maintiens (r)",
+      "Épaisseur (mm)"
+     ],
+     "lignes": [
+      [
+       "Aucune (modèle complet)",
+       "0.078",
+       "0.048",
+       "0.31"
+      ],
+      [
+       "Fermeture des vaisseaux écrasés",
+       "<b>0.101</b>",
+       "0.049",
+       "<b>0.36</b>"
+      ],
+      [
+       "Flambement des parois",
+       "<b>0.097</b>",
+       "<b>0.055</b>",
+       "<b>0.38</b>"
+      ],
+      [
+       "Densité propre à chaque pièce",
+       "<b>0.092</b>",
+       "0.050",
+       "0.32"
+      ],
+      [
+       "Retrait du bois qui sèche",
+       "0.072",
+       "<b>0.057</b>",
+       "<b>0.39</b>"
+      ],
+      [
+       "La vapeur accélère la fixation",
+       "0.079",
+       "<b>0.052</b>",
+       "<b>0.35</b>"
+      ],
+      [
+       "Préchauffage pendant la pose (35 s)",
+       "0.074",
+       "0.048",
+       "<b>0.35</b>"
+      ],
+      [
+       "Les 6 autres, une par une",
+       "0.077 à 0.082",
+       "0.046 à 0.048",
+       "0.30 à 0.33"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Ce que ça montre :",
+     "html": ""
+    },
+    {
+     "type": "liste",
+     "ordonnee": false,
+     "elements": [
+      "<b>Les mécanismes centraux sont portés par les mesures.</b> Chaleur, départ de la vapeur, Tg abaissée par l'eau, charnières, contact des parois et mémoire : aucune recalibration ne les remplace.",
+      "<b>Deux hypothèses propres au modèle passent le test.</b> Sans collage des parois, l'épaisseur passe de 0.28 à 0.46 mm et la courbe de 0.068 à 0.104. Avec f = 1, la courbe passe à 0.166.",
+      "<b>Une brique peut sembler inutile et compter ailleurs.</b> Sans la fermeture des vaisseaux, la courbe calibrée ne change pas. Mais l'erreur sur les pièces H2, prévues depuis H0 et H1, passe de 0.092 à 0.224.",
+      "<b>La sensibilité à la vitesse est prouvée par les maintiens, pas par les essais à 2 et 200 mm/min.</b> Sur ces 7 pièces, l'erreur est de 0.138 avec elle et de 0.140 sans elle.",
+      "<b>Trois briques de la station 2 ne changent rien, même retirées ensemble :</b> migration entre couches, profil d'humidité initial, diffusion radiale × 1.5. Elles n'ajoutent aucune constante ajustée ; ces essais ne permettent ni de les prouver ni de les rejeter.",
+      "<b>La loi des cellules ouvertes ne se voit pas dans la moyenne.</b> Son apport se limite à l'effet de la densité (station 5)."
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Sans leur brique, 12 variantes sur 29 perdent aussi au moins un des 9 tests de cohérence."
+    },
+    {
+     "type": "texte",
+     "titre": "Ce que ce test ne dit pas.",
+     "html": "Une brique est indispensable dans ce modèle et pour ces essais : une autre loi pourrait jouer le même rôle. Deux briques sont réduites et non retirées, parce que le calcul échoue sans elles : r est ramené à 0.01 et la sensibilité à la vitesse est divisée par 10. Enfin, avec autant de comparaisons, quelques hausses proches de 5 % peuvent être dues au hasard."
+    },
+    {
+     "type": "texte",
+     "html": "Pour le refaire : <tt>python main.py ablation</tt> (environ 1 min), avec <tt>--recalibrer</tt> (environ 1 h) ou <tt>--extrapoler</tt> (plusieurs heures)."
+    }
+   ]
+  },
+  {
    "id": "v5_et_v6_lequel_est_le_modele_physique",
    "titre": "v5 et v6 : lequel est le modèle physique",
    "nom": "v5 et v6 : lequel est le modèle physique",
@@ -2048,6 +2531,112 @@
     {
      "type": "texte",
      "html": "En résumé : pour décrire au mieux ces essais-ci, le v5 garde l'avantage sur la courbe et l'ouverture ; pour comprendre la densification et l'appliquer ailleurs, c'est le v6."
+    },
+    {
+     "type": "texte",
+     "titre": "Le critère de choix.",
+     "html": "Le modèle retenu n'est pas celui qui reproduit le mieux les essais ayant servi à le calibrer, mais celui dont les lois sont cohérentes entre elles et qui prévoit le mieux des conditions non vues. Avec ce critère, la 6.6 est la meilleure version :"
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Critère",
+      "v6.3.4",
+      "v6.5",
+      "v6.6"
+     ],
+     "lignes": [
+      [
+       "Tests de cohérence réussis",
+       "6 sur 9",
+       "9 sur 9",
+       "9 sur 9"
+      ],
+      [
+       "Constantes ajustées",
+       "9, dont une par balayage",
+       "6",
+       "5"
+      ],
+      [
+       "Plus forte corrélation entre deux constantes",
+       "0.93",
+       "0.93",
+       "0.70"
+      ],
+      [
+       "Courbe, moyenne des 7 tests d'extrapolation",
+       "0.083",
+       "0.092",
+       "0.080"
+      ],
+      [
+       "Épaisseur, moyenne des 7 tests (mm)",
+       "0.51",
+       "0.29",
+       "0.31"
+      ],
+      [
+       "Courbe, nouvelles planches",
+       "0.068",
+       "0.074",
+       "0.070"
+      ],
+      [
+       "Recouvrance pendant la remontée (mm)",
+       "0.55",
+       "1.27",
+       "1.25"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "L'extrapolation est montrée entre 130 et 170 °C, de 9 à 17 % d'humidité et de 330 à 391 kg/m³. En dehors, elle est mitigée (essais d'autres laboratoires, station 9)."
+    },
+    {
+     "type": "texte",
+     "titre": "Ce qui justifie le passage de la 6.5 à la 6.6.",
+     "html": "Le but n'est pas d'abord un gain de précision, mais une meilleure justification physique :"
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Changement",
+      "Problème en 6.5",
+      "Ce que ça apporte",
+      "Origine"
+     ],
+     "lignes": [
+      [
+       "Raideur de la paroi prise dans la littérature",
+       "Un facteur ajusté compensait une autre constante, r",
+       "Une constante en moins ; r varie de 1 % entre plis au lieu de 21 %",
+       "Bergander &amp; Salmén 2002 (LIT) ; moyenne des deux valeurs d'hémicelluloses : PROP"
+      ],
+      [
+       "Loi des cellules ouvertes",
+       "Deux familles de lois mélangées ; effet de la densité trop fort",
+       "Biais de densité divisé par deux",
+       "Gibson &amp; Ashby 1997 (LIT) ; appliquée au bois radial : PROP"
+      ],
+      [
+       "Bords secs, milieu humide",
+       "Eau perdue au début sous-estimée",
+       "Écart moyen de −1.2 à −0.8 point",
+       "Crank 1975 (LIT) ; pas d'effet des bords sur la résistance : PROP"
+      ],
+      [
+       "Diffusion radiale × 1.5",
+       "Direction des cernes ignorée",
+       "Cohérent avec les pièces ; aucun effet mesurable sur ces essais",
+       "Suchomelová et al. 2019 (LIT)"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "La 6.6 fait un peu moins bien que la 6.5 sur deux points : les autres vitesses (0.136 contre 0.120) et la part des épaisseurs prévues à ± 0.25 mm près (67 % contre 74 %)."
     }
    ]
   },
@@ -2124,6 +2713,63 @@
     {
      "type": "texte",
      "html": "Les constantes ne changent presque plus d'un pli à l'autre : en version 6.5, r variait de 21 % et le facteur de matrice de 22 %, parce qu'ils se compensaient. Prendre les modules de la paroi dans la littérature a levé cette ambiguïté : la plus forte corrélation entre deux constantes est maintenant de 0.70, contre 0.93. Chaque constante a donc un effet propre sur les mesures."
+    },
+    {
+     "type": "texte",
+     "titre": "Ce qui est physique et ce qui est ajusté.",
+     "html": "Le modèle est à base physique, mais il n'est pas sans ajustement : cinq constantes, communes à tous les essais, sont identifiées par calibration. Pour mesurer leur poids, elles ont été remplacées par des valeurs tirées de la littérature, sans rien recalibrer (54 pièces de la phase A, 20 couches) :"
+    },
+    {
+     "type": "tableau",
+     "entetes": [
+      "Constantes employées",
+      "Courbe (RMS log10 σ)",
+      "Épaisseur (RMS, mm)"
+     ],
+     "lignes": [
+      [
+       "Les cinq ajustées",
+       "0.068",
+       "0.28"
+      ],
+      [
+       "V<sup>*</sup> publié (0.83 nm³), les autres ajustées",
+       "0.069",
+       "0.29"
+      ],
+      [
+       "V<sup>*</sup>, f et r tirés de la littérature ; τ<sub>180</sub> et k<sub>c</sub> ajustés",
+       "0.233",
+       "0.43"
+      ],
+      [
+       "Aucune ajustée",
+       "0.21 à 0.26",
+       "2.8 à 7.3"
+      ]
+     ]
+    },
+    {
+     "type": "texte",
+     "html": "Les valeurs f = 0.79 et r = 0.066 sont déduites ici des DMA publiées par Placet et al. (2007 et 2008). La valeur τ<sub>180</sub> = 200 s est tirée d'Inoue et al. 1993, pour une grandeur voisine. k<sub>c</sub> n'a pas de valeur publiée : il est pris à ses deux bornes, 0 et 1."
+    },
+    {
+     "type": "liste",
+     "ordonnee": false,
+     "elements": [
+      "<b>La courbe est surtout physique.</b> Sans aucun réglage sur ces essais, la contrainte prévue est environ 1.6 fois trop faible, mais dans le bon ordre de grandeur. Deux constantes, f et r, corrigent ce décalage ; elles sont mesurables par DMA.",
+      "<b>L'épaisseur dépend davantage de l'ajustement.</b> Elle repose surtout sur τ<sub>180</sub> et k<sub>c</sub>, qui n'ont pas de valeur publiée pour ces grandeurs, et le collage des parois est une hypothèse de ce modèle. Les deux mêmes valeurs servent pourtant pour toutes les pièces, de 7.9 à 14.4 mm, et l'écart reste de 0.31 mm sur des conditions jamais vues.",
+      "<b>La forme des lois a aussi été choisie en regardant ces essais.</b> C'est un ajustement plus discret, à dire également."
+     ]
+    },
+    {
+     "type": "texte",
+     "titre": "Le volume d'activation retrouve la valeur publiée.",
+     "html": "La calibration part de 0.83 nm³ ; elle a donc été relancée depuis 0.3, 0.5, 2.0 et 3.0 nm³. Elle revient chaque fois à 0.80 nm³ (0.797 à 0.799), à 4 % de la valeur obtenue en fluage sur du bois témoin par Hung et al. 2019. Les quatre autres constantes reviennent aussi aux mêmes valeurs : le résultat ne dépend pas du point de départ. Cet accord appuie le sens physique de V<sup>*</sup>, et c'est pourquoi il reste ajusté plutôt que fixé."
+    },
+    {
+     "type": "texte",
+     "html": "Deux réserves. Calibré sur une partie des conditions seulement, V<sup>*</sup> va de 0.67 à 1.01 nm³. Et f et r ont le bon ordre de grandeur sans coïncider avec la littérature (0.69 contre 0.79 ; 0.096 contre 0.066)."
     }
    ]
   },
@@ -2397,8 +3043,23 @@
     },
     {
      "type": "texte",
-     "titre": "Mesures les plus utiles",
-     "html": ", dans l'ordre : masses à l'étuve de toutes les pièces ; thermocouple au cœur d'une pièce H2 pendant la charge ; DMA du bois à 9 et 17 % d'humidité ; charge–décharge sur du bois densifié ; sauts de vitesse ; recouvrance libre ; densitométrie X d'une pièce H0, où le modèle prévoit un cœur froid non écrasé."
+     "titre": "Où en est la modélisation.",
+     "html": "Pour la courbe et l'épaisseur, le modèle est au niveau de la variabilité du bois (0.070 contre 0.073 ; 0.29 mm contre 0.30 mm) : ces essais ne permettraient plus de prouver une amélioration. L'ouverture et les maintiens restent nettement au-dessus de cette variabilité, mais aucun des mécanismes testés n'apporte de vrai gain. La suite demande des mesures."
+    },
+    {
+     "type": "texte",
+     "titre": "Mesures les plus utiles, dans l'ordre :",
+     "html": ""
+    },
+    {
+     "type": "liste",
+     "ordonnee": true,
+     "elements": [
+      "<b>Profil de densité aux rayons X d'une pièce H0 déjà densifiée.</b> Le modèle prévoit un cœur froid presque pas écrasé : c'est une prédiction forte, vérifiable sans nouvel essai de presse. À faire avant l'étuve, qui peut déformer ou fissurer les pièces.",
+      "<b>Masses à l'étuve de toutes les pièces.</b> Elles corrigent l'humidité de départ et diront d'où vient l'écart d'eau des pièces H2. Une seule recalibration suivra.",
+      "<b>DMA du peuplier non densifié, à plusieurs humidités si possible.</b> Elle vérifie f et r, deux des cinq constantes ajustées.",
+      "<b>Avec la presse :</b> charge–décharge du bois densifié (loi d'ouverture), thermocouple au cœur d'une pièce H2, sauts de vitesse, recouvrance libre, et quelques essais dont la prévision est écrite avant de les faire."
+     ]
     }
    ]
   },

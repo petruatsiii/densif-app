@@ -6,6 +6,7 @@ import Densif
 AbstractButton {
     id: p
     readonly property var e: Etat.essai
+    property bool compacte: false   // fenêtre étroite : la pastille verte suffit à dire « calculée »
     implicitWidth: rang.implicitWidth + 30
     implicitHeight: Theme.px(42)
     focusPolicy: Qt.StrongFocus
@@ -47,6 +48,7 @@ AbstractButton {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                visible: !p.compacte || Etat.piece.enCours || !!Etat.piece.erreur
                 text: Etat.piece.enCours ? "calcul… " + Math.round(Etat.piece.avancement * 100) + " %"
                                          : Etat.piece.erreur ? "erreur" : "calculée"
                 color: Etat.piece.enCours ? Theme.alerte : Etat.piece.erreur ? Theme.erreur : Theme.succes

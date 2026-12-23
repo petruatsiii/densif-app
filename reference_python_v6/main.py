@@ -14,6 +14,11 @@
     python main.py convergence     nombre de couches et pas de temps
     python main.py extrapoler      transférabilité : conditions jamais vues (densité, température, humidité)
     python main.py dimensions      la même pièce à plusieurs tailles (indépendance aux dimensions)
+    python main.py ablation        retirer UNE brique du modèle à la fois : l'effet de chacune (environ 1 min) ;
+                                   --recalibrer : le reste peut-il la remplacer ? (long) ; --extrapoler : et dans des
+                                   conditions jamais vues ? (très long) ; -s "sechage,collage" : quelques briques ;
+                                   -s "profil+migration" : ces briques retirées ensemble ;
+                                   -f DOSSIER : reprend un calcul interrompu ou ajoute un niveau
 
 Chaque commande écrit dans resultats/<date>_<commande>/ (journal.txt, rapports, figures).
 """
@@ -549,7 +554,31 @@ def cmd_tout(config, args, ex):
                f"resultats_par_piece.csv ({n_csv} pièces) ; rapport : {ex.dossier / 'RAPPORT.md'}")
 
 
-COMMANDES = {"tout": cmd_tout, "intervalles": cmd_intervalles, "controle": cmd_controle, "simuler": cmd_simuler, "niveau0": cmd_niveau0, "calibrer": cmd_calibrer,
+def cmd_ablation(config, args, ex):
+    """Retirer une brique, garder le reste (analyse/ablation.py)."""
+    from densif6.analyse import ablation as ab
+    noms = [b[0] for b in ab.BRIQUES]
+    choix = [x.strip() for x in args.selection.split(",")] if args.selection else None
+    inconnues = {k for x in choix or [] for k in x.split("+")} - set(noms)
+    if inconnues:
+        raise ErreurConfiguration(f"brique inconnue : {', '.join(sorted(inconnues))} ; briques : {', '.join(noms)}")
+    config = copy.deepcopy(config)
+    n = config["projet"]["numerique"]["n_couches"] = 20      # 2 fois plus rapide ; toutes les variantes au même maillage
+    E = [e for e in _essais(config, ex) if e.utilisable]
+    A = [e for e in E if e.phase == "A" and e.v_mm_min == 20.0]
+    planche = {e.code: e.echantillon for e in A}
+    if args.fichier:                                         # repartir des résultats d'un dossier précédent
+        shutil.copy2(Path(args.fichier) / "ablation.json", ex.dossier / "ablation.json")
+    ex.journal(f"{len(A)} pièces, {len(choix or noms)} briques, {n} couches")
+    D = ab.lancer(A, config, ex.dossier, choix, args.recalibrer or args.extrapoler, (choix or noms) if args.extrapoler else None,
+                  [e for e in E if e.v_mm_min != 20.0], ex.journal)
+    txt = ab.rapport(D, planche, VERSION, n)
+    (ex.dossier / "ABLATION.md").write_text(txt, encoding="utf-8")
+    ab.figure(D, planche, ex.dossier / "ablation.png")
+    ex.journal("\n" + txt)
+
+
+COMMANDES = {"ablation": cmd_ablation, "tout": cmd_tout, "intervalles": cmd_intervalles, "controle": cmd_controle, "simuler": cmd_simuler, "niveau0": cmd_niveau0, "calibrer": cmd_calibrer,
              "valider": cmd_valider, "identifiabilite": cmd_identifiabilite, "convergence": cmd_convergence,
              "extrapoler": cmd_extrapoler, "externe": cmd_externe, "dimensions": cmd_dimensions}
 
@@ -560,8 +589,10 @@ def main(argv=None) -> int:
     p.add_argument("commande", nargs="?", choices=sorted(COMMANDES))
     p.add_argument("-s", "--selection", default=None, help="sélection de config/projet.json ou codes séparés par des virgules")
     p.add_argument("-f", "--fichier", default=None,
-                   help="simuler : fichier JSON de conditions initiales ; intervalles : dossier d'une validation")
+                   help="simuler : fichier JSON de conditions initiales ; intervalles : dossier d'une validation ; ablation : dossier d'un calcul à reprendre")
     p.add_argument("--ecrire", action="store_true", help="calibrer : écrit les constantes dans la configuration")
+    p.add_argument("--recalibrer", action="store_true", help="ablation : recalibre les constantes sans la brique")
+    p.add_argument("--extrapoler", action="store_true", help="ablation : 7 tests dans des conditions jamais vues, par brique")
     p.add_argument("--humidite-echantillon", action="store_true",
                    help="variante : humidité H1/H2 = moyenne de l'échantillon (choix du v5) au lieu de la valeur de chaque pièce")
     args = p.parse_args(argv)

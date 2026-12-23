@@ -6,6 +6,7 @@
 
 #include <stdexcept>
 
+#include "densif6/ablation.hpp"
 #include "densif6/calibration.hpp"
 #include "densif6/config.hpp"
 #include "densif6/simulation.hpp"
@@ -272,6 +273,24 @@ PYBIND11_MODULE(densif6_core, m) {
     return py::make_tuple(out, synthese_dict(synthese(L)));
   }, py::arg("projet"), py::arg("materiau"), py::arg("modele"), py::arg("dossier"), py::arg("codes"),
      py::arg("parties") = 7);
+  m.def("ablation", [](const std::string& pj, const std::string& ma, const std::string& mo, const std::string& dossier,
+                       std::vector<std::string> codes, const std::string& briques, int n_couches) {
+    const Modele md = modele(pj, ma, mo);
+    const auto E = choisir(base(dossier), codes);
+    std::vector<LigneAblation> L;
+    {
+      py::gil_scoped_release libre;
+      L = ablation(md, E, briques_depuis(Json::lire(briques)), n_couches);
+    }
+    py::dict d;
+    for (const auto& l : L) {
+      py::dict s = synthese_dict(l.synthese);
+      s["instables"] = l.instables;
+      s["erreur"] = l.erreur;
+      d[py::str(l.cle)] = s;
+    }
+    return d;
+  });
   m.def("planchers", [](const std::string& pj, const std::string& dossier) {
     const Planchers P = planchers(base(dossier).essais, projet_depuis(Json::lire(pj)));
     py::dict d;

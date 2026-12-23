@@ -8,6 +8,9 @@ Rectangle {
     property string courant: "accueil"
     signal choisi(string nom)
     color: Theme.nav
+    // onze boutons : plus bas quand la fenêtre est petite, pour que « Réglages » ne couvre pas les autres
+    readonly property real hauteurElement: Math.max(46, Math.min(62, (height - 176) / 11))
+    readonly property bool serre: hauteurElement < 56
     readonly property var groupes: [
         [["accueil", "Accueil", "accueil"], ["decouvrir", "Découvrir", "decouvrir"], ["parcours", "Parcours", "parcours"]],
         [["simulateur", "Simulateur", "simulateur"], ["interieur", "Intérieur", "interieur"], ["donnees", "Données", "donnees"],
@@ -66,7 +69,7 @@ Rectangle {
         property string icone
         property bool actif: false
         width: 72
-        height: 62
+        height: b.hauteurElement
         x: (b.width - width) / 2
         focusPolicy: Qt.StrongFocus
         Accessible.name: libelle
@@ -85,8 +88,8 @@ Rectangle {
             }
         }
         contentItem: Column {
-            spacing: 4
-            topPadding: 8
+            spacing: b.serre ? 2 : 4
+            topPadding: b.serre ? 3 : 8
             Icone {
                 nom: e.icone
                 taille: 22

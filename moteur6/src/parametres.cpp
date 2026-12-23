@@ -17,7 +17,9 @@ const std::vector<std::string>& noms_parametres() {
       "opt_contacts_elastiques", "opt_recouvrance_mobilite", "lam_ct", "sig0_ct", "R_reseau", "s_fix",
       "opt_C_constant", "opt_collage_total", "opt_densif", "s_eD", "beta_r", "opt_hemi_liees", "rH_ratio",
       "opt_vaisseaux_couche", "opt_ct_memoire", "opt_visco_mem", "opt_caoutchouc_unique", "opt_el_actuelle",
-      "opt_diff_transv", "a_retrait", "opt_seuil_eyring", "sig_0", "opt_mousse", "f_rad", "opt_courts"};
+      "opt_diff_transv", "a_retrait", "opt_seuil_eyring", "sig_0", "opt_mousse", "f_rad", "opt_courts",
+      "f_latente", "opt_sechage", "opt_fermeture", "opt_migration", "opt_flambement", "opt_charnieres", "f_vitesse",
+      "opt_seuil_chaud"};
   return n;
 }
 
@@ -144,6 +146,15 @@ Param construire(const Constantes& mat, const Options& mod) {
     p[P_C_el] = valeur(mat, "cellules.C_flambement_mousse");
     p[P_C_pl] = valeur(mat, "cellules.C_plastique_mousse");
   }
+  // v6.7 : interrupteurs de l'étude d'ablation ; ces briques sont en place par défaut
+  p[P_f_latente] = mod.get("chaleur_evaporation", true) ? 1.0 : 0.0;
+  p[P_opt_sechage] = mod.get("sechage", true) ? 1.0 : 0.0;
+  p[P_opt_fermeture] = mod.get("fermeture_vaisseaux", true) ? 1.0 : 0.0;
+  p[P_opt_migration] = mod.get("migration_eau", true) ? 1.0 : 0.0;
+  p[P_opt_flambement] = mod.get("flambement", true) ? 1.0 : 0.0;
+  p[P_opt_charnieres] = mod.get("charnieres", true) ? 1.0 : 0.0;
+  p[P_opt_seuil_chaud] = mod.get("seuil_thermique", true) ? 1.0 : 0.0;
+  p[P_f_vitesse] = mod.get("sensibilite_vitesse", true) ? 1.0 : 0.1;  // à 0, le calcul implicite n'a plus une seule solution
   p[P_f_rad] = mod.get("diffusion_radiale", false) ? valeur(mat, "eau.facteur_diffusion_radiale") : 1.0;
   p[P_opt_courts] = mod.get("diffusion_temps_courts", false) ? 1.0 : 0.0;
   p[P_a_retrait] = mod.get("retrait", false) ? valeur(mat, "paroi.retrait_radial_par_humidite") : 0.0;

@@ -18,6 +18,7 @@ add_library(densif6 STATIC
   src/evaluation.cpp
   src/levenberg_marquardt.cpp
   src/calibration.cpp
+  src/ablation.cpp
 )
 target_include_directories(densif6 PUBLIC include)
 find_package(Threads REQUIRED)

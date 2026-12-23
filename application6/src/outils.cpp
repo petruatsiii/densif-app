@@ -10,6 +10,7 @@
 #include <cmath>
 
 #include "conversion.h"
+#include "densif6/ablation.hpp"
 #include "densif6/calibration.hpp"
 #include "donnees.h"
 
@@ -353,6 +354,35 @@ QVariantMap Outils::calculer(const QString& tache, const QVariantMap& options) {
     for (double v : I.incertitude_rel) inc << nombreOuNul(v);
     r["incertitude"] = inc;
     r["conditionnement"] = nombreOuNul(I.conditionnement);
+  } else if (tache == "ablation") {
+    // Niveau 1 de l'étude (constantes inchangées), sur le modèle en cours ; les conclusions sont celles de l'étude
+    // complète du modèle de référence (constantes recalibrées, conditions jamais vues), lues dans le contenu.
+    const Json A = Json::lire_fichier((d->dossierContenu() + "/parcours/ablation.json").toStdString());
+    const std::vector<Brique> B = briques_depuis(A["briques"]);
+    dire(std::to_string(B.size()) + " briques retirées une à une, " + std::to_string(L.size()) + " pièces");
+    const auto R = ablation(*m, L, B, static_cast<int>(A["n_couches"].nombre()), av, &annuler_);
+    r["reference"] = versMap(R.front().synthese);
+    QVariantList l;
+    for (size_t k = 0; k < B.size(); ++k) {
+      const LigneAblation& a = R[k + 1];
+      const Json& j = A["briques"][k];
+      QVariantMap x;
+      x["cle"] = qs(a.cle);
+      x["station"] = B[k].station;
+      x["nom"] = qs(B[k].nom);
+      x["remplacement"] = qs(B[k].remplacement);
+      x["erreur"] = qs(a.erreur);
+      x["instables"] = static_cast<int>(a.instables.size());
+      if (a.erreur.empty()) {
+        x["courbe"] = nombreOuNul(a.synthese.courbe_rms_log);
+        x["maintien"] = nombreOuNul(a.synthese.maintien_rms);
+        x["eApres"] = nombreOuNul(a.synthese.e_apres_rms_mm);
+        x["eau"] = nombreOuNul(a.synthese.eau_rms_pts);
+      }
+      x["conclusion"] = qs(j.texte_ou("conclusion", ""));
+      l << x;
+    }
+    r["lignes"] = l;
   } else if (tache == "bilan_eau") {
     dire("bilan d'eau sur " + std::to_string(L.size()) + " pièces");
     const auto B = bilan_eau(*m, L, av, &annuler_);

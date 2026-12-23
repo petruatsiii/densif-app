@@ -665,3 +665,52 @@ Cohérence : 9/9. Tests : 46 réussis. Maillage : 40 couches à 0.003 au plus.
 
 Identifiabilité (5 constantes, `IDENTIFIABILITE.md`) : incertitudes de 0.2 à 2.1 % ; plus forte corrélation −0.70 (r et k_c),
 contre −0.93 en 6.5.0. Aucune paire ne se compense plus.
+
+### F7 — Vérifications du 23/12/2026 (modèle inchangé, document complété)
+
+- **Loi des cellules seule** (6.6.0, 7 tests, 20 couches, constantes recalibrées) : nid d'abeilles 0.082, cellules ouvertes
+  0.078. Densité : 0.084 → 0.072 (denses) et 0.081 → 0.067 (légères), biais ± 0.049 → ± 0.022. Par planche, intervalles à 95 % :
+  −0.010 [−0.017 ; −0.002] et −0.013 [−0.018 ; 0.000]. Température et humidité : pas de différence nette. Épaisseur 0.30 / 0.31 mm,
+  maintiens 0.047 / 0.048. Fichiers : `resultats/extrapolations_v66/V660_nid.json` et `V660_mousse.json`.
+- **Poids des constantes ajustées** (54 pièces, 20 couches, rien de recalibré ; courbe / épaisseur) : les cinq ajustées
+  0.068 / 0.28 ; V* publié 0.83 : 0.069 / 0.29 ; f = 0.79 seul : 0.135 / 0.42 ; r = 0.066 seul : 0.114 / 0.64 ; V*, f et r de la
+  littérature : 0.233 / 0.43 (contrainte environ 1.6 fois trop faible) ; τ_180 = 200 s seul : 0.068 / 2.50 ; k_c = 0 ou 1 seul :
+  0.070 / 2.81 et 0.078 / 3.70 ; aucune ajustée : 0.21 à 0.26 / 2.8 à 7.3. La courbe est surtout physique ; l'épaisseur
+  dépend de τ_180 et k_c.
+- **V* ne dépend pas du départ** : calibration relancée depuis 0.3, 0.5, 2.0 et 3.0 nm³ → 0.799, 0.797, 0.799, 0.798. Les autres
+  constantes reviennent aussi aux mêmes valeurs. V* reste ajusté (décision de l'utilisateur) : l'accord à 4 % avec 0.83 nm³
+  (Hung et al. 2019) est un argument.
+- **Critère de choix du modèle** (décision de l'utilisateur) : cohérence des lois et extrapolation, pas la meilleure
+  reproduction des essais de calibration.
+- **Ordre des mesures** : rayons X d'une pièce H0 déjà densifiée avant l'étuve, masses à l'étuve, DMA, puis essais de presse.
+
+## Livraison 6.7.0 (23/12/2026) : étude d'ablation, modèle inchangé
+
+Demande de l'utilisateur : retirer une brique, garder le reste, voir ce que chacune apporte, avec une commande à lancer soi-même.
+Commande `python main.py ablation` (`densif6/analyse/ablation.py`). Lois, constantes et résultats de la 6.6.0 inchangés : les
+70 pièces donnent les mêmes nombres, à la dernière décimale. Le code reçoit 8 interrupteurs (chaleur d'évaporation, séchage,
+fermeture des vaisseaux, migration, flambement, charnières, sensibilité à la vitesse, seuil thermique), en place par défaut.
+
+Méthode : 29 briques, 54 pièces de la phase A, 20 couches ; trois niveaux (constantes inchangées ; recalibrées sans la brique ;
+7 tests d'extrapolation). Bruit : intervalle à 95 % de la différence par tirage des 18 planches. Règles de verdict écrites avant
+les résultats (25 % : indispensable ; 5 % : utile).
+
+Résultats (`resultats/v6.7.0_…_ablation/ABLATION.md`) :
+- **17 indispensables** : gradient de température, chaleur d'évaporation, séchage, Darcy, eau → Tg, facteur f, deux polymères,
+  ramollissement, raideur r, seuil thermique, charnières, contact, sensibilité à la vitesse, mémoire, fixation, effet de la
+  chaleur sur la fixation, collage.
+- **8 utiles** : pose, bords secs, fermeture des vaisseaux, isotherme prolongée, flambement, densité par pièce, retrait, effet
+  de la vapeur sur la fixation. En extrapolation : fermeture 0.078 → 0.101 (H2 : 0.092 → 0.224), flambement 0.097, densité 0.092.
+- **4 sans effet mesurable** : migration entre couches, profil d'humidité initial, diffusion radiale × 1.5 (même retirées
+  ensemble : 0.077 en extrapolation), et la loi des cellules ouvertes en moyenne (son apport porte sur la densité, section F7).
+- La sensibilité à la vitesse est prouvée par les maintiens (0.046 → 0.128), pas par les essais à 2 et 200 mm/min (0.138 / 0.140).
+- 12 variantes perdent au moins un des 9 tests de cohérence.
+
+Deux erreurs trouvées et corrigées en route :
+- r presque nul (0.001) : une couche s'écrase totalement, division par zéro. La brique est réduite à r = 0.01. Une variante
+  incalculable est maintenant signalée sans bloquer les autres.
+- sensibilité à la vitesse × 0.01 : le calcul implicite n'a plus une seule solution, la contrainte tombe à zéro (courbe 0.50,
+  faux). Avec × 0.1, le calcul est sain (0.069). Toute contrainte qui perd plus de 20 % d'un pas à l'autre est maintenant
+  détectée (« calcul instable ») ; aucune variante recalibrée n'est concernée. Sans recalibration, deux le sont (r et contact).
+
+À décider par l'utilisateur : désactiver ou non les trois briques sans effet (migration, profil, diffusion radiale). Non fait.

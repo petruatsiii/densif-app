@@ -23,7 +23,8 @@ Ecran {
     chemin: estStation ? "" : "Parcours · page"
     question: estStation ? (section.question || "").charAt(0).toUpperCase() + (section.question || "").slice(1)
                          : (section.titre || "")
-    introduction: intro && estStation ? intro.html : ""
+    introduction: estStation ? (intro ? intro.html : "")
+                             : (section.question || "").charAt(0).toUpperCase() + (section.question || "").slice(1)
     Component.onCompleted: if (estStation) Etat.marquerVue(n)
 
     // ---- Stations : progression -------------------------------------------------------------------------

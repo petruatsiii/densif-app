@@ -8,7 +8,7 @@ import os
 import numpy as np
 import pytest
 
-from commun import CONTENU, config, cpp, essai_complet, essais_json, textes
+from commun import CONTENU, REF, config, cpp, essai_complet, essais_json, textes
 
 from densif6.analyse import evaluation as ev
 from densif6.analyse import plancher as pc
@@ -112,3 +112,21 @@ def test_chiffres_publies_v66(selection, courbe, epaisseur):
     assert s["n"] == (7 if selection == "autres vitesses" else 9)
     assert round(s["courbe_rms_log"], 3) == courbe
     assert round(s["e_apres_rms_mm"], 2) == epaisseur
+
+
+@pytest.mark.lent
+def test_ablation_publiee_v67():
+    """Les 29 briques retirées une à une : mêmes erreurs que l'étude livrée avec la 6.7.0 (niveau 1, 54 pièces)."""
+    import json
+    ab = json.loads((CONTENU / "parcours" / "ablation.json").read_text(encoding="utf-8"))
+    f = sorted((REF / "resultats").glob("*_ablation"))[-1] / "ablation.json"
+    D = json.loads(f.read_text(encoding="utf-8"))
+    codes = sorted(D["reference"]["brut0"]["pieces"])
+    R = cpp.ablation(*textes(), DONNEES, codes, json.dumps(ab["briques"]), ab["n_couches"])
+    assert len(R) == 30 and set(R) <= set(D)
+    for cle, s in R.items():
+        p = D[cle]["brut0"]
+        assert not s["erreur"], cle
+        assert sorted(s["instables"]) == sorted(p["instables"]), cle
+        for k in ("courbe_rms_log", "maintien_rms", "e_apres_rms_mm", "eau_rms_pts", "instantane_rms_mm"):
+            assert abs(s[k] / p[k] - 1.0) <= 1e-6, (cle, k, s[k], p[k])

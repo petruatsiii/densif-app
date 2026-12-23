@@ -97,7 +97,7 @@ class TestsApplication : public QObject {
     QCOMPARE(d->stations().size(), 10);
     QVERIFY(d->glossaire().size() > 10);
     QVERIFY(d->sources().size() > 30);
-    QCOMPARE(d->versionModele(), QStringLiteral("6.6.0"));
+    QCOMPARE(d->versionModele(), QStringLiteral("6.7.0"));
     QVERIFY(d->constantes().size() > 50);
     // chaque constante a un nom français et un statut
     for (const QVariant& v : d->constantes()) {
@@ -226,7 +226,7 @@ class TestsApplication : public QObject {
     QCOMPARE(sortie, entree);
     // un paquet qui touche aux données mesurées est refusé
     const QByteArray contenu = "x";
-    QJsonObject man{{"de", "6.6.0-1"}, {"vers", "6.6.0-2"}, {"modele", "6.6.0"}, {"description", "essai"}};
+    QJsonObject man{{"de", "6.7.0-1"}, {"vers", "6.7.0-2"}, {"modele", "6.7.0"}, {"description", "essai"}};
     QJsonObject fichiers;
     fichiers["donnees/essais.json"] = QString::fromLatin1(QCryptographicHash::hash(contenu, QCryptographicHash::Sha256).toHex());
     man["fichiers"] = fichiers;
@@ -284,6 +284,23 @@ class TestsApplication : public QObject {
     const QVariantMap ev = o->executer(QStringLiteral("evaluation"), {{"selection", "A20"}});
     QVERIFY(ev.value("nPieces").toInt() >= 40);
     QVERIFY(ev.value("synthese").toMap().value("eApres").toDouble() > 0);
+  }
+
+  // v6.7 : une ligne par brique, modèle complet en référence, conclusion de l'étude complète
+  void ablation() {
+    const QVariantMap r = Outils::instance()->executer(QStringLiteral("ablation"), {{"selection", "A20"}});
+    const QVariantList l = r.value("lignes").toList();
+    QCOMPARE(l.size(), 29);
+    QCOMPARE(qRound(1000 * r.value("reference").toMap().value("courbe").toDouble()), 68);
+    int indispensables = 0;
+    for (const QVariant& v : l) {
+      const QVariantMap x = v.toMap();
+      QVERIFY2(x.value("erreur").toString().isEmpty(), qPrintable(x.value("cle").toString()));
+      QVERIFY2(!x.value("conclusion").toString().isEmpty(), qPrintable(x.value("cle").toString()));
+      QVERIFY(x.value("courbe").toDouble() > 0);
+      indispensables += x.value("conclusion").toString() == "indispensable";
+    }
+    QCOMPARE(indispensables, 17);
   }
 
   // Contrastes (WCAG 2.1) : texte ≥ 4.5:1 sur le fond et sur les cartes, couleurs des courbes ≥ 3:1, clair et sombre.

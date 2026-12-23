@@ -25,6 +25,9 @@ enum P : int {
   P_sig_0,
   // v6.6 (extrapolation)
   P_opt_mousse, P_f_rad, P_opt_courts,
+  // v6.7 : briques que l'étude d'ablation retire une à une (toutes en place par défaut)
+  P_f_latente, P_opt_sechage, P_opt_fermeture, P_opt_migration, P_opt_flambement, P_opt_charnieres, P_f_vitesse,
+  P_opt_seuil_chaud,
   N_PARAM
 };
 

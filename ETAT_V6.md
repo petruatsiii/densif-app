@@ -3,8 +3,11 @@
 Branche `v6`. Cahier des charges : `documentation/DEMARRAGE_APPLICATION_V6.md`. Plan : `PLAN_V6.md`.
 
 ## Prochaine action
-1. L'utilisateur publie la **v2.1.0** (modèle 6.6.0) sur GitHub : étiquette `v2.1.0` sur la branche `v6`.
-2. Retours de l'utilisateur ; corrections en v2.1.N.
+1. L'utilisateur publie la **v2.2.0** (modèle 6.7.0) sur GitHub : étiquette `v2.2.0` sur la branche `v6`. La 2.1.0 n'est
+   pas publiée (décision de l'utilisateur, 23/12/2026 : passer directement de la 2.0.0 à la 2.2.0).
+2. Retours de l'utilisateur ; corrections en v2.2.N.
+3. En attente de l'utilisateur (journal 6.7.0) : désactiver ou non les trois briques sans effet (migration, profil
+   d'humidité, diffusion radiale).
 
 ## Fait
 - 16/12/2026 : branche `v6` ; `reference_python_v6/` = modèle Python 6.3.4 (inchangé). `PLAN_V6.md` et maquettes
@@ -52,6 +55,21 @@ Branche `v6`. Cahier des charges : `documentation/DEMARRAGE_APPLICATION_V6.md`. 
     Croisement ≤ 1e-12 sur les 72 essais. Non-régression : |Δσ|/σmax ≤ 5.4e-08. Autres phases 0.197 / 0.63 mm et autres
     vitesses 0.136 / 0.48 mm : les chiffres du journal 6.6.0 (F4).
   - Non porté : la commande `externe` (essais d'autres laboratoires) ; ses résultats sont à la station 9.
+
+- 23/12/2026 — **application 2.2.0, modèle 6.7.0** (paquet `maj_densif6_vers_6.7.0.zip`). Lois, constantes et résultats
+  identiques à la 6.6.0 ; la 6.7.0 ajoute l'étude d'ablation et complète le document (44 pages).
+  - Moteur : 8 interrupteurs (chaleur d'évaporation, séchage, fermeture des vaisseaux, migration, flambement, charnières,
+    seuil thermique, sensibilité à la vitesse), en place par défaut ; `ablation.hpp/.cpp` (niveau 1).
+  - Outils → « Ablation » : les 29 briques retirées une à une sur le modèle en cours (environ 1 min sur 2 cœurs), avec la
+    conclusion de l'étude complète. Briques et résultats publiés : `contenu6/parcours/ablation.json`, écrit par
+    `outils/contenu.py` depuis `reference_python_v6/resultats/v6.7.0_…_ablation/` (versionné exprès, malgré .gitignore).
+  - Les niveaux 2 et 3 (recalibration, extrapolation) ne se recalculent pas dans l'application : ils sont dans la page
+    « Retirer une brique ».
+  - Corrigé : au changement d'outil, l'ancienne vue lisait les résultats du nouveau (défaut déjà présent en 2.0.0).
+  - Corrigé : sur une petite fenêtre (dès 1100 × 700), la recherche couvrait la pièce active et « Réglages » couvrait
+    « Outils » (défauts déjà présents en 2.0.0).
+  - Chiffres : `outils/tests.py` complet → TOUT PASSE (cpp 9, application 14 + 36, croisement 130, contenu, référence 52).
+    Les 29 ablations redonnent les erreurs publiées à 1e-6 près (54 pièces). Non-régression : Δσ/σmax = 5.41e-08 ; épaisseurs 0 mm ; 3.6 s.
 
 ## Blocages
 - Aucun.

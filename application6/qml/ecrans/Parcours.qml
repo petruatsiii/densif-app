@@ -131,6 +131,7 @@ Ecran {
                 { cle: "le_parcours_en_dix_stations", titre: "Le parcours en dix stations", texte: "La chaîne entière sur une page : qui reçoit quoi, qui transmet quoi." },
                 { cle: "hypotheses_propres_au_modele", titre: "Hypothèses propres au modèle", texte: "Ce que le modèle suppose, station par station, le contrôle fait ou à faire, et les mécanismes écartés." },
                 { cle: "les_constantes_ajustees", titre: "Les constantes ajustées", texte: "Ce que la calibration a fixé sur les essais, et sur quelle base." },
+                { cle: "retirer_une_brique_ce_que_chacune_apporte", titre: "Retirer une brique", texte: "L'étude d'ablation : ce que devient le modèle sans chacune de ses 29 briques, et lesquelles sont indispensables." },
                 { cle: "limites_connues", titre: "Limites connues", texte: "Où le modèle s'écarte de la mesure, et quelles mesures trancheraient." },
                 { cle: "v5_et_v6_lequel_est_le_modele_physique", titre: "v5 et v6", texte: "Ce qui a changé entre les deux modèles, et lequel est le modèle physique." },
                 { cle: "glossaire_des_symboles", titre: "Glossaire des symboles", texte: "Chaque symbole, son sens, son unité et les stations où il apparaît." },

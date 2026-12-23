@@ -107,7 +107,7 @@ inline double module_paroi_vitreux_ref(const double* p) {
 }
 // Seuil d'écoulement de la paroi (MPa), loi d'Eyring complète avec le même V* que la vitesse et la relaxation (v6.5)
 inline double seuil_eyring(double Ew, double EN, double Ev, double T_C, const double* p) {
-  const double TK = T_C + 273.15;
+  const double TK = p[P_opt_seuil_chaud] > 0.5 ? T_C + 273.15 : 293.15;  // ablation : seuil figé à 20 °C
   const double s = p[P_sig_0] - K_B * TK / p[P_Vact_m3] * 1e-6 * std::log(K_B * TK / H_PLANCK / EPS_REF);
   if (s <= 0.0 || Ew <= EN) return 0.0;
   return s * (Ew - EN) / (Ev - EN);
@@ -135,9 +135,16 @@ inline ProprietesCellule proprietes(double tl, double rr, double Ew, double EN, 
   const double s_pl = p[P_C_pl] * sys_ * tl2;
   const double a = s_pl + s_N;
   const double n = p[P_n_min];
-  const double s_c = std::pow(std::pow(s_el, -n) + std::pow(a, -n), -1.0 / n);
+  double s_c = std::pow(std::pow(s_el, -n) + std::pow(a, -n), -1.0 / n);
   const double wb = std::pow(s_c / s_el, n);
-  const double psi_c = wb + (1.0 - wb) * s_N / a;
+  double psi_c = wb + (1.0 - wb) * s_N / a;
+  if (p[P_opt_flambement] < 0.5) {  // ablation : charnières et réseau seuls
+    s_c = a;
+    psi_c = s_N / a;
+  } else if (p[P_opt_charnieres] < 0.5) {  // ablation : flambement élastique seul
+    s_c = s_el;
+    psi_c = 1.0;
+  }
   const double Mg = M < 0.30 ? M : 0.30;
   double eD = 1.0 - p[P_alpha] * rr * (1.0 + Mg * p[P_rho_s] / 1000.0);
   if (eD < 0.05) eD = 0.05;
@@ -145,7 +152,7 @@ inline ProprietesCellule proprietes(double tl, double rr, double Ew, double EN, 
   double sv;
   if (p[P_opt_C_constant] > 0.5) sv = K_B * (T_C + 273.15) / p[P_Vact_m3] / 1e8 * s_c;
   else sv = K_B * (T_C + 273.15) / p[P_Vact_m3] / 1e6 * p[P_C_pl] * tl2;
-  return {s_c, psi_c, eD, E0, sv};
+  return {s_c, psi_c, eD, E0, sv * p[P_f_vitesse]};
 }
 
 struct Valeur2 {

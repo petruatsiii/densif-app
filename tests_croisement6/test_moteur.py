@@ -213,3 +213,13 @@ def test_chaque_option(options):
     cfg = json.loads(json.dumps(config()))
     cfg["modele"].update(options)
     assert _comparer("C1a.2", cfg) <= 1e-12
+
+
+@pytest.mark.parametrize("option", ["chaleur_evaporation", "sechage", "fermeture_vaisseaux", "migration_eau", "flambement",
+                                    "charnieres", "seuil_thermique", "sensibilite_vitesse"])
+@pytest.mark.parametrize("code", ["C1a.2", "D8a.2"])
+def test_interrupteurs_v67(option, code):
+    """Chaque interrupteur de l'étude d'ablation (v6.7) donne le même essai que le Python."""
+    cfg = json.loads(json.dumps(config()))
+    cfg["modele"][option] = False
+    assert _comparer(code, cfg) <= 1e-12

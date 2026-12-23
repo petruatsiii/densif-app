@@ -85,6 +85,7 @@ ApplicationWindow {
             spacing: 0
             BarreHaute {
                 Layout.fillWidth: true
+                z: 1   // sans carte graphique, Qt ne rogne pas les dessins vectoriels qui défilent dessous
                 onRechercher: recherche.ouvrir()
                 retourPossible: pile.depth > 1
                 onRetour: fenetre.retour()

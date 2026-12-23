@@ -1,6 +1,6 @@
 """Construit le contenu du parcours (contenu6/parcours/) depuis le document du modèle, sans rien réécrire.
 
-Source : reference_python_v6/documentation/modele_physique_v6.tex (version 6.6.0). Chaque texte affiché par
+Source : reference_python_v6/documentation/modele_physique_v6.tex (version 6.7.0). Chaque texte affiché par
 l'application est copié de ce document (converti en HTML simple pour Qt), chaque équation est son LaTeX tel quel,
 rendu en SVG (thème clair et sombre) par matplotlib (mathtext). Rien n'est inventé : ce que le document ne dit pas,
 l'application ne le dit pas.
@@ -359,6 +359,32 @@ def sources(doc: dict) -> dict:
             "lecture": next((v for k, v in listes.items() if "Lecture" in k), [])}
 
 
+def ablation() -> dict:
+    """Les briques de l'étude d'ablation (densif6/analyse/ablation.py) et les résultats de l'étude complète (v6.7)."""
+    sys.path.insert(0, str(RACINE / "reference_python_v6"))
+    from densif6.analyse import ablation as ab
+    dossier = sorted((RACINE / "reference_python_v6" / "resultats").glob("*_ablation"))[-1]
+    D = json.loads((dossier / "ablation.json").read_text(encoding="utf-8"))
+    essais = json.loads((RACINE / "contenu6" / "donnees" / "essais.json").read_text(encoding="utf-8"))["essais"]
+    planche = {e["code"]: e["echantillon"] for e in essais if e["code"] in D["reference"]["brut0"]["pieces"]}
+    arr = lambda x: None if x is None else float(f"{x:.4g}")
+    champs = {"courbe": "courbe_rms_log", "maintien": "maintien_rms", "eApres": "e_apres_rms_mm", "eau": "eau_rms_pts"}
+    niveau = lambda s: {k: arr(s[c]) for k, c in champs.items()}
+    def horsDomaine(d):
+        x = ab.extrapolation(d)
+        return None if x is None else {"courbe": arr(x["courbe"]), "maintien": arr(x["maintien"]), "eApres": arr(x["epaisseur"])}
+    bilan = {b["cle"]: b["conclusion"] for b in ab.bilan(D, planche)}
+    briques = []
+    for cle, station, nom, rempl, reglages in ab.BRIQUES:
+        d = D[cle]
+        briques.append({"cle": cle, "station": station, "nom": nom, "remplacement": rempl, "reglages": reglages,
+                        "conclusion": bilan[cle], "recalibre": niveau(d["recalibre0"]), "extrapole": horsDomaine(d),
+                        "compensation": ab.compensation(d, D["reference"])})
+    ref = D["reference"]
+    return {"source": f"reference_python_v6/densif6/analyse/ablation.py et resultats/{dossier.name}", "n_couches": 20,
+            "reference": {"recalibre": niveau(ref["recalibre0"]), "extrapole": horsDomaine(ref)}, "briques": briques}
+
+
 def equations(doc: dict) -> list[tuple[str, str]]:
     return [(b["id"], b["latex"]) for s in doc["sections"] for b in _tous(s["blocs"]) if b["type"] == "equation"]
 
@@ -403,6 +429,7 @@ def construire(verifier: bool = False) -> int:
         SORTIE / "glossaire.json": json.dumps({"symboles": glossaire(doc)}, ensure_ascii=False, indent=1).encode("utf-8"),
         SORTIE / "sources.json": json.dumps(sources(doc), ensure_ascii=False, indent=1).encode("utf-8"),
     }
+    fichiers[SORTIE / "ablation.json"] = json.dumps(ablation(), ensure_ascii=False, indent=1).encode("utf-8")
     for f in FIG.glob("*.png"):
         fichiers[SORTIE / "figures" / f.name] = f.read_bytes()
     for ident, latex in equations(doc):

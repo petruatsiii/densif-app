@@ -1,4 +1,4 @@
-# densif6 — modèle physique 1D de la densification du peuplier (v6.6)
+# densif6 — modèle physique 1D de la densification du peuplier (v6.7)
 
 Version à part du v5 : chaque équation est une loi de conservation ou un mécanisme réel du bois (voir
 `MODELE_PHYSIQUE_V6.md`). Le modèle prédit l'essai entier (pose, charge, maintien, remontée, suivi, épaisseur
@@ -58,6 +58,8 @@ du v5) : elles remplacent automatiquement les masses estimées, l'Excel n'est pa
     python main.py externe           le modèle, sans aucun ajustement, contre des essais publiés sur d'autres peupliers
                                      (quelques secondes)
     python main.py dimensions        la même pièce à plusieurs tailles : convergence et effet physique de la taille
+    python main.py ablation          retirer UNE brique du modèle à la fois et garder le reste : l'effet de chacune des
+                                     29 briques (≈ 1 min) ; voir « Étude d'ablation » plus bas
     python outils/coherence_v6.py    9 tests de cohérence physique, sans aucune mesure (quelques secondes)
     python test.py                   toute la série de tests (physique, numérique, données)
 
@@ -120,3 +122,23 @@ calibration, aucune validation croisée : quelques minutes) et écrit, dans `res
 
 Les constantes ayant été calibrées sur la phase A, les écarts de la phase A sont des écarts d'ajustement. Les erreurs
 de PRÉDICTION (pièces jamais vues) viennent de `python main.py valider`, à refaire seulement quand le modèle change.
+
+## Étude d'ablation (v6.7)
+
+    python main.py ablation                         retrait simple, constantes inchangées
+    python main.py ablation --recalibrer            + recalibration sans la brique : le reste peut-il la remplacer ? (≈ 1 h sur 2 cœurs)
+    python main.py ablation --extrapoler            + 7 tests dans des conditions jamais vues, par brique (plusieurs heures ; ≈ 4 min par brique sur 2 cœurs)
+    python main.py ablation -s "sechage,collage"    seulement ces briques (clés : voir ci-dessous)
+    python main.py ablation -s "profil+migration"   ces briques retirées ENSEMBLE
+    python main.py ablation --recalibrer -f resultats/DATE_ablation     reprend un calcul interrompu ou ajoute un niveau
+
+Résultats dans `resultats/<date>_ablation/` : `ABLATION.md` (tableaux et verdicts), `ablation.png` (figure),
+`ablation.json` (tout, pièce par pièce). Les constantes de `config/` ne sont jamais modifiées. Le calcul se fait à
+20 couches pour toutes les variantes, modèle complet compris : ses erreurs diffèrent un peu de celles à 40 couches.
+
+Clés des briques : `gradient`, `evaporation`, `pose`, `sechage`, `darcy`, `bords`, `fermeture`, `migration`, `profil`,
+`radiale`, `isotherme`, `eau_tg`, `facteur_f`, `deux_polymeres`, `ramollissement`, `reseau`, `seuil_chaud`,
+`flambement`, `charnieres`, `contact`, `densite`, `cellules`, `retrait`, `vitesse`, `memoire`, `fixation`,
+`fixation_vapeur`, `fixation_chaleur`, `collage`.
+
+Ajouter une brique : une ligne dans la liste `BRIQUES` de `densif6/analyse/ablation.py`.

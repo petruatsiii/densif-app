@@ -1,6 +1,6 @@
 {
 "_aide": "Export de la lecture Python (densif6) ; tableaux dans courbes.bin (float64 LE) : [décalage, n].",
-"version_reference": "6.6.0",
+"version_reference": "6.7.0",
 "sources": {
 "labo1_echantillons_peuplier_resultats_final.xlsx": "80d96d3750127ccbbc1549ed36110225e5e20aada984e342238098d5db524ce0",
 "courbes_txt/B0a_1.TXT": "babe31f7df6e2ba290015d85228c35de9a03d179a3f2425e636329c3b825581c",

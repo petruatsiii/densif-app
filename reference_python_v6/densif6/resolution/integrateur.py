@@ -32,7 +32,8 @@ from ..physique.eau import (activite, chaleur_desorption_J_kg, diffusivite_trans
 from ..physique.mobilite import tau_fixation_s, tau_mobilite_s
 from ..physique.parametres import (P_mu, P_K_L, P_f_T, P_mu_g, P_n_ferm, P_rho_v_amb, P_T_iso_max, P_opt_memoire,
                                    P_opt_mecano, P_opt_fix_sechage, P_C_E, P_t_el, P_t_eff, P_n_E, P_opt_contacts_elastiques, P_lam_ct, P_sig0_ct, P_R_reseau, P_s_fix, P_opt_collage_total, P_opt_vaisseaux_couche, P_opt_ct_memoire,
-                                   P_opt_visco_mem, P_opt_el_actuelle, P_opt_diff_transv, P_a_retrait, P_rho_s, P_opt_seuil_eyring, P_f_rad, P_opt_courts)
+                                   P_opt_visco_mem, P_opt_el_actuelle, P_opt_diff_transv, P_a_retrait, P_rho_s, P_opt_seuil_eyring, P_f_rad, P_opt_courts,
+                                   P_f_latente, P_opt_sechage, P_opt_fermeture, P_opt_migration)
 from ..physique.paroi import (module_paroi, module_paroi_caoutchouc, module_paroi_memoire, module_paroi_vitreux_ref,
                               retention, seuil_eyring, seuil_paroi)
 from ..physique.thermique import chaleur_massique, conduction_implicite, conductivite
@@ -117,6 +118,8 @@ def _pas_eau(T, M, h0, eps_c, x, rho0, Lm, Wm, tab, fv, rrv, rr_bois, pop, poids
         o = 1.0 - num / den if den > 0 else 0.0
         if o < 0.0:
             o = 0.0
+        if p[P_opt_fermeture] < 0.5:                   # ablation : vaisseaux toujours ouverts
+            o = 1.0
         phiL = fv * (1.0 - rrv) * o                    # lumens de vaisseaux ouverts (conduits le long du fil)
         phiT = 1.0 - rr_bois / max(1.0 - eps_c[i], 1e-3)  # porosité ouverte totale
         if phiT < 0.0:
@@ -151,7 +154,7 @@ def _pas_eau(T, M, h0, eps_c, x, rho0, Lm, Wm, tab, fv, rrv, rr_bois, pop, poids
         if i == N - 1 and faces_air_haut:
             surf += h_m / h0[i]
         Cv = rho0 * (1.0 + M[i]) * chaleur_massique(T[i], M[i], p)     # J/(m³ K)
-        Lat = chaleur_desorption_J_kg(T[i], M[i], p)
+        Lat = p[P_f_latente] * chaleur_desorption_J_kg(T[i], M[i], p)
         beta = Lat * rho0 / Cv
         # F(ΔM) = ΔM − dt R(M − ΔM, T − β ΔM)/ρ0 : R décroît avec ΔM, donc F' ≥ 1 et la racine est entre 0 et −F(0) ;
         # fausse position modifiée (Illinois), 1e-15 près
@@ -351,10 +354,11 @@ def simuler_noyau(seg, h0, rho0, T_init, M_init, A_mm2, k_N_mm, Lm, Wm, T_platea
             air_bas = ty == SORTIE
             air_haut = ty == POSE or ty == SORTIE
             hm = h_m_amb if ty == SORTIE else h_m_enc
-            _pas_eau(T, M, h0, eps_c, x, rho0, Lm, Wm, tab, fv, rrv, rr_bois, pop, poids, eD_v,
-                     air_bas, air_haut, hm, dt, p, dM, FoL, FoW)
+            if p[P_opt_sechage] > 0.5:
+                _pas_eau(T, M, h0, eps_c, x, rho0, Lm, Wm, tab, fv, rrv, rr_bois, pop, poids, eD_v,
+                         air_bas, air_haut, hm, dt, p, dM, FoL, FoW)
             # humidité qui diffuse d'une couche à l'autre (même loi que pendant le conditionnement ; plateaux étanches)
-            if p[P_opt_diff_transv] > 0.5:
+            if p[P_opt_diff_transv] > 0.5 and p[P_opt_migration] > 0.5:
                 for i in range(N):
                     va = 1.0 - rr_bois * (1.0 + M[i] * p[P_rho_s] / 1000.0) / max(1.0 - eps_c[i], 0.05)
                     msec[i] = rho0 * h0[i]

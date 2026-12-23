@@ -32,7 +32,7 @@ from __future__ import annotations
 import math
 
 from ._jit import jit
-from .parametres import P_s_eD, P_opt_densif, P_opt_collage_total, P_opt_C_constant, P_opt_recouvrance_mobilite, P_opt_contacts_elastiques, P_C_E, P_n_E, P_C_el, P_C_pl, P_D_dens, P_alpha, P_rho_s, P_n_min, P_Vact_m3, P_opt_mousse
+from .parametres import P_s_eD, P_opt_densif, P_opt_collage_total, P_opt_C_constant, P_opt_recouvrance_mobilite, P_opt_contacts_elastiques, P_C_E, P_n_E, P_C_el, P_C_pl, P_D_dens, P_alpha, P_rho_s, P_n_min, P_Vact_m3, P_opt_mousse, P_opt_flambement, P_opt_charnieres, P_f_vitesse
 
 K_B = 1.380649e-23
 EPS_REF = 1.0 / 60.0       # vitesse de référence (1/s) : nominale des essais de la phase A (convention, comme le v5)
@@ -55,6 +55,12 @@ def proprietes(tl, rr, Ew, EN, sys_, M, T_C, Ew_el, p):
     s_c = (s_el ** (-n) + a ** (-n)) ** (-1.0 / n)
     wb = (s_c / s_el) ** n                       # part du flambement dans le mécanisme d'effondrement
     psi_c = wb + (1.0 - wb) * s_N / a
+    if p[P_opt_flambement] < 0.5:        # ablation : charnières et réseau seuls
+        s_c = a
+        psi_c = s_N / a
+    elif p[P_opt_charnieres] < 0.5:      # ablation : flambement élastique seul
+        s_c = s_el
+        psi_c = 1.0
     Mg = M if M < 0.30 else 0.30
     eD = 1.0 - p[P_alpha] * rr * (1.0 + Mg * p[P_rho_s] / 1000.0)
     if eD < 0.05:
@@ -65,7 +71,7 @@ def proprietes(tl, rr, Ew, EN, sys_, M, T_C, Ew_el, p):
         sv = K_B * (T_C + 273.15) / p[P_Vact_m3] / 1e8 * s_c
     else:
         sv = K_B * (T_C + 273.15) / p[P_Vact_m3] / 1e6 * p[P_C_pl] * tl2
-    return s_c, psi_c, eD, E0, sv
+    return s_c, psi_c, eD, E0, sv * p[P_f_vitesse]
 
 
 @jit

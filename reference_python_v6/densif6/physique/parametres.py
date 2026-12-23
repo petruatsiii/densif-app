@@ -34,6 +34,8 @@ NOMS = [
     "opt_visco_mem", "opt_caoutchouc_unique", "opt_el_actuelle", "opt_diff_transv", "a_retrait", "opt_seuil_eyring", "sig_0",
     # v6.6 (extrapolation, 22/12/2026)
     "opt_mousse", "f_rad", "opt_courts",
+    # v6.7 : briques que l'étude d'ablation retire une à une (toutes en place par défaut)
+    "f_latente", "opt_sechage", "opt_fermeture", "opt_migration", "opt_flambement", "opt_charnieres", "f_vitesse", "opt_seuil_chaud",
 ]
 I = {n: i for i, n in enumerate(NOMS)}
 globals().update({"P_" + n: i for n, i in I.items()})   # P_TgL_K, ... (constantes de compilation pour Numba)
@@ -165,6 +167,12 @@ def construire(config: dict) -> np.ndarray:
     p[I["opt_C_constant"]] = 1.0 if mod.get("sensibilite_vitesse_constante", False) else 0.0
     p[I["s_fix"]] = valeur(mat, "memoire.dispersion_fixation") if "dispersion_fixation" in mat["memoire"] else 0.0
     p[I["R_reseau"]] = valeur(mat, "memoire.rapport_relaxation_reseau") if mod.get("relaxation_reseau", False) else 0.0
+    # v6.7 : interrupteurs de l'étude d'ablation (analyse/ablation.py). Toutes ces briques sont EN PLACE par défaut
+    for n, option in (("f_latente", "chaleur_evaporation"), ("opt_sechage", "sechage"), ("opt_fermeture", "fermeture_vaisseaux"),
+                      ("opt_migration", "migration_eau"), ("opt_flambement", "flambement"), ("opt_charnieres", "charnieres"),
+                      ("opt_seuil_chaud", "seuil_thermique")):
+        p[I[n]] = 1.0 if mod.get(option, True) else 0.0
+    p[I["f_vitesse"]] = 1.0 if mod.get("sensibilite_vitesse", True) else 0.1      # 10 fois moins (à 0 ou 0.01, le calcul implicite n'a plus une seule solution)
     return p
 
 
