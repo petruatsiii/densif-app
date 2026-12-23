@@ -12,11 +12,11 @@ Ecran {
     introduction: "Chaque colonne de la carte est un instant de l'essai, chaque ligne une couche (plateau du bas en bas). Cliquez la carte pour choisir un instant : la coupe montre alors la pièce écrasée, couche par couche."
     readonly property Simu s: Etat.simulation
     readonly property var choix: [
-        { nom: "T", palette: "chaleur" }, { nom: "M", palette: "eau" }, { nom: "aw", palette: "eau" },
+        { nom: "T", palette: "chaleur" }, { nom: "M", palette: "eau" }, { nom: "Mmoy", palette: "eau" }, { nom: "aw", palette: "eau" },
         { nom: "TsL", palette: "divergent", centre: true }, { nom: "TsH", palette: "divergent", centre: true },
         { nom: "logTau", palette: "meca" }, { nom: "Ew", palette: "bois" }, { nom: "sys", palette: "bois" },
         { nom: "s_c", palette: "bois" }, { nom: "x", palette: "bois" }, { nom: "eps", palette: "meca" },
-        { nom: "rho", palette: "bois" }, { nom: "mecanosorption", palette: "meca" },
+        { nom: "rho", palette: "bois" }, { nom: "retrait", palette: "eau" },
         { nom: "memoire", palette: "memoire" }, { nom: "memoire_stockee", palette: "memoire" }, { nom: "logTauFix", palette: "memoire" }
     ]
     property int k: 0

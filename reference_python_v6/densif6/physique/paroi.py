@@ -1,8 +1,8 @@
 """Paroi cellulaire chargée en travers : raideur et seuil d'écoulement, depuis ses trois constituants.
 
-Raideur. Chaque constituant de la matrice (lignine L, hémicelluloses H) a un module vitreux (Cousins 1976, 1978) et
-un module caoutchoutique EN PLACE (rapport r_m, dérivé du rapport caoutchouc/vitreux de la paroi mesuré en DMA,
-Salmén 1984). Vu au temps d'observation t, il a relaxé selon SON temps de relaxation τ(T*), T* = T − Tg(M)
+Raideur. Chaque constituant de la matrice (lignine L, hémicelluloses H) a un module vitreux, pris DANS la paroi et en
+travers des microfibrilles (Bergander & Salmén 2002, tab. I ; v6.6), et un module caoutchoutique (rapport r, calibré,
+mesurable en DMA). Vu au temps d'observation t, il a relaxé selon SON temps de relaxation τ(T*), T* = T − Tg(M)
 (relaxation de Debye, mobilite.py) :
 
     E_i(T*, t) = E_i,r + (E_i,g(T*) − E_i,r) / (1 + t/τ(T*)),
@@ -13,13 +13,11 @@ Deux temps : la réponse élastique (t_el ≈ 0.6 s) et l'effondrement (t_eff = 
 Matrice : moyenne de Voigt pondérée par la masse (lignine et hémicelluloses en parallèle autour des microfibrilles,
 HYP). Paroi : microfibrilles de cellulose (non ramollies) dans la matrice, module transverse de Halpin–Tsai (ξ = 2).
 
-Seuil d'écoulement (charnières plastiques). Dans un polymère vitreux, la contrainte d'écoulement (théorie d'Eyring)
-décroît à peu près linéairement avec T et s'annule vers Tg ; au-dessus il n'y a plus de seuil intermoléculaire,
-seulement le réseau caoutchoutique (élastique). Lissé autour de Tg :
+Seuil d'écoulement (charnières plastiques) : loi d'Eyring complète, avec le même volume d'activation V* que la vitesse
+d'écrasement ; il s'annule à la Tg de la lignine sèche et ne porte que sur la part encore vitreuse de la paroi
+(seuil_eyring, v6.5). La rampe linéaire de la v6.3 reste en option :
 
     σ_ys = σ_y,−100 · Σ x_i · w ln(1 + exp(−T*_i / w)) / 100
-
-σ_y,−100 : seuil de la paroi à T* = −100 °C (CAL, mesurable par micro-compression).
 """
 from __future__ import annotations
 
@@ -28,7 +26,8 @@ import math
 from ._jit import jit
 from .mobilite import tau_mobilite_s
 from .parametres import (P_E_c, P_EL_g, P_EH_g, P_Tref_star, P_s_g, P_Em_r_ratio, P_xi, P_Vc, P_xL, P_xH,
-                         P_sig_y100, P_w_C, P_beta_r, P_opt_hemi_liees, P_rH_ratio)
+                         P_sig_y100, P_w_C, P_beta_r, P_opt_hemi_liees, P_rH_ratio, P_opt_visco_mem,
+                         P_opt_caoutchouc_unique, P_sig_0, P_Vact_m3)
 
 
 @jit
@@ -58,12 +57,38 @@ def halpin_tsai(Ef, Em, Vf, xi):
 
 
 @jit
+def retention(u):
+    """Part de la contrainte vitreuse encore présente après une flexion à vitesse constante pendant t = u τ
+    (solide linéaire standard, module sécant exact) : (1 − e^(−u))/u."""
+    if u < 1e-6:
+        return 1.0 - 0.5 * u
+    if u > 700.0:
+        return 1.0 / u
+    return (1.0 - math.exp(-u)) / u
+
+
+@jit
+def module_paroi_memoire(TsL, TsH, zL, zH, p):
+    """Module transverse de la paroi (MPa) quand les parts vitreuses de la lignine et des hémicelluloses ont relaxé
+    jusqu'aux fractions zL et zH (variables d'état de l'intégrateur, option viscoelasticite_memoire)."""
+    tL = TsL if TsL < 0.0 else 0.0
+    tH = TsH if TsH < 0.0 else 0.0
+    rL = p[P_Em_r_ratio]
+    rH = p[P_rH_ratio] if p[P_rH_ratio] >= 0.0 else rL
+    EL = p[P_EL_g] * (rL + (math.exp(-p[P_s_g] * (tL - p[P_Tref_star])) - rL) * zL)
+    EH = p[P_EH_g] * (rH + (math.exp(-p[P_s_g] * (tH - p[P_Tref_star])) - rH) * zH)
+    return halpin_tsai(p[P_E_c], p[P_xL] * EL + p[P_xH] * EH, p[P_Vc], p[P_xi])
+
+
+@jit
 def module_constituant(Eg, Ts, T_C, t_obs, p, r=-1.0):
     Er = (p[P_Em_r_ratio] if r < 0.0 else r) * Eg
     tsg = Ts if Ts < 0.0 else 0.0
     Egt = Eg * math.exp(-p[P_s_g] * (tsg - p[P_Tref_star]))
     # transition large (option) : spectre de temps de relaxation (forme de Cole–Cole, β < 1) ; β = 1 : Debye
     u = t_obs / tau_mobilite_s(T_C, Ts, p)
+    if p[P_opt_visco_mem] > 0.5:
+        return Er + (Egt - Er) * retention(u)
     if p[P_beta_r] < 0.999:
         u = math.exp(p[P_beta_r] * math.log(u)) if u > 1e-300 else 0.0
     return Er + (Egt - Er) / (1.0 + u)
@@ -87,6 +112,8 @@ def module_paroi_caoutchouc(p):
     # hémicelluloses ne joue que sur la réponse viscoélastique de la paroi aux temps de l'essai). Validation v6.3 :
     # le rapport propre appliqué aussi ici dégrade la courbe (0.077 → 0.084) et l'épaisseur (0.35 → 0.43 mm).
     Em = p[P_Em_r_ratio] * (p[P_xL] * p[P_EL_g] + p[P_xH] * p[P_EH_g])
+    if p[P_opt_caoutchouc_unique] > 0.5:       # v6.5 : la limite relâchée de module_paroi, constituant par constituant
+        Em = p[P_Em_r_ratio] * p[P_xL] * p[P_EL_g] + p[P_rH_ratio] * p[P_xH] * p[P_EH_g]
     return halpin_tsai(p[P_E_c], Em, p[P_Vc], p[P_xi])
 
 
@@ -95,6 +122,27 @@ def module_paroi_vitreux_ref(p):
     """Module de la paroi vitreuse de référence (T* = T*_ref) : complaisance de la mécanosorption (MPa)."""
     Em = p[P_xL] * p[P_EL_g] + p[P_xH] * p[P_EH_g]
     return halpin_tsai(p[P_E_c], Em, p[P_Vc], p[P_xi])
+
+
+K_B = 1.380649e-23
+H_PLANCK = 6.62607015e-34
+EPS_REF = 1.0 / 60.0       # vitesse de référence (1/s), comme cellules.py
+
+
+@jit
+def seuil_eyring(Ew, EN, Ev, T_C, p):
+    """Seuil d'écoulement de la paroi (MPa) à la vitesse de référence, loi d'Eyring (1936) complète (v6.5) :
+
+        σ_ys = g · [σ_0 − (k_B T/V*) ln((k_B T/h)/ε̇_ref)],   g = (E_paroi − E_réseau)/(E_vitreux − E_réseau)
+
+    σ_0 : seuil sans agitation thermique (CAL) ; V* : LE MÊME volume d'activation que l'écoulement et la relaxation du
+    maintien (cellules.py) ; k_B T/h : fréquence d'essai de la théorie du complexe activé, aucune constante. g : part
+    encore vitreuse de la paroi (la part réseau, caoutchoutique, reste élastique : elle ne cède pas, elle rappelle)."""
+    TK = T_C + 273.15
+    s = p[P_sig_0] - K_B * TK / p[P_Vact_m3] * 1e-6 * math.log(K_B * TK / H_PLANCK / EPS_REF)
+    if s <= 0.0 or Ew <= EN:
+        return 0.0
+    return s * (Ew - EN) / (Ev - EN)
 
 
 @jit

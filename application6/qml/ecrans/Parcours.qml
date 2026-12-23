@@ -129,12 +129,13 @@ Ecran {
             model: [
                 { cle: "le_probleme", titre: "Le problème", texte: "Ce que fait la presse, ce qu'on mesure, et pourquoi un modèle couche par couche." },
                 { cle: "le_parcours_en_dix_stations", titre: "Le parcours en dix stations", texte: "La chaîne entière sur une page : qui reçoit quoi, qui transmet quoi." },
-                { cle: "hypotheses", titre: "Hypothèses du modèle", texte: "Les propositions (PROP) et hypothèses (HYP), rattachées à leur station." },
+                { cle: "hypotheses_propres_au_modele", titre: "Hypothèses propres au modèle", texte: "Ce que le modèle suppose, station par station, le contrôle fait ou à faire, et les mécanismes écartés." },
                 { cle: "les_constantes_ajustees", titre: "Les constantes ajustées", texte: "Ce que la calibration a fixé sur les essais, et sur quelle base." },
                 { cle: "limites_connues", titre: "Limites connues", texte: "Où le modèle s'écarte de la mesure, et quelles mesures trancheraient." },
                 { cle: "v5_et_v6_lequel_est_le_modele_physique", titre: "v5 et v6", texte: "Ce qui a changé entre les deux modèles, et lequel est le modèle physique." },
                 { cle: "glossaire_des_symboles", titre: "Glossaire des symboles", texte: "Chaque symbole, son sens, son unité et les stations où il apparaît." },
-                { cle: "sources", titre: "Sources", texte: "Chaque loi et chaque constante : sa source et son statut (LIT, DER, CAL, PROP, HYP, MES)." }
+                { cle: "sources", titre: "Sources", texte: "Chaque loi et chaque constante : sa source, la raison de ce choix, son statut et ce qui a été lu." },
+                { cle: "references", titre: "Références", texte: "La liste complète des articles, thèses et ouvrages cités." }
             ]
             AbstractButton {
                 id: page

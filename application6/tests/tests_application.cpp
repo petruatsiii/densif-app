@@ -97,7 +97,7 @@ class TestsApplication : public QObject {
     QCOMPARE(d->stations().size(), 10);
     QVERIFY(d->glossaire().size() > 10);
     QVERIFY(d->sources().size() > 30);
-    QCOMPARE(d->versionModele(), QStringLiteral("6.3.4"));
+    QCOMPARE(d->versionModele(), QStringLiteral("6.6.0"));
     QVERIFY(d->constantes().size() > 50);
     // chaque constante a un nom français et un statut
     for (const QVariant& v : d->constantes()) {
@@ -106,7 +106,8 @@ class TestsApplication : public QObject {
       QVERIFY2(!c.value("statut").toString().isEmpty(), qPrintable(c.value("chemin").toString()));
     }
     QVERIFY(d->intervallesEnregistres().contains("couverture"));
-    QCOMPARE(d->plusProche(17.8, 130, 20, 5), QStringLiteral("D8a.2"));
+    const densif6::Essai* d8 = d->base().trouver("D8a.2");
+    QCOMPARE(d->plusProche(*d8->M0_pct, 130, 20, 5), QStringLiteral("D8a.2"));
   }
 
   // La pièce calculée par l'interface (Simu) est celle du moteur, et celle de la référence Python.
@@ -157,7 +158,7 @@ class TestsApplication : public QObject {
 
   void constantesModifiees() {
     Donnees* d = Donnees::instance();
-    const QString ch = QStringLiteral("transition_vitreuse.lignine_k");
+    const QString ch = QStringLiteral("transition_vitreuse.facteur_eau_en_place");
     const double ref = d->valeur(ch);
     d->setConstante(ch, ref * 1.2);
     QCOMPARE(d->nModifications(), 1);
@@ -165,6 +166,43 @@ class TestsApplication : public QObject {
     d->reinitialiserConstantes();
     QCOMPARE(d->nModifications(), 0);
     QCOMPARE(d->valeur(ch), ref);
+  }
+
+  // v6.6 : cinq constantes calibrées, les anciennes signalées sans effet ; la famille de lois des cellules se bascule.
+  void modele66() {
+    Donnees* d = Donnees::instance();
+    int calibrees = 0, inactives = 0;
+    for (const QVariant& v : d->constantes()) {
+      const QVariantMap c = v.toMap();
+      const bool inactive = !c.value("inactive").toString().isEmpty();
+      if (c.value("calibree").toBool()) {
+        ++calibrees;
+        QVERIFY2(!inactive, qPrintable(c.value("chemin").toString()));
+      }
+      inactives += inactive;
+      QVERIFY2(c.value("station").toInt() >= 0, qPrintable(c.value("chemin").toString()));
+    }
+    QCOMPARE(calibrees, 5);
+    QVERIFY(inactives > 10);
+    const QString op = QStringLiteral("effondrement_cellules_ouvertes");
+    bool vue = false;
+    for (const QVariant& v : d->options())
+      if (v.toMap().value("nom").toString() == op) vue = v.toMap().value("reference").toBool();
+    QVERIFY(vue);
+    const densif6::Essai* e = d->base().trouver("C1a.2");
+    const double ouvertes = densif6::evaluer_piece(*d->modele(), *e).rms_log;
+    d->setOption(op, false);
+    QCOMPARE(d->nModifications(), 1);
+    QVERIFY(densif6::evaluer_piece(*d->modele(), *e).rms_log != ouvertes);
+    d->reinitialiserOptions();
+    QCOMPARE(densif6::evaluer_piece(*d->modele(), *e).rms_log, ouvertes);
+  }
+
+  void nombresDesReglages() {
+    Donnees* d = Donnees::instance();
+    QCOMPARE(d->nombreReglage(1e-11, 3), QStringLiteral("1.0·10⁻¹¹"));
+    QCOMPARE(d->nombreReglage(0.6918, 3), QStringLiteral("0.692"));
+    QCOMPARE(d->nombreReglage(0.0, 3), QStringLiteral("0.000"));
   }
 
   void recherche() {
@@ -188,7 +226,7 @@ class TestsApplication : public QObject {
     QCOMPARE(sortie, entree);
     // un paquet qui touche aux données mesurées est refusé
     const QByteArray contenu = "x";
-    QJsonObject man{{"de", "6.3.4-1"}, {"vers", "6.3.4-2"}, {"modele", "6.3.4"}, {"description", "essai"}};
+    QJsonObject man{{"de", "6.6.0-1"}, {"vers", "6.6.0-2"}, {"modele", "6.6.0"}, {"description", "essai"}};
     QJsonObject fichiers;
     fichiers["donnees/essais.json"] = QString::fromLatin1(QCryptographicHash::hash(contenu, QCryptographicHash::Sha256).toHex());
     man["fichiers"] = fichiers;

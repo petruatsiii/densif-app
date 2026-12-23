@@ -25,6 +25,8 @@ GRANDEURS = [
     ("differe_rms_mm", "Recouvrance pendant le suivi (RMS, mm)", "{:.2f}"),
     ("suivi_rms_mm", "Courbe d'épaisseur pendant le suivi (RMS, mm)", "{:.2f}"),
     ("remontee_rms_log", "Force pendant la remontée (RMS log10 F)", "{:.3f}"),
+    ("eau_biais_pts", "Eau perdue pendant l'essai, contre les pesées (biais, points)", "{:+.2f}"),
+    ("eau_rms_pts", "Eau perdue pendant l'essai, contre les pesées (RMS, points)", "{:.2f}"),
 ]
 
 

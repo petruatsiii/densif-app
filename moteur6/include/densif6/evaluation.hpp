@@ -63,10 +63,13 @@ struct LigneEvaluation {
   double e_apres_prevu_mm = NAN, instantane_prevu_mm = NAN, differe_prevu_mm = NAN, r_ouv = NAN;
   std::optional<double> e_apres_mesure_mm, ecart_mm, instantane_mesure_mm, differe_mesure_mm, suivi_rms_mm,
       remontee_rms_log;
+  std::optional<double> eau_prevue_pts, eau_mesuree_pts;  // eau perdue pendant l'essai (points d'humidité)
   std::vector<double> suivi_t, suivi_delta, rem_d, rem_F;
   std::shared_ptr<Resultat> resultat;
 };
 
+// Eau perdue du début à la fin de la simulation, bords secs compris (points d'humidité).
+double eau_perdue_pts(const Resultat& r);
 LigneEvaluation evaluer_piece(const Modele& m, const Essai& e, int parties = P_TOUT, bool garder = false);
 // Mêmes grandeurs depuis une simulation déjà faite (protocole standard, tronqué selon parties).
 LigneEvaluation evaluer_resultat(const Modele& m, const Essai& e, std::shared_ptr<Resultat> r, int parties = P_TOUT,
@@ -88,7 +91,7 @@ struct Synthese {
   int n = 0;
   double courbe_rms_log = NAN, courbe_biais_log = NAN, maintien_rms = NAN, e_apres_rms_mm = NAN,
          e_apres_biais_mm = NAN, instantane_rms_mm = NAN, differe_rms_mm = NAN, suivi_rms_mm = NAN,
-         remontee_rms_log = NAN;
+         remontee_rms_log = NAN, eau_biais_pts = NAN, eau_rms_pts = NAN;
   bool a_forme = false;
   std::array<StatCritere, N_CRITERES> forme{};
 };

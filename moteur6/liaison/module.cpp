@@ -57,6 +57,9 @@ py::dict resultat_dict(const Resultat& r) {
   std::vector<double> sc;
   for (const auto& q : r.fin_scal) sc.insert(sc.end(), q.begin(), q.end());
   d["fin_scal"] = tableau2(sc, ns, 4);
+  d["fin_M_moyenne"] = tableau2(r.fin_M_moyenne, ns, N);
+  d["u_contact_mm"] = r.u_contact_mm;
+  d["M_debut"] = tableau(r.M_debut);
   d["z0_mm"] = tableau(r.z0_mm);
   d["e0_mm"] = r.e0_mm;
   return d;
@@ -76,6 +79,15 @@ std::vector<double> fonction(const std::string& nom, const std::vector<double>& 
   if (nom == "module_paroi_caoutchouc") return {module_paroi_caoutchouc(q)};
   if (nom == "module_paroi_vitreux_ref") return {module_paroi_vitreux_ref(q)};
   if (nom == "seuil_paroi") return {seuil_paroi(A(0), A(1), q)};
+  if (nom == "seuil_eyring") return {seuil_eyring(A(0), A(1), A(2), A(3), q)};
+  if (nom == "retention") return {retention(A(0))};
+  if (nom == "module_paroi_memoire") return {module_paroi_memoire(A(0), A(1), A(2), A(3), q)};
+  if (nom == "diffusivite_eau_liee") return {diffusivite_eau_liee_M(A(0), A(1))};
+  if (nom == "diffusivite_transverse") return {diffusivite_transverse(A(0), A(1), A(2), A(3), q, table_selon(A(4) > 0.5), A(5))};
+  if (nom == "reste_plaque") return {reste_plaque(A(0))};
+  if (nom == "coeur_plaque") return {coeur_plaque(A(0))};
+  if (nom == "taux_coeur") return {taux_coeur(A(0), A(1))};
+  if (nom == "part_bord") return {part_bord(A(0))};
   if (nom == "proprietes") {
     const auto c = proprietes(A(0), A(1), A(2), A(3), A(4), A(5), A(6), A(7), q);
     return {c.s_c, c.psi_c, c.eD, c.E0, c.sv};
@@ -139,6 +151,10 @@ py::dict ligne_dict(const LigneEvaluation& o) {
     if (o.differe_mesure_mm) d["differe_mesure_mm"] = *o.differe_mesure_mm;
     if (o.suivi_rms_mm) d["suivi_rms_mm"] = *o.suivi_rms_mm;
     if (o.remontee_rms_log) d["remontee_rms_log"] = *o.remontee_rms_log;
+    if (o.eau_mesuree_pts) {
+      d["eau_prevue_pts"] = *o.eau_prevue_pts;
+      d["eau_mesuree_pts"] = *o.eau_mesuree_pts;
+    }
   }
   return d;
 }
@@ -154,6 +170,8 @@ py::dict synthese_dict(const Synthese& s) {
   d["differe_rms_mm"] = s.differe_rms_mm;
   d["suivi_rms_mm"] = s.suivi_rms_mm;
   d["remontee_rms_log"] = s.remontee_rms_log;
+  d["eau_biais_pts"] = s.eau_biais_pts;
+  d["eau_rms_pts"] = s.eau_rms_pts;
   if (s.a_forme) {
     py::dict f;
     for (int k = 0; k < N_CRITERES; ++k) {

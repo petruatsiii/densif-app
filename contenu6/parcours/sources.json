@@ -3,31 +3,49 @@
   {
    "objet": "Maillage de Tchebychev resserré près des plateaux",
    "station": "0",
-   "source": "Choix numérique ; convergence vérifiée à 160 couches",
+   "source": "Choix numérique",
    "statut": "DER",
    "doi": [],
+   "pourquoi": "Couches fines là où la chaleur entre ; convergence vérifiée à 80 couches",
+   "lecture": "—",
    "statuts": [
     "DER"
    ]
   },
   {
-   "objet": "L'effondrement démarre dans une bande d'une rangée de cellules",
-   "station": "0",
+   "objet": "L'effondrement se propage par bandes d'une rangée de cellules",
+   "station": "0, 5",
    "source": "<a href=\"https://doi.org/10.1016/0022-5096%2894%2990085-x\">Papka &amp; Kyriakides 1994</a>",
-   "statut": "LIT",
+   "statut": "LIT adapté",
    "doi": [
     "10.1016/0022-5096%2894%2990085-x"
    ],
+   "pourquoi": "Étude de référence de l'écrasement d'un nid d'abeilles dans son plan ; explique le plateau plat",
+   "lecture": "non lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Raideur de la presse 100 kN/mm",
+   "objet": "Masse sèche corrigée de la matière perdue",
    "station": "0",
-   "source": "Valeur à remplacer par celle du laboratoire",
+   "source": "Pesées du laboratoire",
+   "statut": "DER ; provisoire",
+   "doi": [],
+   "pourquoi": "L'eau perdue ne peut pas dépasser l'eau présente",
+   "lecture": "—",
+   "statuts": [
+    "DER"
+   ]
+  },
+  {
+   "objet": "Raideur de la presse 100 kN/mm",
+   "station": "0, 6",
+   "source": "Aucune",
    "statut": "HYP",
    "doi": [],
+   "pourquoi": "Valeur à remplacer par celle du laboratoire",
+   "lecture": "—",
    "statuts": [
     "HYP"
    ]
@@ -35,34 +53,52 @@
   {
    "objet": "Conduction de Fourier ; k(ρ, M) et c(T, M) du bois",
    "station": "1",
-   "source": "Wood Handbook 2010, FPL-GTR-190, ch. 4, éq. 4-15, 4-16a, 4-18",
+   "source": "Wood Handbook 2010, ch. 4, éq. 4-15, 4-16a, 4-18",
    "statut": "LIT",
    "doi": [],
+   "pourquoi": "Donne k et c selon la densité, l'humidité et la température : utilisable quand la couche se densifie",
+   "lecture": "extraits",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Contact parfait aux plateaux ; h = 20 W/m²K à l'air",
+   "objet": "Contact parfait aux plateaux ; h = 20 W/(m² K) à l'air chaud",
    "station": "1",
-   "source": "Choix simplificateur",
+   "source": "Aucune",
    "statut": "HYP",
    "doi": [],
+   "pourquoi": "Choix simplificateur",
+   "lecture": "—",
    "statuts": [
     "HYP"
    ]
   },
   {
-   "objet": "Isotherme de sorption (Hailwood–Horrobin)",
+   "objet": "Isotherme de sorption",
    "station": "2",
-   "source": "<a href=\"https://doi.org/10.1039/tf946420b084\">Hailwood &amp; Horrobin 1946</a> ; coefficients du bois : Simpson 1973, Wood and Fiber 5:41",
-   "statut": "LIT ; figée à 100 °C : HYP",
+   "source": "<a href=\"https://doi.org/10.1039/tf946420b084\">Hailwood &amp; Horrobin 1946</a> ; coefficients du bois : Simpson 1973",
+   "statut": "LIT",
    "doi": [
     "10.1039/tf946420b084"
    ],
+   "pourquoi": "Sépare l'eau fixée et l'eau dissoute dans la paroi ; coefficients donnés en fonction de la température",
+   "lecture": "non lus",
+   "statuts": [
+    "LIT"
+   ]
+  },
+  {
+   "objet": "Prolongement de l'isotherme au-delà de 100 °C",
+   "station": "2",
+   "source": "Simpson &amp; Rosen 1981, p. 157 ; contrôle : Lenth &amp; Kamke 2001, tab. 2 et 3, p. 112–113",
+   "statut": "LIT adapté ; ligne droite : PROP",
+   "doi": [],
+   "pourquoi": "La première prolonge la même isotherme jusqu'à 149 °C ; la seconde mesure du tremble, un peuplier, à 160 °C",
+   "lecture": "lus",
    "statuts": [
     "LIT",
-    "HYP"
+    "PROP"
    ]
   },
   {
@@ -73,21 +109,67 @@
    "doi": [
     "10.1007/978-3-642-73683-4"
    ],
+   "pourquoi": "Expression simple en fonction de l'humidité",
+   "lecture": "non lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Diffusion de l'eau liée D(T, M) (loi de Fick)",
-   "station": "0, 2",
+   "objet": "Diffusion de l'eau liée dans la paroi, D<sub>p</sub>(T, M)",
+   "station": "2",
    "source": "<a href=\"https://doi.org/10.1007/978-3-642-69213-0\">Siau 1984</a>",
-   "statut": "LIT ; facteur 10 : CAL",
+   "statut": "LIT",
    "doi": [
     "10.1007/978-3-642-69213-0"
    ],
+   "pourquoi": "Coefficient propre à la paroi, selon T et M",
+   "lecture": "non lu",
+   "statuts": [
+    "LIT"
+   ]
+  },
+  {
+   "objet": "Diffusion en travers du fil, paroi et lumen en série",
+   "station": "2",
+   "source": "Forme de <a href=\"https://doi.org/10.15376/biores.14.4.9786-9805\">Suchomelová, Trcala &amp; Tippner 2019</a>, éq. 5 et 8–12, p. 9791–9792, d'après <a href=\"https://doi.org/10.1007/978-3-642-69213-0\">Siau 1984</a>",
+   "statut": "LIT",
+   "doi": [
+    "10.15376/biores.14.4.9786-9805",
+    "10.1007/978-3-642-69213-0"
+   ],
+   "pourquoi": "Calcule la diffusion depuis la structure du bois, sans constante à ajuster ; les auteurs signalent une vérification par <a href=\"https://doi.org/10.1016/j.ijheatmasstransfer.2012.07.070\">Čermák &amp; Trcala 2012</a>",
+   "lecture": "lu",
+   "statuts": [
+    "LIT"
+   ]
+  },
+  {
+   "objet": "Diffusion radiale 1.5 fois plus rapide que la tangentielle",
+   "station": "2",
+   "source": "<a href=\"https://doi.org/10.15376/biores.14.4.9786-9805\">Suchomelová et al. 2019</a>, p. 9792 ; cernes parallèles aux plateaux : laboratoire",
+   "statut": "LIT ; orientation : MES",
+   "doi": [
+    "10.15376/biores.14.4.9786-9805"
+   ],
+   "pourquoi": "Même source que la loi de diffusion",
+   "lecture": "lu",
    "statuts": [
     "LIT",
-    "CAL"
+    "MES"
+   ]
+  },
+  {
+   "objet": "Bords secs, milieu humide",
+   "station": "2",
+   "source": "Crank 1975, The Mathematics of Diffusion, éq. 4.17 et 4.18, p. 47–48",
+   "statut": "LIT ; sans effet sur la mécanique : PROP",
+   "doi": [],
+   "pourquoi": "Solution exacte de la diffusion dans une plaque",
+   "lecture": "seconde main",
+   "statuts": [
+    "LIT",
+    "PROP"
    ]
   },
   {
@@ -98,18 +180,22 @@
    "doi": [
     "10.1007/978-3-642-69213-0"
    ],
+   "pourquoi": "Formule usuelle des modèles de séchage du bois",
+   "lecture": "non lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Sortie de la vapeur par Darcy, perméabilité longitudinale 10⁻¹¹ m²",
+   "objet": "Écoulement de Darcy, perméabilité longitudinale 10⁻¹¹ m²",
    "station": "2",
-   "source": "Ordre de grandeur Hagen–Poiseuille avec les vaisseaux du peuplier",
-   "statut": "DER",
+   "source": "Plage publiée pour les peupliers (Efhami et al. 2011 ; Taghiyari et al., à vérifier)",
+   "statut": "LIT",
    "doi": [],
+   "pourquoi": "Les vaisseaux du peuplier sont des tubes ouverts ; valeur recoupée par Hagen–Poiseuille et par les pesées",
+   "lecture": "non lus",
    "statuts": [
-    "DER"
+    "LIT"
    ]
   },
   {
@@ -118,32 +204,66 @@
    "source": "Écoulement de Poiseuille dans une fente (loi classique)",
    "statut": "LIT adapté",
    "doi": [],
+   "pourquoi": "Un vaisseau aplati se comporte comme une fente",
+   "lecture": "—",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Tg d'un polymère abaissée par l'eau (Kwei)",
+   "objet": "Vaisseaux 31 % du volume ; cellulose, lignine, hémicelluloses",
+   "station": "2, 4",
+   "source": "Balatinecz &amp; Kretschmann 2001, ch. 9 ; recoupement : Huda et al. 2012, tab. 4, p. 3788 (vaisseaux 27.5 %, fibres 54 %, rayons 18 % sur 7 clones)",
+   "statut": "LIT",
+   "doi": [],
+   "pourquoi": "Le premier donne l'anatomie et la chimie du genre Populus ; le second mesure des clones hybrides",
+   "lecture": "Huda lu",
+   "statuts": [
+    "LIT"
+   ]
+  },
+  {
+   "objet": "Tg abaissée par l'eau",
    "station": "3",
-   "source": "<a href=\"https://doi.org/10.1002/pol.1984.130220603\">Kwei 1984</a> ; paramètres des constituants du bois : <a href=\"https://doi.org/10.1007/bf01160778\">Kelley, Rials &amp; Glasser 1987</a>",
-   "statut": "LIT ; k de la lignine : CAL",
+   "source": "<a href=\"https://doi.org/10.1002/pol.1984.130220603\">Kwei 1984</a> ; dans le bois : <a href=\"https://doi.org/10.1007/bf01160778\">Kelley, Rials &amp; Glasser 1987</a>, paramètres repris de Morsing 2000 (thèse DTU), tab. 3.3, p. 36",
+   "statut": "LIT",
    "doi": [
     "10.1002/pol.1984.130220603",
     "10.1007/bf01160778"
    ],
+   "pourquoi": "Kelley et al. montrent sur du bois que l'équation de Kwei décrit la Tg des deux polymères selon l'humidité",
+   "lecture": "résumé",
    "statuts": [
-    "LIT",
-    "CAL"
+    "LIT"
+   ]
+  },
+  {
+   "objet": "Facteur f = 0.69 sur l'effet de l'eau",
+   "station": "3",
+   "source": "Ajusté ; sens attendu : <a href=\"https://doi.org/10.3390/f10121084\">Jakes et al. 2019</a>, p. 30 ; contrôle : <a href=\"https://doi.org/10.1515/hf.2007.093\">Placet et al. 2007</a>, tab. 1, p. 33",
+   "statut": "CAL ; facteur commun : PROP",
+   "doi": [
+    "10.3390/f10121084",
+    "10.1515/hf.2007.093"
+   ],
+   "pourquoi": "La première explique pourquoi les valeurs de Kelley exagèrent l'effet de l'eau ; la seconde mesure la transition du peuplier saturé, en radial",
+   "lecture": "lus",
+   "statuts": [
+    "CAL",
+    "PROP"
    ]
   },
   {
    "objet": "Tg sèches : lignine 205 °C, hémicelluloses 180 °C ; eau −137 °C",
    "station": "3",
-   "source": "Back &amp; Salmén 1982, Tappi 65(7):107 ; Irvine 1984, Tappi J. 67(5):118 ; <a href=\"https://doi.org/10.1038/330552a0\">Johari, Hallbrucker &amp; Mayer 1987</a>",
+   "source": "Back &amp; Salmén 1982 et Irvine 1984, valeurs relevées dans <a href=\"https://doi.org/10.1007/s00107-020-01637-3\">Børcsök &amp; Pásztory 2020</a> et Morsing 2000 ; eau : <a href=\"https://doi.org/10.1038/330552a0\">Johari, Hallbrucker &amp; Mayer 1987</a>",
    "statut": "LIT",
    "doi": [
+    "10.1007/s00107-020-01637-3",
     "10.1038/330552a0"
    ],
+   "pourquoi": "Valeurs pour les constituants du bois ; Tg de l'eau vitreuse",
+   "lecture": "seconde main",
    "statuts": [
     "LIT"
    ]
@@ -151,172 +271,206 @@
   {
    "objet": "Mobilité WLF au-dessus de Tg (C1 = 17.44, C2 = 51.6 K)",
    "station": "3",
-   "source": "<a href=\"https://doi.org/10.1021/ja01619a008\">Williams, Landel &amp; Ferry 1955</a>",
-   "statut": "LIT",
+   "source": "<a href=\"https://doi.org/10.1021/ja01619a008\">Williams, Landel &amp; Ferry 1955</a> ; comparaison : <a href=\"https://doi.org/10.1515/hf.2007.093\">Placet et al. 2007</a>, tab. 3",
+   "statut": "LIT ; valeurs universelles : HYP",
    "doi": [
-    "10.1021/ja01619a008"
+    "10.1021/ja01619a008",
+    "10.1515/hf.2007.093"
    ],
+   "pourquoi": "Loi de référence des polymères amorphes ; Placet trouve C1 = 23–27 et C2 = 98–132 K sur du chêne et du hêtre",
+   "lecture": "Placet lu",
    "statuts": [
-    "LIT"
+    "LIT",
+    "HYP"
    ]
   },
   {
    "objet": "τ(Tg) = 100 s",
    "station": "3",
-   "source": "Convention de la transition vitreuse, <a href=\"https://doi.org/10.1126/science.267.5206.1924\">Angell 1995</a>",
+   "source": "<a href=\"https://doi.org/10.1126/science.267.5206.1924\">Angell 1995</a>",
    "statut": "LIT",
    "doi": [
     "10.1126/science.267.5206.1924"
    ],
+   "pourquoi": "Convention qui définit la transition vitreuse",
+   "lecture": "non lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Arrhenius sous Tg, Ea ≈ 350 kJ/mol",
+   "objet": "Arrhenius sous Tg, 350 kJ/mol",
    "station": "3",
-   "source": "Ordre de grandeur, <a href=\"https://doi.org/10.1007/bf01026988\">Salmén 1984</a>",
+   "source": "<a href=\"https://doi.org/10.1007/bf01026988\">Salmén 1984</a> ; <a href=\"https://doi.org/10.1515/hf.2007.093\">Placet et al. 2007</a>, tab. 3 : 299 à 341 kJ/mol",
    "statut": "LIT",
    "doi": [
-    "10.1007/bf01026988"
+    "10.1007/bf01026988",
+    "10.1515/hf.2007.093"
    ],
+   "pourquoi": "Ordre de grandeur pour le bois humide ; peu d'effet sur les résultats",
+   "lecture": "Placet lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Modules vitreux des constituants : lignine 6.7 GPa, hémicelluloses 8.0 GPa",
+   "objet": "Modules vitreux dans la paroi : lignine 2.0 GPa, hémicelluloses 2.45 GPa, cellulose 27.2 GPa, en travers",
    "station": "4",
-   "source": "<a href=\"https://doi.org/10.1007/bf00376380\">Cousins 1976</a> ; <a href=\"https://doi.org/10.1007/bf00372862\">Cousins 1978</a>",
-   "statut": "LIT",
+   "source": "<a href=\"https://doi.org/10.1023/a:1013115925679\">Bergander &amp; Salmén 2002</a>, tab. I, p. 152",
+   "statut": "LIT ; moyenne des deux cas : PROP",
    "doi": [
-    "10.1007/bf00376380",
-    "10.1007/bf00372862"
+    "10.1023/a:1013115925679"
    ],
+   "pourquoi": "Donne les trois polymères dans la même direction que la compression, à 12 % d'humidité ; ces valeurs transverses sont en partie estimées par les auteurs",
+   "lecture": "lu",
    "statuts": [
-    "LIT"
+    "LIT",
+    "PROP"
    ]
   },
   {
-   "objet": "Module transverse de la cellulose 27.2 GPa",
+   "objet": "Cellulose noyée dans la matrice (Halpin–Tsai, ξ = 2)",
    "station": "4",
-   "source": "Valeur reprise par Cousins et Salmén (origine : Sakurada et al. 1962, Mark 1967, non vérifiés)",
-   "statut": "LIT",
-   "doi": [],
-   "statuts": [
-    "LIT"
-   ]
-  },
-  {
-   "objet": "Composite cellulose dans la matrice (Halpin–Tsai, ξ = 2)",
-   "station": "4",
-   "source": "<a href=\"https://doi.org/10.1002/pen.760160512\">Halpin &amp; Kardos 1976</a>",
+   "source": "<a href=\"https://doi.org/10.1002/pen.760160512\">Halpin Affdl &amp; Kardos 1976</a>",
    "statut": "LIT",
    "doi": [
     "10.1002/pen.760160512"
    ],
+   "pourquoi": "Revue de référence de la formule ; donne ξ pour des fibres chargées en travers",
+   "lecture": "non lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Chaque constituant relaxe de E<sub>g</sub> vers E<sub>r</sub> : E = E<sub>r</sub> + (E<sub>g</sub> − E<sub>r</sub>)/(1 + t/τ)",
+   "objet": "Ordre de grandeur de la paroi en travers : 5–9 GPa, 120–130 MPa",
    "station": "4",
-   "source": "Forme à un seul temps de relaxation (Debye) ; l'appliquer à chaque constituant est propre au modèle",
+   "source": "<a href=\"https://doi.org/10.1007/s00226-014-0676-6\">Aimene &amp; Nairn 2014</a>, p. 8",
+   "statut": "contrôle",
+   "doi": [
+    "10.1007/s00226-014-0676-6"
+   ],
+   "pourquoi": "Même essence, comprimée en travers ; valeurs ajustées par les auteurs",
+   "lecture": "lu",
+   "statuts": []
+  },
+  {
+   "objet": "Chaque polymère relaxe de vitreux à caoutchoutique",
+   "station": "4",
+   "source": "Forme à un seul temps (Debye)",
    "statut": "PROP",
    "doi": [],
+   "pourquoi": "La plus simple",
+   "lecture": "—",
    "statuts": [
     "PROP"
    ]
   },
   {
-   "objet": "Temps d'observation 0.6 s (élastique) et 60 s (effondrement)",
+   "objet": "Temps d'observation 0.6 s et 60 s",
    "station": "4",
-   "source": "Déduits de la vitesse de référence (1 % de déformation, et 1/ε̇)",
+   "source": "Vitesse d'essai de référence, 1/60 s⁻¹",
    "statut": "DER",
    "doi": [],
+   "pourquoi": "Durée pour atteindre 1 % de déformation, et inverse de la vitesse",
+   "lecture": "—",
    "statuts": [
     "DER"
    ]
   },
   {
-   "objet": "Matrice en place 0.42 × modules des constituants isolés",
+   "objet": "Rapport caoutchouc/vitreux 0.096, le même pour la lignine et les hémicelluloses",
    "station": "4",
-   "source": "Ajustée ; contrôle : module transverse de paroi de <a href=\"https://doi.org/10.1023/a:1013115925679\">Bergander &amp; Salmén 2002</a>",
-   "statut": "CAL",
+   "source": "Ajusté ; comparaison : <a href=\"https://doi.org/10.1515/hf.2007.093\">Placet et al. 2007</a>, tab. 2, p. 34 ; <a href=\"https://doi.org/10.1007/s10853-008-2546-9\">Placet et al. 2008</a>, tab. 2",
+   "statut": "CAL ; rapport commun et palier constant : PROP",
    "doi": [
-    "10.1023/a:1013115925679"
-   ],
-   "statuts": [
-    "CAL"
-   ]
-  },
-  {
-   "objet": "Rapport caoutchouc/vitreux : lignine 0.16, hémicelluloses 0.01",
-   "station": "4",
-   "source": "Lignine ajustée, a priori <a href=\"https://doi.org/10.1007/bf01026988\">Salmén 1984</a> et <a href=\"https://doi.org/10.1515/hf.2007.093\">Placet, Passard &amp; Perré 2007</a> ; hémicelluloses : <a href=\"https://doi.org/10.1007/bf00372862\">Cousins 1978</a>",
-   "statut": "CAL ; LIT",
-   "doi": [
-    "10.1007/bf01026988",
     "10.1515/hf.2007.093",
-    "10.1007/bf00372862"
+    "10.1007/s10853-008-2546-9"
    ],
-   "statuts": [
-    "LIT",
-    "CAL"
-   ]
-  },
-  {
-   "objet": "Seuil d'écoulement de la paroi, décroissant linéairement jusqu'à Tg",
-   "station": "4",
-   "source": "Comportement des polymères vitreux ; la forme est propre au modèle, la valeur ajustée",
-   "statut": "PROP ; CAL",
-   "doi": [],
+   "pourquoi": "Ils mesurent la perte de raideur du bois saturé à la transition, puis à plus de 100 °C",
+   "lecture": "lus",
    "statuts": [
     "CAL",
     "PROP"
    ]
   },
   {
-   "objet": "Nid d'abeilles : t/l = (√3/2) ρ<sub>r</sub>, flambement 0.22 Es (t/l)³, charnières (2/3) σys (t/l)²",
+   "objet": "Seuil d'écoulement de la paroi",
+   "station": "4",
+   "source": "<a href=\"https://doi.org/10.1063/1.1749836\">Eyring 1936</a>",
+   "statut": "LIT ; σ<sub>0</sub> et g : PROP",
+   "doi": [
+    "10.1063/1.1749836"
+   ],
+   "pourquoi": "Relie seuil, température et vitesse par une seule constante, déjà utilisée pour l'écoulement",
+   "lecture": "non lu",
+   "statuts": [
+    "LIT",
+    "PROP"
+   ]
+  },
+  {
+   "objet": "Effondrement : flambement 0.05 Es ρ<sub>r</sub>², charnières 0.3 σ<sub>ys</sub> ρ<sub>r</sub> à la puissance 3/2",
    "station": "5",
-   "source": "<a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a>, ch. 4",
-   "statut": "LIT",
+   "source": "<a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a> (formules lues dans les cours MIT 3.054 de L. Gibson, L7 et L16) ; bois : Wolcott 1989, ch. 4, et Wolcott, Kasal, Kamke &amp; Dillard 1989",
+   "statut": "LIT ; appliquées au bois radial : PROP",
    "doi": [
     "10.1017/cbo9781139878326"
    ],
+   "pourquoi": "Lois de référence des solides à cellules ouvertes, avec les deux mécanismes d'effondrement ; Wolcott emploie les mêmes pour le yellow-poplar",
+   "lecture": "cours et thèse lus en partie",
+   "statuts": [
+    "LIT",
+    "PROP"
+   ]
+  },
+  {
+   "objet": "Rôle des rayons en compression radiale",
+   "station": "5",
+   "source": "<a href=\"https://doi.org/10.1016/j.mechmat.2015.01.014\">Borrega &amp; Gibson 2015</a>, p. 82 ; <a href=\"https://doi.org/10.1007/s10853-022-08074-y\">Jakob &amp; Gindl-Altmutter 2023</a>",
+   "statut": "LIT",
+   "doi": [
+    "10.1016/j.mechmat.2015.01.014",
+    "10.1007/s10853-022-08074-y"
+   ],
+   "pourquoi": "Montrent, sur le balsa et sur le peuplier, que les rayons renforcent la direction radiale",
+   "lecture": "lus",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Module en ρ<sub>r</sub>² en direction radiale (rayons ligneux)",
+   "objet": "Module en ρ<sub>r</sub>² en direction radiale",
    "station": "5",
-   "source": "<a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a>, ch. 10 ; suppose une compression radiale",
-   "statut": "LIT",
-   "doi": [
-    "10.1017/cbo9781139878326"
-   ],
-   "statuts": [
-    "LIT"
-   ]
-  },
-  {
-   "objet": "Raccord lisse flambement/charnières, (a⁻⁴ + b⁻⁴)(−1/4)",
-   "station": "5",
-   "source": "Raccord numérique",
-   "statut": "HYP",
-   "doi": [],
-   "statuts": [
-    "HYP"
-   ]
-  },
-  {
-   "objet": "Rappel du réseau caoutchoutique ajouté à la contrainte d'effondrement",
-   "station": "5",
-   "source": "Propre au modèle",
+   "source": "Même famille de lois ; la littérature du bois donne plutôt un exposant 3",
    "statut": "PROP",
    "doi": [],
+   "pourquoi": "Cohérence avec les lois d'effondrement ; exposant mesuré sur ces pièces plus proche de 2 que de 3",
+   "lecture": "—",
+   "statuts": [
+    "PROP"
+   ]
+  },
+  {
+   "objet": "Interaction flambement–charnières, exposant 2",
+   "station": "5",
+   "source": "Formule d'écrasement des tubes d'API RP 1111, vue dans des sources secondaires",
+   "statut": "LIT adapté",
+   "doi": [],
+   "pourquoi": "Même question mécanique : une paroi comprimée qui peut flamber ou plastifier",
+   "lecture": "seconde main",
+   "statuts": [
+    "LIT"
+   ]
+  },
+  {
+   "objet": "Rappel du réseau caoutchoutique ajouté à l'effondrement",
+   "station": "5",
+   "source": "Aucune",
+   "statut": "PROP",
+   "doi": [],
+   "pourquoi": "Propre au modèle",
+   "lecture": "—",
    "statuts": [
     "PROP"
    ]
@@ -324,157 +478,193 @@
   {
    "objet": "Contact des parois : σ<sub>d</sub> = (σ<sub>c</sub>/D) x/(ε<sub>D</sub> − x), D = 2.3",
    "station": "5",
-   "source": "Loi de densification des mousses de <a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a>, appliquée au bois",
+   "source": "<a href=\"https://doi.org/10.1017/cbo9781139878326\">Gibson &amp; Ashby 1997</a>",
    "statut": "LIT adapté",
    "doi": [
     "10.1017/cbo9781139878326"
    ],
+   "pourquoi": "Loi de densification des mousses, reprise pour le bois",
+   "lecture": "livre non lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "ε<sub>D</sub> = 1 − ρ<sub>r</sub>(1 + M ρ<sub>s</sub>/ρ<sub>w</sub>), ρ<sub>s</sub> = 1500 kg/m³",
+   "objet": "Écrasement maximal ε<sub>D</sub> ; paroi à 1500 kg/m³",
    "station": "5",
-   "source": "Compaction jusqu'à la paroi gonflée d'eau ; ρ<sub>s</sub> : Kellogg &amp; Wangaard 1969, Wood and Fiber 1:180",
+   "source": "Kellogg &amp; Wangaard 1969 : 1497 à 1517 kg/m³ pour des feuillus",
    "statut": "DER ; LIT",
    "doi": [],
+   "pourquoi": "Mesure la masse volumique de la paroi de plusieurs bois",
+   "lecture": "résumé",
    "statuts": [
     "LIT",
     "DER"
    ]
   },
   {
-   "objet": "Résistance en deux parts : dissipative et élastique stockée (mémoire)",
-   "station": "6",
-   "source": "<a href=\"https://doi.org/10.1016/0167-6636%2888%2990003-8\">Boyce, Parks &amp; Argon 1988</a> pour les polymères vitreux, appliqué ici au bois",
-   "statut": "LIT adapté",
-   "doi": [
-    "10.1016/0167-6636%2888%2990003-8"
-   ],
+   "objet": "Retrait radial 0.117",
+   "station": "5, 6",
+   "source": "Wood Handbook 2010, tab. 4-3 : 3.0, 3.5, 3.6 et 3.9 % pour quatre peupliers",
+   "statut": "LIT",
+   "doi": [],
+   "pourquoi": "Plusieurs peupliers mesurés de la même façon ; l'hybride étudié n'y figure pas",
+   "lecture": "extraits",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Écoulement thermiquement activé (Eyring), dans les deux sens",
+   "objet": "Résistance en deux parts : dissipée et stockée",
+   "station": "6",
+   "source": "<a href=\"https://doi.org/10.1016/0167-6636%2888%2990003-8\">Boyce, Parks &amp; Argon 1988</a>",
+   "statut": "LIT adapté",
+   "doi": [
+    "10.1016/0167-6636%2888%2990003-8"
+   ],
+   "pourquoi": "Sépare, dans un polymère vitreux, ce qui coule et ce qui rappelle",
+   "lecture": "non lu",
+   "statuts": [
+    "LIT"
+   ]
+  },
+  {
+   "objet": "Écoulement thermiquement activé, dans les deux sens",
    "station": "6",
    "source": "<a href=\"https://doi.org/10.1063/1.1749836\">Eyring 1936</a>",
    "statut": "LIT",
    "doi": [
     "10.1063/1.1749836"
    ],
+   "pourquoi": "Décrit l'écoulement sous contrainte et l'effet de la vitesse avec une constante mesurable",
+   "lecture": "non lu",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Travail d'activation constant, V<sup>*</sup>·σ ≈ 13 k<sub>B</sub> T",
-   "station": "6",
-   "source": "Propre au modèle ; appuyé par la sensibilité à la vitesse identique des maintiens mesurés",
-   "statut": "PROP",
-   "doi": [],
-   "statuts": [
-    "PROP"
-   ]
-  },
-  {
-   "objet": "Volume d'activation V<sup>*</sup> = 0.74 nm³",
-   "station": "6",
-   "source": "Ajusté ; comparé au bois témoin de <a href=\"https://doi.org/10.3390/polym11071215\">Hung, Wu &amp; Wu 2019</a> (0.83 nm³)",
+   "objet": "Volume d'activation 0.80 nm³",
+   "station": "4, 6",
+   "source": "Ajusté ; comparé au bois témoin de <a href=\"https://doi.org/10.3390/polym11071215\">Hung, Wu &amp; Wu 2019</a>, 0.83 nm³",
    "statut": "CAL",
    "doi": [
     "10.3390/polym11071215"
    ],
+   "pourquoi": "Valeur publiée pour du bois non traité, obtenue en fluage",
+   "lecture": "extraits",
    "statuts": [
     "CAL"
    ]
   },
   {
-   "objet": "Seule la part élastique de l'écrasement est mémorisée",
-   "station": "8",
-   "source": "Conséquence de la décomposition de Boyce et al.",
+   "objet": "Sensibilité à la vitesse proportionnelle au seuil",
+   "station": "6",
+   "source": "Forme identique des maintiens mesurés",
    "statut": "PROP",
    "doi": [],
+   "pourquoi": "Observation sur ces essais",
+   "lecture": "—",
    "statuts": [
     "PROP"
    ]
   },
   {
-   "objet": "Collage des parois en contact par liaisons hydrogène ; part non collée k<sub>c</sub>",
+   "objet": "Une même mémoire pour le maintien et le retour",
+   "station": "6, 8",
+   "source": "Appui : <a href=\"https://doi.org/10.1515/HF.1999.089\">Dwianto, Morooka, Norimoto &amp; Kitajima 1999</a>",
+   "statut": "PROP, appuyée",
+   "doi": [
+    "10.1515/HF.1999.089"
+   ],
+   "pourquoi": "Sur du sugi comprimé sous vapeur, contrainte résiduelle et recouvrance suivent une même courbe",
+   "lecture": "résumé",
+   "statuts": [
+    "PROP"
+   ]
+  },
+  {
+   "objet": "Collage des parois en contact, part non collée 0.57",
    "station": "8",
-   "source": "Idée tirée de l'auto-collage du bois comprimé à chaud, <a href=\"https://doi.org/10.1201/b10143\">Navi &amp; Sandberg 2012</a> ; k<sub>c</sub> ajustée",
+   "source": "Appui : <a href=\"https://doi.org/10.1201/b10143\">Navi &amp; Sandberg 2012</a>",
    "statut": "PROP ; CAL",
    "doi": [
     "10.1201/b10143"
    ],
+   "pourquoi": "Décrit l'auto-collage du bois pressé à chaud",
+   "lecture": "non lu",
    "statuts": [
     "CAL",
     "PROP"
    ]
   },
   {
-   "objet": "Fixation : 1/τ = a<sub>w</sub>/τ<sub>vap</sub>(T) + 1/(120 τ<sub>vap</sub>(T))",
+   "objet": "Relâchement de la mémoire, plus rapide avec l'eau et la chaleur",
    "station": "8",
-   "source": "Forme propre au modèle ; rapport vapeur/sec de 120 et ordre de grandeur de τ : Inoue et al. 1993, Wood Fiber Sci. 25:224",
-   "statut": "PROP ; LIT",
+   "source": "Rapport 120 : Inoue et al. 1993, p. 227–228 ; sens de variation : Ohshima, Morooka &amp; Norimoto 2002",
+   "statut": "PROP ; rapport : LIT adapté",
    "doi": [],
+   "pourquoi": "La première compare vapeur et chaleur sèche à 180 °C, pour la fixation à l'eau, une grandeur voisine mais différente",
+   "lecture": "Inoue lu",
    "statuts": [
     "LIT",
     "PROP"
    ]
   },
   {
-   "objet": "Énergie d'activation de la fixation 81 kJ/mol",
+   "objet": "Énergie d'activation 81 kJ/mol",
    "station": "8",
-   "source": "<a href=\"https://doi.org/10.1007/s00226-010-0322-x\">Yan &amp; Cao 2010</a> : relaxation du peuplier entre 120 et 180 °C, attribuée à la dégradation des hémicelluloses ou de la lignine",
+   "source": "<a href=\"https://doi.org/10.1007/s00226-010-0322-x\">Yan, Cao, Gao &amp; Zhou 2011</a>",
    "statut": "LIT, autre condition",
    "doi": [
     "10.1007/s00226-010-0322-x"
    ],
+   "pourquoi": "Essais de relaxation sur du peuplier, 120–180 °C : même essence et même grandeur",
+   "lecture": "résumé",
    "statuts": [
     "LIT"
    ]
   },
   {
-   "objet": "Spectre log-normal de temps de fixation (exponentielle étirée)",
+   "objet": "Plage d'épaisseur ± 0.25 mm",
    "station": "8",
-   "source": "<a href=\"https://doi.org/10.1063/1.440530\">Lindsey &amp; Patterson 1980</a>",
-   "statut": "LIT",
-   "doi": [
-    "10.1063/1.440530"
-   ],
-   "statuts": [
-    "LIT"
-   ]
-  },
-  {
-   "objet": "Fluage mécanosorptif, μ = 0.1",
-   "station": "8",
-   "source": "Ordre de grandeur Salinas et al. 2022 (eucalyptus) ; non identifiable avec ces essais",
-   "statut": "HYP",
+   "source": "Mesures du laboratoire",
+   "statut": "MES",
    "doi": [],
+   "pourquoi": "Écart entre le ventre et les côtés d'une même pièce",
+   "lecture": "—",
    "statuts": [
-    "HYP"
+    "MES"
    ]
   },
   {
-   "objet": "Contact rugueux des parois (option non retenue)",
-   "station": "7",
-   "source": "<a href=\"https://doi.org/10.1098/rspa.1966.0242\">Greenwood &amp; Williamson 1966</a>",
-   "statut": "LIT",
+   "objet": "Validation externe",
+   "station": "9",
+   "source": "<a href=\"https://doi.org/10.1016/j.jobab.2020.10.005\">Huang et al. 2020</a> ; Kamke &amp; Kutnar 2010 ; Tabarsa &amp; Chui 2001",
+   "statut": "comparaison seule",
    "doi": [
-    "10.1098/rspa.1966.0242"
+    "10.1016/j.jobab.2020.10.005"
    ],
-   "statuts": [
-    "LIT"
-   ]
+   "pourquoi": "Compression radiale de peupliers, seuils donnés par température et humidité",
+   "lecture": "lus",
+   "statuts": []
   }
  ],
  "a_verifier": [
-  "<b>Énergie d'activation de la fixation (81 kJ/mol).</b> Yan &amp; Cao 2010 l'ont mesurée sur du peuplier imprégné de glycérine et sur du bois anhydre, pas sous vapeur. Elle reste un ordre de grandeur pour ton procédé.",
-  "<b>Volume d'activation de Hung et al. 2019.</b> L'article porte sur des composites bois–SiO₂ et bois–TiO₂. La valeur 0.83 nm³ est celle du bois témoin ; relève-la dans l'article avant de la citer.",
-  "<b>Numéros de page et d'équation.</b> Ceux de Gibson &amp; Ashby (ch. 4 et 10), Siau, Skaar et du Wood Handbook sont à relever dans les ouvrages.",
-  "<b>Références sans DOI.</b> Simpson 1973, Back &amp; Salmén 1982, Irvine 1984, Inoue et al. 1993, Kellogg &amp; Wangaard 1969, Salinas et al. 2022, Schirmer 1938 et le Wood Handbook n'ont pas pu être vérifiées dans un registre. Les paramètres de Kelley et al. 1987 ont été repris via Morsing 2000 (thèse DTU, tab. 3.3, p. 36)."
+  "<b>Gibson &amp; Ashby 1997.</b> Les formules viennent des cours en ligne de L. Gibson ; relever les numéros d'équation et de page dans le livre.",
+  "<b>Wolcott 1989.</b> Exposants lus dans un texte numérisé, ch. 4, p. 85–88 : à confirmer.",
+  "<b>Énergie d'activation (81 kJ/mol).</b> Yan et al. l'ont mesurée sur du peuplier imprégné de glycérine et sur du bois anhydre, pas sous vapeur.",
+  "<b>Volume d'activation de Hung et al. 2019.</b> L'article porte sur des composites bois–SiO₂ et bois–TiO₂ ; 0.83 nm³ est la valeur du bois témoin.",
+  "<b>Huang et al. 2020.</b> L'humidité pendant la chauffe n'est pas décrite ; l'épaisseur des éprouvettes (4 mm) est supposée dans notre calcul.",
+  "<b>Kamke &amp; Kutnar 2010.</b> L'humidité sous vapeur (16 %) est supposée dans notre calcul ; les auteurs la donnent seulement après l'essai (tab. 4, p. 384).",
+  "<b>Placet et al. 2007 et 2008.</b> Pages du manuscrit déposé sur arXiv, pas de la revue.",
+  "<b>Lenth &amp; Kamke 2001.</b> Deux lignes de leur tableau 3 (tremble mature et pin mature) sont identiques : peut-être une erreur de l'article.",
+  "<b>Retrait du Wood Handbook.</b> Les valeurs ont été lues dans des reproductions du tableau 4-3, pas dans l'ouvrage.",
+  "<b>API RP 1111.</b> La norme n'a pas été consultée ; sa formule vient de sources secondaires."
+ ],
+ "lecture": [
+  "<b>Lu</b> : texte intégral consulté par Claude, avec la page et la valeur notées. Placet et al. 2007 a été lu dans son PDF, Placet et al. 2008 aussi (résumé et tableaux). Les autres l'ont été par un outil qui rend compte du texte : rouvre la page avant d'en citer un chiffre.",
+  "<b>Résumé</b> ou <b>extraits</b> : seule cette partie était accessible.",
+  "<b>Seconde main</b> : valeur relevée dans un autre ouvrage, nommé dans le tableau ou plus bas.",
+  "<b>Non lu</b> : citation usuelle pour cette loi, à ouvrir avant de la défendre."
  ]
 }

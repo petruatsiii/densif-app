@@ -1,11 +1,13 @@
-"""Comportement d'une classe de cellules (nid d'abeilles de densité relative ρr, t/l = (√3/2) ρr).
+"""Comportement d'une classe de cellules de densité relative ρr = ρ0/ρ_paroi.
 
-Gibson & Ashby (1997, ch. 4) pour un nid d'abeilles chargé dans son plan, avec la paroi de paroi.py :
+Structure à cellules (Gibson & Ashby 1997), avec la paroi de paroi.py. Depuis la v6.6 (effondrement = mousse), une seule
+famille de lois, celle des cellules ouvertes en trois dimensions, déjà employée pour le bois par Wolcott (1989) :
 
-  flexion des parois (élastique)   E* = C_E Es(t_el) ρr^n (n = 2 en radial : rayons), densité ACTUELLE :
-                                   E_u = E*/(1 − x)^n   (x : écrasement)
-  flambement élastique             σ_el = C_el Es (t/l)³
-  charnières plastiques            σ_pl = C_pl σ_ys (t/l)²   + rappel du réseau caoutchoutique σ_N = C_el E_N (t/l)³
+  flexion des parois (élastique)   E* = C_E Es(t_el) ρr²  (C_E = 1), densité ACTUELLE : E_u = E*/(1 − x)²  (x : écrasement)
+  flambement élastique             σ_el = 0.05 Es ρr²
+  charnières plastiques            σ_pl = 0.3 σ_ys ρr^1.5   + rappel du réseau caoutchoutique σ_N = 0.05 E_N ρr²
+  (v6.0–6.5, effondrement = nid_abeilles : σ_el = 0.22 Es (t/l)³, σ_pl = 2/3 σ_ys (t/l)², t/l tiré de ρr ; ces lois
+  rendent la résistance trop sensible à la densité : exposant 3.1 contre 1.4 ± 0.4 mesuré à 10 % de déformation)
   effondrement                     σ_c = le plus faible des deux (raccord lisse d'exposant n)
   contact des parois               σ_d = (σ_c/D) x/(ε_D − x),  ε_D = 1 − α ρr (1 + M ρs/ρw)  (paroi gonflée par l'eau)
 
@@ -30,7 +32,7 @@ from __future__ import annotations
 import math
 
 from ._jit import jit
-from .parametres import P_s_eD, P_opt_densif, P_opt_collage_total, P_opt_C_constant, P_opt_recouvrance_mobilite, P_opt_contacts_elastiques, P_C_E, P_n_E, P_C_el, P_C_pl, P_D_dens, P_alpha, P_rho_s, P_n_min, P_Vact_m3
+from .parametres import P_s_eD, P_opt_densif, P_opt_collage_total, P_opt_C_constant, P_opt_recouvrance_mobilite, P_opt_contacts_elastiques, P_C_E, P_n_E, P_C_el, P_C_pl, P_D_dens, P_alpha, P_rho_s, P_n_min, P_Vact_m3, P_opt_mousse
 
 K_B = 1.380649e-23
 EPS_REF = 1.0 / 60.0       # vitesse de référence (1/s) : nominale des essais de la phase A (convention, comme le v5)
@@ -42,6 +44,9 @@ def proprietes(tl, rr, Ew, EN, sys_, M, T_C, Ew_el, p):
     Ew : module de paroi à l'échelle de l'effondrement ; Ew_el : à l'échelle de la réponse élastique."""
     tl2 = tl * tl
     tl3 = tl2 * tl
+    if p[P_opt_mousse] > 0.5:          # structure à cellules en 3 dimensions : ρr² (flambement, réseau), ρr^1.5 (charnières)
+        tl3 = rr * rr
+        tl2 = rr * math.sqrt(rr)
     s_el = p[P_C_el] * Ew * tl3
     s_N = p[P_C_el] * EN * tl3
     s_pl = p[P_C_pl] * sys_ * tl2
@@ -192,8 +197,8 @@ def ecrasement(sig, x0, d0, ds0, dt, s_c, psi_c, eD, sv0, xy, tau_r, p):
     if lo < 0.0:
         lo = 0.0
     hi = eD * (1.0 - 1e-7)
-    if x0 > hi:
-        hi = x0
+    if x0 > hi:                    # couche déjà pleine qui reprend de l'eau : la paroi gonfle et repousse (volume)
+        return hi, 0.0
     # H(x) = x − x0 − dt v(x), croissante
     r, drdx, drds = _vitesse(sig, lo, x0, d0, ds0, psi, s_c, psi_c, eD, sv0, xy, tau_r, p)
     if lo - x0 - dt * r >= 0.0:

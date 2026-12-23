@@ -59,7 +59,7 @@ def _piece(e):
     w = h0 / h0.sum()
     js = [j for j, s in enumerate(r.segments) if s["type"] == "sortie"][-1]
     jc = [j for j, s in enumerate(r.segments) if s["type"] == "charge"][-1]
-    M_fin = float((r.fin["M"][js] * w).sum())
+    M_fin = float((r.fin["M_moyenne"][js] * w).sum())
     M_ini = float((r.M[0] * w).sum())
     dM_prevu = 100 * (M_ini - M_fin)
     dM_mes = None

@@ -213,3 +213,44 @@ def epaisseur_intervalles(lots, I, essais, dossier: Path, nom="07_epaisseur_inte
     fig.savefig(p, dpi=130)
     plt.close(fig)
     return p
+
+
+def externe(o, dossier: Path, nom="validation_externe.png"):
+    """Seuils publiés sur d'autres peupliers contre prédictions du modèle, sans aucun ajustement (analyse/externe.py)."""
+    fig, axs = plt.subplots(1, 3, figsize=(13, 4.3), sharey=True)
+    M = sorted(o["huang_M"])
+    axs[0].plot(M, [o["huang_M"][m][0] for m in M], "o", color=C_MES, ms=8, label="mesuré (autre laboratoire)")
+    axs[0].plot(M, [o["huang_M"][m][1] for m in M], "-", color=C_V6, lw=2, label="modèle")
+    axs[0].set_xlabel("humidité du bois (%)")
+    axs[0].set_title("Peuplier baumier à 20 °C\n(Huang et al. 2020)", fontsize=11)
+    T = sorted(o["huang_T"])
+    axs[1].plot(T, [o["huang_T"][t][0] for t in T], "o", color=C_MES, ms=8)
+    axs[1].fill_between(T, [min(o["huang_T"][t][1:3]) for t in T], [max(o["huang_T"][t][1:3]) for t in T], color=C_V6, alpha=0.18)
+    axs[1].plot(T, [o["huang_T"][t][2] for t in T], "-", color=C_V6, lw=2)
+    axs[1].plot(T, [o["huang_T"][t][1] for t in T], "--", color=C_V6, lw=1.6)
+    axs[1].text(82, o["huang_T"][90][2] + 0.25, "séché à l'air chaud", color=C_V6, fontsize=9)
+    axs[1].text(58, o["huang_T"][90][1] - 0.75, "eau conservée", color=C_V6, fontsize=9)
+    axs[1].set_xlabel("température (°C)")
+    axs[1].set_title("Peuplier baumier à 12 % d'eau\n(Huang et al. 2020)", fontsize=11)
+    K = sorted(o["kamke"])
+    axs[2].plot(K, [o["kamke"][t][0] for t in K], "o", color=C_MES, ms=8)
+    axs[2].plot(K, [o["kamke"][t][1] for t in K], "-", color=C_V6, lw=2)
+    axs[2].plot(K, [o["kamke"][t][2] for t in K], "s", color=C_MES, ms=7, mfc="white")
+    axs[2].plot(K, [o["kamke"][t][3] for t in K], ":", color=C_V6, lw=2)
+    axs[2].text(150.5, o["kamke"][150][3] + 0.3, "début de densification (carrés, pointillé)", fontsize=9)
+    axs[2].text(150.5, 0.22, "seuil (ronds, trait plein)", fontsize=9)
+    axs[2].set_xticks(K)
+    axs[2].set_xlabel("température (°C)")
+    axs[2].set_title("Peuplier hybride sous vapeur\n(Kamke & Kutnar 2010)", fontsize=11)
+    axs[0].set_ylabel("contrainte (MPa)")
+    axs[0].set_ylim(0, 7)
+    axs[0].legend(frameon=False, loc="lower left", fontsize=9)
+    for ax in axs:
+        ax.grid(alpha=0.3)
+        for b in ("top", "right"):
+            ax.spines[b].set_visible(False)
+    fig.tight_layout()
+    p = dossier / nom
+    fig.savefig(p, dpi=150)
+    plt.close(fig)
+    return p

@@ -81,6 +81,7 @@ class Donnees : public QObject {
   Q_INVOKABLE void setOption(const QString& nom, bool v);
   Q_INVOKABLE void reinitialiserOptions();
   Q_INVOKABLE bool sauverJeu(const QString& nom);
+  Q_INVOKABLE QString versionJeu(const QString& nom) const;  // modèle avec lequel le jeu a été enregistré
   Q_INVOKABLE bool chargerJeu(const QString& nom);
   Q_INVOKABLE void supprimerJeu(const QString& nom);
   Q_INVOKABLE QString urlEquation(const QString& id, bool sombre) const;
@@ -90,6 +91,8 @@ class Donnees : public QObject {
   Q_INVOKABLE QString plusProche(double M0, double T, double v, double tMaintienMin) const;
   Q_INVOKABLE QString etiquette(const QString& code, bool avecCode = true) const;
   Q_INVOKABLE QString nombre(double x, int decimales) const;
+  // Comme nombre(), mais en puissance de dix quand les décimales ne suffisent pas (1.0·10⁻¹¹)
+  Q_INVOKABLE QString nombreReglage(double x, int decimales) const;
   // Grandeurs par couche des instantanés : {nom, titre, unite, domaine}
   Q_INVOKABLE QVariantList grandeurs() const;
   Q_INVOKABLE QVariantMap grandeur(const QString& nom) const;

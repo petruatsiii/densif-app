@@ -21,7 +21,17 @@ from ..analyse import evaluation as ev
 from ..resolution.simulation import config_avec
 
 
-def residus(lignes: list[dict], partie: str) -> np.ndarray:
+ECHELLES = {"charge": 0.07, "maintien": 0.04, "ouverture": 0.30}
+
+
+def residus(lignes: list[dict], partie: str, echelles: dict | None = None) -> np.ndarray:
+    if partie == "ensemble":
+        # essai entier : chaque bloc est divisé par son échelle (dispersion entre planches pour la courbe, log10, et
+        # l'épaisseur, mm ; erreur typique des maintiens) et par √n : les trois blocs pèsent autant, quel que soit
+        # leur nombre de points
+        ech = {**ECHELLES, **(echelles or {})}
+        B = [residus(lignes, k) / ech[k] for k in ("charge", "maintien", "ouverture")]
+        return np.concatenate([b / np.sqrt(len(b)) for b in B if len(b)])
     if partie == "charge":
         return np.concatenate([o["ecarts_courbe"] for o in lignes])
     if partie == "maintien":
@@ -32,7 +42,8 @@ def residus(lignes: list[dict], partie: str) -> np.ndarray:
     raise ValueError(partie)
 
 
-PARTIES = {"charge": ("courbe",), "maintien": ("courbe", "maintien"), "ouverture": ("courbe", "maintien", "ouverture")}
+PARTIES = {"charge": ("courbe",), "maintien": ("courbe", "maintien"), "ouverture": ("courbe", "maintien", "ouverture"),
+           "ensemble": ("courbe", "maintien", "ouverture")}
 
 
 def calibrer_etape(essais, config: dict, etape: dict, journal=print) -> dict:
@@ -51,8 +62,8 @@ def calibrer_etape(essais, config: dict, etape: dict, journal=print) -> dict:
     def f(x):
         cfg = config_avec(config, dict(zip(noms, np.exp(x))))
         L = ev.evaluer(E, cfg, PARTIES[partie])
-        r = residus(L, partie)
-        q = float(np.sqrt(np.mean(r ** 2)))
+        r = residus(L, partie, config["projet"]["calibration"].get("echelles"))
+        q = float(np.sqrt(np.sum(r ** 2) / 3)) if partie == "ensemble" else float(np.sqrt(np.mean(r ** 2)))
         if q < meilleur["rms"]:
             meilleur.update(rms=q, x=x.copy())
         av.pas(", ".join(f"{n.split('.')[-1]} = {v:.4g}" for n, v in zip(noms, np.exp(x))) + f" ; RMS {q:.4f}")

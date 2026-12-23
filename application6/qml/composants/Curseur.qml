@@ -30,7 +30,7 @@ Item {
         return v
     }
     function texteValeur(v) {
-        return Donnees.nombre(v, c.decimales) + (c.unite ? (c.unite === "%" ? " %" : " " + c.unite) : "")
+        return Donnees.nombreReglage(v, c.decimales) + (c.unite ? (c.unite === "%" ? " %" : " " + c.unite) : "")
     }
 
     Column {
@@ -123,9 +123,9 @@ Item {
             visible: c.bornesVisibles
             width: parent.width
             height: visible ? bm.implicitHeight : 0
-            Text { text: Donnees.nombre(c.de, c.decimales); color: Theme.texte3; font.pixelSize: Theme.taillePetit; font.family: Theme.police }
+            Text { text: Donnees.nombreReglage(c.de, c.decimales); color: Theme.texte3; font.pixelSize: Theme.taillePetit; font.family: Theme.police }
             Text { id: bm; anchors.horizontalCenter: parent.horizontalCenter; text: c.legendeMilieu; color: Theme.texte3; font.pixelSize: Theme.taillePetit; font.family: Theme.police }
-            Text { anchors.right: parent.right; text: Donnees.nombre(c.a, c.decimales); color: Theme.texte3; font.pixelSize: Theme.taillePetit; font.family: Theme.police }
+            Text { anchors.right: parent.right; text: Donnees.nombreReglage(c.a, c.decimales); color: Theme.texte3; font.pixelSize: Theme.taillePetit; font.family: Theme.police }
         }
     }
 }

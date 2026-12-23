@@ -12,6 +12,7 @@ namespace densif6 {
 // Une constante de materiau_v6.json avec ses métadonnées (pour l'interface : statut, source, raison, plage).
 struct InfoConstante {
   std::string chemin, unite, etiquette, source, raison, remarque;
+  std::string inactive;  // non vide : sans effet avec les options par défaut (et pourquoi)
   double valeur = 0;
   bool a_plage = false, fige = false;
   double plage_min = 0, plage_max = 0;

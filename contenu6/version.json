@@ -1,5 +1,5 @@
 {
   "_aide": "Version du contenu (configuration, essais, parcours). Un paquet de mise à jour du contenu passe d'une version à la suivante ; l'application refuse un contenu dont le modèle ne correspond pas au moteur.",
-  "contenu": "6.3.4-1",
-  "modele": "6.3.4"
+  "contenu": "6.6.0-1",
+  "modele": "6.6.0"
 }

@@ -29,6 +29,7 @@ void parcourir(const Json& o, const std::string& prefixe, std::vector<InfoConsta
       c.source = v.texte_ou("source", "");
       c.raison = v.texte_ou("raison", "");
       c.remarque = v.texte_ou("remarque", "");
+      c.inactive = v["inactive"].est_texte() ? v["inactive"].texte() : (v.booleen_ou("inactive", false) ? "option désactivée" : "");
       c.fige = v.booleen_ou("fige", false) || c.etiquette == "MES";
       const Json& pl = v["plage"];
       if (pl.est_tableau() && pl.taille() == 2) {
@@ -81,6 +82,12 @@ Projet projet_depuis(const Json& j) {
     }
     p.cal_n_points_courbe = static_cast<int>(ca.nombre_ou("n_points_courbe", 28));
     p.cal_t_max_maintien_s = ca.nombre_ou("t_max_maintien_s", 600.0);
+    const Json& ech = ca["echelles"];
+    if (ech.est_objet()) {
+      p.cal_echelle_charge = ech.nombre_ou("charge", p.cal_echelle_charge);
+      p.cal_echelle_maintien = ech.nombre_ou("maintien", p.cal_echelle_maintien);
+      p.cal_echelle_ouverture = ech.nombre_ou("ouverture", p.cal_echelle_ouverture);
+    }
     p.cal_tours = static_cast<int>(ca.nombre_ou("tours", 2));
     for (const auto& et : ca["etapes"].elements()) {
       Projet::Etape e;
@@ -114,6 +121,10 @@ Modele modele_depuis(const Json& projet, const Json& materiau, const Json& model
     if (!kv.first.empty() && kv.first[0] == '_') continue;
     if (kv.second.type() == Json::BOOLEEN || kv.second.est_nombre()) m.options.drapeaux[kv.first] = kv.second.nombre();
     else if (kv.first == "densification" && kv.second.est_texte()) m.options.densification = kv.second.texte();
+    else if (kv.first == "effondrement" && kv.second.est_texte()) {
+      m.options.effondrement = kv.second.texte();
+      m.options.drapeaux["effondrement_cellules_ouvertes"] = m.options.effondrement == "mousse" ? 1.0 : 0.0;
+    }
   }
   m.preparer();
   return m;

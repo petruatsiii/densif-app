@@ -11,7 +11,7 @@ namespace {
 const std::vector<std::vector<const char*>>& grandeursBloc() {
   static const std::vector<std::vector<const char*>> g = {
       {":t", ":dt", ":segment"},                    // pas de temps
-      {"M", "aw", "dM", "T"},                       // eau
+      {"M", "Mmoy", "aw", "dM", "retrait", "T"},                       // eau
       {"T"},                                        // chaleur
       {"TgL", "TsL", "TsH", "logTau", "Ew", "sys", "s_c", "logTauFix"},  // propriétés
       {":sigma", ":u", "x", "eps", "h", "rho"},     // mécanique

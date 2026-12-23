@@ -29,7 +29,7 @@ Cadre {
         code: Etat.code
         actif: s.touche
         delai: 150
-        conditions: s.estCondition ? ({ [s.es.condition]: s.valeur }) : ({})
+        conditions: s.estCondition && s.touche ? ({ [s.es.condition]: s.valeur }) : ({})
         surcharges: s.estCondition ? ({}) : ({ [s.es.chemin]: s.valeur })
     }
 
@@ -64,7 +64,7 @@ Cadre {
                 decimales: s.es.decimales !== undefined ? s.es.decimales : 3
                 valeur: s.valeur
                 bornesVisibles: true
-                legendeMilieu: "référence " + Donnees.nombre(s.reference, s.es.decimales !== undefined ? s.es.decimales : 3)
+                legendeMilieu: "référence " + Donnees.nombreReglage(s.reference, s.es.decimales !== undefined ? s.es.decimales : 3)
                 onModifie: (v) => { s.valeur = v; s.touche = true }
             }
             ChiffreCle {

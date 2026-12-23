@@ -76,7 +76,8 @@ Column {
                         Texte {
                             Layout.fillWidth: true
                             secondaire: true
-                            text: modelData.source
+                            text: Theme.liens(modelData.source) + (modelData.pourquoi ? "<br/><i>" + modelData.pourquoi + "</i>" : "")
+                                  + (modelData.lecture && modelData.lecture !== "—" ? "<br/>Lecture : " + modelData.lecture : "")
                         }
                         Flow {
                             Layout.preferredWidth: 120

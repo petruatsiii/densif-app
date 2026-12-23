@@ -5,7 +5,7 @@
     python main.py simuler -s D8a.2            simule une pièce (code) ; -s phase_A, -s mini, -s "C1a.1,B5a.2"
     python main.py simuler -f config/exemple_simulation.json   pièce décrite par ses conditions initiales
     python main.py niveau0         toutes les pièces de la phase A avec les valeurs de la LITTÉRATURE (aucun ajustement)
-    python main.py calibrer [--ecrire]         calibration par mécanisme sur toute la phase A
+    python main.py calibrer [--ecrire]         calibration des 6 constantes, ensemble, sur toute la phase A
     python main.py valider         validation croisée (3 plis + autres phases + autres vitesses), comparaison au v5
     python main.py tout            TOUTES les figures (comme le v5), constantes actuelles, sans calibration ni
                                    validation : une figure par pièce, essais entiers, v6 contre v5, épaisseur en
@@ -76,7 +76,7 @@ def valeurs_initiales(config) -> dict:
     """Valeurs de la littérature (ou estimations a priori) des constantes calibrées : « valeur_initiale »."""
     out = {}
     for ch, e in parcourir(config["materiau"]):
-        if "valeur_initiale" in e:
+        if "valeur_initiale" in e and e.get("etiquette") == "CAL" and not e.get("inactive"):
             out[ch] = e["valeur_initiale"]
     return out
 
@@ -93,7 +93,8 @@ def cmd_controle(config, args, ex):
     n = {}
     for ch, e in parcourir(config["materiau"]):
         et = e.get("etiquette", "?")
-        n[et] = n.get(et, 0) + 1
+        cle = "inactives (options)" if e.get("inactive") else et
+        n[cle] = n.get(cle, 0) + 1
         if et not in ("LIT", "DER", "PROP", "HYP", "MES", "CAL"):
             ex.journal(f"  ⚠ étiquette inconnue : {ch}")
         if et in ("LIT", "CAL") and not e.get("source"):
@@ -361,6 +362,16 @@ def cmd_extrapoler(config, args, ex):
         (ex.dossier / "EXTRAPOLATION.md").write_text("\n".join(T), encoding="utf-8")
 
 
+def cmd_externe(config, args, ex):
+    """Validation externe : prédire, sans rien ajuster, des mesures publiées sur d'autres peupliers (≈ 20 s)."""
+    from densif6.analyse import externe, figures as fg
+    o = externe.comparer(config)
+    t = f"# Validation externe du v6 ({VERSION})\n\nConstantes calibrées sur nos essais, rien n'est ajusté ici.\n\n" + externe.rapport(o)
+    (ex.dossier / "EXTERNE.md").write_text(t, encoding="utf-8")
+    fg.externe(o, ex.dossier)
+    ex.journal(t)
+
+
 def cmd_dimensions(config, args, ex):
     """Indépendance aux dimensions : la même pièce à plusieurs tailles (aucune constante ne dépend de la taille ;
     les dimensions n'entrent que par la conduction (e0) et la sortie de la vapeur (L, W)). Vérifie aussi que le
@@ -530,7 +541,7 @@ def cmd_tout(config, args, ex):
                  f"{(np.mean(ea) if ea else float('nan')):+.2f} |")
     T += ["", "## Constantes utilisées (étiquette CAL)", "", "| Constante | Valeur |", "|---|---|"]
     for ch, e in parcourir(config["materiau"]):
-        if e.get("etiquette") == "CAL":
+        if e.get("etiquette") == "CAL" and not e.get("inactive"):
             T.append(f"| {ch} | {e['valeur']:.4g} |")
     texte = "\n".join(T).replace("(pièces jamais vues)", "(phase A)").replace("| nan |", "| — |").replace("| nan % |", "| — |")
     (ex.dossier / "RAPPORT.md").write_text(texte, encoding="utf-8")
@@ -540,7 +551,7 @@ def cmd_tout(config, args, ex):
 
 COMMANDES = {"tout": cmd_tout, "intervalles": cmd_intervalles, "controle": cmd_controle, "simuler": cmd_simuler, "niveau0": cmd_niveau0, "calibrer": cmd_calibrer,
              "valider": cmd_valider, "identifiabilite": cmd_identifiabilite, "convergence": cmd_convergence,
-             "extrapoler": cmd_extrapoler, "dimensions": cmd_dimensions}
+             "extrapoler": cmd_extrapoler, "externe": cmd_externe, "dimensions": cmd_dimensions}
 
 
 def main(argv=None) -> int:

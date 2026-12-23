@@ -64,7 +64,8 @@ def evaluer_piece(e, config: dict, parties=("courbe", "maintien", "ouverture"), 
     cal = proj["calibration"]
     segs = sim.protocole_standard(e, proj)
     if "ouverture" not in parties:
-        segs = segs[:3] if "maintien" in parties else segs[:2]
+        fin = "maintien" if "maintien" in parties else "charge"
+        segs = segs[:[s["type"] for s in segs].index(fin) + 1]
     r = sim.simuler(e, config, segments=segs)
     out = {"code": e.code, "conditions": e.etiquette(avec_code=False), "groupe": (e.H, e.T_plateaux_C),
            "H": e.H, "T": e.T_plateaux_C, "t_maintien_min": e.t_maintien_min, "phase": e.phase,
@@ -103,6 +104,11 @@ def evaluer_piece(e, config: dict, parties=("courbe", "maintien", "ouverture"), 
                 ok = (Fm > 50) & (Fp > 50)
                 if ok.sum() > 3:
                     out["remontee_rms_log"] = float(np.sqrt(np.mean(np.log10(Fp[ok] / Fm[ok]) ** 2)))
+        # bilan d'eau : perte pendant l'essai (points d'humidité), pesées « avant » et « après » (10 s après la sortie)
+        if e.m_avant_g and e.m_apres_g and e.m0_g:
+            w = r.poids_couches
+            out.update(eau_prevue_pts=100.0 * float(((r.M_debut - r.fin["M_moyenne"][-1]) * w).sum()),
+                       eau_mesuree_pts=100.0 * (e.m_avant_g - e.m_apres_g) / e.m0_g)
     if garder:
         out["resultat"] = r
     return out
@@ -165,6 +171,9 @@ def synthese(lignes: list[dict]) -> dict:
          "differe_rms_mm": rms([o["differe_prevu_mm"] - o["differe_mesure_mm"] for o in lignes if "differe_mesure_mm" in o]),
          "suivi_rms_mm": rms([o.get("suivi_rms_mm") for o in lignes]),
          "remontee_rms_log": rms([o.get("remontee_rms_log") for o in lignes])}
+    de = [o["eau_prevue_pts"] - o["eau_mesuree_pts"] for o in lignes if "eau_mesuree_pts" in o]
+    s["eau_biais_pts"] = float(np.mean(de)) if de else float("nan")
+    s["eau_rms_pts"] = rms(de)
     fl = [o for o in lignes if "forme" in o]
     if fl:
         s["forme"] = forme.synthese(fl)

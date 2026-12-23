@@ -1,4 +1,4 @@
-# densif6 — modèle physique 1D de la densification du peuplier (v6.3)
+# densif6 — modèle physique 1D de la densification du peuplier (v6.6)
 
 Version à part du v5 : chaque équation est une loi de conservation ou un mécanisme réel du bois (voir
 `MODELE_PHYSIQUE_V6.md`). Le modèle prédit l'essai entier (pose, charge, maintien, remontée, suivi, épaisseur
@@ -25,7 +25,9 @@ Le v6 lit les MÊMES fichiers que le v5, sans jamais les modifier : copier (ou l
 
 Ou indiquer un autre chemin dans `config/projet.json → chemins`.
 
-**Humidité initiale** : celle de CHAQUE pièce (pas de moyenne par échantillon). Depuis la 6.1, le profil
+**Humidité initiale** : celle de CHAQUE pièce si sa masse à l'étuve est connue ; sinon la masse sèche est corrigée pour
+que l'eau soit conservée (option `bilan_masse_H1H2` de `config/projet.json`, v6.5) et on prend la moyenne de
+l'échantillon pour H1 et H2. Le profil
 d'humidité dans l'épaisseur est reconstruit depuis les pesées datées de l'Excel (onglets « Suivi conditionnement »
 et « Suivi pièces ») quand elles existent ; option `profil_humidite_initial` de `config/modele.json`. Quand tu auras séché tes pièces,
 mets leurs masses anhydres dans `donnees/masses_anhydres_etuve.csv` (format : `config/exemple_masses_anhydres_etuve.csv`
@@ -40,7 +42,8 @@ du v5) : elles remplacent automatiquement les masses estimées, l'Excel n'est pa
                                      pièce décrite par ses seules conditions initiales, protocole standard ou libre
                                      (paliers, décharges, maintien à force constante)
     python main.py niveau0           modèle SANS aucun ajustement (valeurs de la littérature)
-    python main.py calibrer          calibration par mécanisme sur toute la phase A (--ecrire : écrit les valeurs)
+    python main.py calibrer          calibration des 5 constantes, ensemble, sur toute la phase A (--ecrire : écrit
+                                     les valeurs)
     python main.py valider           validation croisée (3 plis comme le v5, autres phases, autres vitesses),
                                      comparaison au v5 et au plancher, figures (≈ 12 min sur 2 cœurs)
     python main.py tout              TOUTES les figures, comme le v5 (quelques minutes) : chaque pièce simulée avec
@@ -52,7 +55,10 @@ du v5) : elles remplacent automatiquement les masses estimées, l'Excel n'est pa
     python main.py convergence       nombre de couches et pas de temps
     python main.py extrapoler        transférabilité : prédire des conditions jamais vues (densité, température,
                                      humidité) ; -s "densités" pour un seul test (≈ 5 min par test)
+    python main.py externe           le modèle, sans aucun ajustement, contre des essais publiés sur d'autres peupliers
+                                     (quelques secondes)
     python main.py dimensions        la même pièce à plusieurs tailles : convergence et effet physique de la taille
+    python outils/coherence_v6.py    9 tests de cohérence physique, sans aucune mesure (quelques secondes)
     python test.py                   toute la série de tests (physique, numérique, données)
 
 Chaque commande écrit dans `resultats/<date>_<commande>/` (journal, rapport, figures) et affiche son avancement.
@@ -62,7 +68,9 @@ Nombre de cœurs utilisés : variable d'environnement `DENSIF6_COEURS` (par déf
 
 Dans `config/materiau_v6.json`, mettre la valeur mesurée dans « valeur », l'étiquette « MES » et la source. Une
 constante MES (ou marquée `"fige": true`) n'est plus jamais calibrée : le reste se recalibre autour d'elle.
-Exemples : k de la lignine et rapport caoutchouc/vitreux par DMA ; seuil de paroi par micro-compression.
+Exemples : facteur d'eau et rapport caoutchouc/vitreux par DMA ; volume d'activation par sauts de vitesse ;
+modules de la matrice par nano-indentation. Une constante qui porte le champ « inactive » n'est plus utilisée par le modèle par
+défaut : elle sert aux options de `config/modele.json`.
 
 ## Organisation du code (un fichier par mécanisme)
 

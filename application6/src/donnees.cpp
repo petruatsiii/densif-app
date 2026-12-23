@@ -125,8 +125,14 @@ void Donnees::charger() {
   charge_ = !essais_.isEmpty() && !stations_.isEmpty();
   if (!charge_) erreur_ = QStringLiteral("Contenu incomplet : essais ou stations absents.");
 
-  // Choix précédents : constantes modifiées et options
+  // Choix précédents : constantes modifiées et options. Faits avec une autre version du modèle, ils n'ont plus le même
+  // sens (constantes remplacées, calibration différente) : on repart de la référence.
   QSettings reglages;
+  if (reglages.value("modele/version").toString() != versionModele_) {
+    reglages.remove("modele/constantes");
+    reglages.remove("modele/options");
+    reglages.setValue("modele/version", versionModele_);
+  }
   const QJsonObject mod = QJsonDocument::fromJson(reglages.value("modele/constantes").toByteArray()).object();
   for (auto it = mod.begin(); it != mod.end(); ++it)
     if (reference_->materiau.count(it.key().toStdString())) modif_[it.key().toStdString()] = it.value().toDouble();
@@ -217,6 +223,7 @@ QVariantList Donnees::constantes() const {
     m["source"] = texte(c.source);
     m["raison"] = texte(c.raison);
     m["remarque"] = texte(c.remarque);
+    m["inactive"] = texte(c.inactive);
     m["reference"] = c.valeur;
     auto it = modif_.find(c.chemin);
     m["valeur"] = it == modif_.end() ? c.valeur : it->second;
@@ -277,15 +284,40 @@ QVariantList Donnees::options() const {
   for (const auto& kv : mj.membres())
     if (kv.first.rfind("_aide_", 0) == 0 && kv.second.est_texte()) aides[kv.first.substr(6)] = kv.second.texte();
   for (const auto& kv : mj.membres()) {
+    if (kv.first == "effondrement" && kv.second.est_texte()) {  // deux familles de lois : une option à deux états
+      const std::string cle = "effondrement_cellules_ouvertes";
+      QVariantMap m;
+      m["nom"] = texte(cle);
+      m["reference"] = kv.second.texte() == "mousse";
+      auto it = options_modif_.find(cle);
+      m["valeur"] = it == options_modif_.end() ? kv.second.texte() == "mousse" : it->second;
+      m["aide"] = texte(aides["effondrement"]);
+      l << m;
+      continue;
+    }
     if (kv.first.empty() || kv.first[0] == '_' || kv.second.type() != Json::BOOLEEN) continue;
     QVariantMap m;
     m["nom"] = texte(kv.first);
     m["reference"] = kv.second.booleen();
     auto it = options_modif_.find(kv.first);
     m["valeur"] = it == options_modif_.end() ? kv.second.booleen() : it->second;
+    // aide de l'option : « _aide_<nom> », ou celle dont tous les mots sont dans le nom (la plus précise)
     std::string aide;
-    for (const auto& a : aides)
-      if (kv.first == a.first || kv.first.find(a.first) != std::string::npos) aide = a.second;
+    size_t longueur = 0;
+    for (const auto& a : aides) {
+      bool tous = true;
+      size_t i = 0;
+      while (tous && i <= a.first.size()) {
+        const size_t j = std::min(a.first.find('_', i), a.first.size());
+        tous = kv.first.find(a.first.substr(i, j - i)) != std::string::npos;
+        i = j + 1;
+      }
+      const size_t n = kv.first == a.first ? std::string::npos : a.first.size();
+      if (tous && n > longueur) {
+        aide = a.second;
+        longueur = n;
+      }
+    }
     m["aide"] = texte(aide);
     l << m;
   }
@@ -324,10 +356,17 @@ bool Donnees::sauverJeu(const QString& nom) {
   QJsonObject o;
   o["constantes"] = mod;
   o["options"] = op;
+  o["modele"] = versionModele_;
   QSettings s;
   s.setValue("jeux/" + nom.trimmed(), QJsonDocument(o).toJson(QJsonDocument::Compact));
   emit jeuxChange();
   return true;
+}
+
+QString Donnees::versionJeu(const QString& nom) const {
+  QSettings s;
+  const QJsonObject o = QJsonDocument::fromJson(s.value("jeux/" + nom).toByteArray()).object();
+  return o.value("modele").toString(QStringLiteral("6.3.4"));  // jeux enregistrés avant la 2.1.0
 }
 
 bool Donnees::chargerJeu(const QString& nom) {
@@ -405,6 +444,15 @@ QString Donnees::nombre(double x, int decimales) const {
   if (s.startsWith('-')) s.replace(0, 1, QChar(0x2212));
   if (s == QString(QChar(0x2212)) + QString::number(0.0, 'f', decimales)) s.remove(0, 1);
   return s;
+}
+
+QString Donnees::nombreReglage(double x, int decimales) const {
+  if (!std::isfinite(x) || x == 0.0 || std::abs(x) >= std::pow(10.0, -decimales)) return nombre(x, decimales);
+  const QStringList p = QString::number(x, 'e', 1).split('e');
+  QString exposant;
+  for (const QChar c : QString::number(p.value(1).toInt()))
+    exposant += c == '-' ? QChar(0x207B) : QStringLiteral("⁰¹²³⁴⁵⁶⁷⁸⁹").at(c.digitValue());
+  return p.value(0) + QStringLiteral("·10") + exposant;
 }
 
 QVariantList Donnees::grandeurs() const {

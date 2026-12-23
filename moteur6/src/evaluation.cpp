@@ -211,6 +211,13 @@ std::vector<double> relaxation_mesuree(const Essai& e, const std::vector<double>
   return interp_g(g, t, r);
 }
 
+double eau_perdue_pts(const Resultat& r) {
+  const size_t N = static_cast<size_t>(r.N), o = (r.segments.size() - 1) * N;
+  std::vector<double> d(N);
+  for (size_t i = 0; i < N; ++i) d[i] = (r.M_debut[i] - r.fin_M_moyenne[o + i]) * r.poids_couches[i];
+  return 100.0 * somme_np(d.data(), N);
+}
+
 LigneEvaluation evaluer_piece(const Modele& m, const Essai& e, int parties, bool garder) {
   const Projet& pr = m.projet;
   std::vector<Segment> segs = protocole_standard(e, pr);
@@ -304,6 +311,12 @@ LigneEvaluation evaluer_resultat(const Modele& m, const Essai& e, std::shared_pt
       }
     }
   }
+  if ((parties & P_OUVERTURE) && e.m_avant_g && *e.m_avant_g != 0.0 && e.m_apres_g && *e.m_apres_g != 0.0 && e.m0_g &&
+      *e.m0_g != 0.0) {
+    // bilan d'eau : perte pendant l'essai (points d'humidité), pesées « avant » et « après »
+    o.eau_prevue_pts = eau_perdue_pts(*r);
+    o.eau_mesuree_pts = 100.0 * (*e.m_avant_g - *e.m_apres_g) / *e.m0_g;
+  }
   if (garder) o.resultat = r;
   return o;
 }
@@ -362,6 +375,7 @@ Synthese synthese(const std::vector<LigneEvaluation>& L) {
   Synthese s;
   s.n = static_cast<int>(L.size());
   std::vector<double> a, b, c, d, e2, f, g, h, k;
+  std::vector<double> eau;
   for (const auto& o : L) {
     if (o.a_courbe) {
       a.push_back(o.rms_log);
@@ -373,6 +387,7 @@ Synthese synthese(const std::vector<LigneEvaluation>& L) {
     if (o.differe_mesure_mm) f.push_back(o.differe_prevu_mm - *o.differe_mesure_mm);
     if (o.suivi_rms_mm) g.push_back(*o.suivi_rms_mm);
     if (o.remontee_rms_log) h.push_back(*o.remontee_rms_log);
+    if (o.eau_mesuree_pts) eau.push_back(*o.eau_prevue_pts - *o.eau_mesuree_pts);
   }
   s.courbe_rms_log = rms_opt(a);
   s.courbe_biais_log = moyenne(b);
@@ -383,6 +398,8 @@ Synthese synthese(const std::vector<LigneEvaluation>& L) {
   s.differe_rms_mm = rms_opt(f);
   s.suivi_rms_mm = rms_opt(g);
   s.remontee_rms_log = rms_opt(h);
+  s.eau_biais_pts = moyenne(eau);
+  s.eau_rms_pts = rms_opt(eau);
   for (int q = 0; q < N_CRITERES; ++q) {
     std::vector<double> v;
     for (const auto& o : L)
@@ -511,8 +528,9 @@ std::vector<BilanEau> bilan_eau(const Modele& m, const std::vector<const Essai*>
       };
       const double M_debut = moyenne_M(s.etat());
       s.simuler(annuler);
-      b.M_fin_prevue = moyenne_M(s.etat());
-      b.perte_prevue_pts = M_debut - b.M_fin_prevue;
+      // bords secs compris (v6.6) : même définition que analyse/evaluation.py
+      b.perte_prevue_pts = eau_perdue_pts(s.resultat());
+      b.M_fin_prevue = M_debut - b.perte_prevue_pts;
       if (e.m_avant_g && e.m_apres_g) {
         double m0 = NaN;
         if (e.m0_g && *e.m0_g > 0)

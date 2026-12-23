@@ -30,6 +30,10 @@ NOMS = [
     "Qs0", "Qs_dec", "Dva0", "K_L", "f_T", "mu_g", "n_ferm", "rho_v_amb", "T_iso_max",
     # options (0/1)
     "opt_memoire", "opt_mecano", "opt_fix_sechage", "opt_transport_epaisseur", "opt_contacts_elastiques", "opt_recouvrance_mobilite", "lam_ct", "sig0_ct", "R_reseau", "s_fix", "opt_C_constant", "opt_collage_total", "opt_densif", "s_eD", "beta_r", "opt_hemi_liees", "rH_ratio", "opt_vaisseaux_couche", "opt_ct_memoire",
+    # v6.5 (audit de cohérence du 22/12/2026)
+    "opt_visco_mem", "opt_caoutchouc_unique", "opt_el_actuelle", "opt_diff_transv", "a_retrait", "opt_seuil_eyring", "sig_0",
+    # v6.6 (extrapolation, 22/12/2026)
+    "opt_mousse", "f_rad", "opt_courts",
 ]
 I = {n: i for i, n in enumerate(NOMS)}
 globals().update({"P_" + n: i for n, i in I.items()})   # P_TgL_K, ... (constantes de compilation pour Numba)
@@ -75,6 +79,12 @@ def construire(config: dict) -> np.ndarray:
     fm = valeur(mat, "paroi.facteur_matrice_en_place") if "facteur_matrice_en_place" in mat["paroi"] else 1.0
     p[I["EL_g"]] *= fm
     p[I["EH_g"]] *= fm
+    if mod.get("plastification_commune", False):
+        # sensibilité de Tg à l'eau : k publiés (Kelley et al. 1987, essais sur du bois), adaptés au peuplier étudié par
+        # un même facteur f pour les deux constituants (v6.5, hypothèse du modèle) au lieu de la lignine seule
+        f = valeur(mat, "transition_vitreuse.facteur_eau_en_place")
+        p[I["kL"]] = f * valeur(mat, "transition_vitreuse.lignine_k_publie")
+        p[I["kH"]] = f * valeur(mat, "transition_vitreuse.hemicelluloses_k")
     comp = {k: valeur(mat, f"composition.{k}") for k in ("lignine", "hemicelluloses")}
     s = comp["lignine"] + comp["hemicelluloses"]
     p[I["xL"]], p[I["xH"]] = comp["lignine"] / s, comp["hemicelluloses"] / s
@@ -91,7 +101,15 @@ def construire(config: dict) -> np.ndarray:
             lo = mi
         else:
             hi = mi
-    p[I["Em_r_ratio"]] = math.exp(0.5 * (lo + hi)) / Emg
+    Em_r = math.exp(0.5 * (lo + hi))
+    p[I["Em_r_ratio"]] = Em_r / Emg
+    if mod.get("module_caoutchouc_unique", False) and mod.get("hemicelluloses_ancrees", False):
+        # un seul module caoutchoutique (v6.5) : « rapport_caoutchouc_paroi » est celui de la PAROI entière (ce que
+        # mesure une DMA) ; les hémicelluloses ayant leur propre rapport, celui de la lignine s'en déduit.
+        rH = valeur(mat, "paroi.rapport_caoutchouc_hemicelluloses")
+        rL = (Em_r - rH * p[I["xH"]] * p[I["EH_g"]]) / (p[I["xL"]] * p[I["EL_g"]])
+        p[I["Em_r_ratio"]] = min(max(rL, 1e-4), 1.0)
+        p[I["opt_caoutchouc_unique"]] = 1.0
     p[I["Vact_m3"]] = valeur(mat, "paroi.volume_activation_nm3") * 1e-27
     p[I["Ea_bas"]] = valeur(mat, "mobilite.Ea_sous_Tg_kJ_mol") * 1e3
     p[I["Ea_fix"]] = valeur(mat, "memoire.Ea_fixation_kJ_mol") * 1e3
@@ -116,6 +134,31 @@ def construire(config: dict) -> np.ndarray:
     p[I["opt_hemi_liees"]] = 1.0 if mod.get("hemicelluloses_liees", False) else 0.0
     p[I["opt_vaisseaux_couche"]] = 1.0 if mod.get("vaisseaux_par_couche", False) else 0.0
     p[I["opt_ct_memoire"]] = 1.0 if mod.get("contact_memoire", False) else 0.0
+    p[I["opt_visco_mem"]] = 1.0 if mod.get("viscoelasticite_memoire", False) else 0.0
+    p[I["opt_el_actuelle"]] = 1.0 if mod.get("elasticite_epaisseur_actuelle", False) else 0.0
+    p[I["opt_diff_transv"]] = 1.0 if mod.get("diffusion_transverse", False) else 0.0
+    if mod.get("seuil_eyring", False):
+        p[I["opt_seuil_eyring"]] = 1.0
+        # σ_0 : le seuil s'annule à la Tg de la lignine SÈCHE (au-delà, plus aucun verre dans la paroi) → aucune
+        # constante ajustée. Laissé libre (seuil_athermique_libre), le seuil calibré s'annule entre 185 et 211 °C selon
+        # la variante du modèle, pour une Tg sèche publiée de 205 °C (journal, 22/12/2026).
+        TK = p[I["TgL_K"]]
+        p[I["sig_0"]] = (1.380649e-23 * TK / (valeur(mat, "paroi.volume_activation_nm3") * 1e-27) * 1e-6
+                         * math.log(1.380649e-23 * TK / 6.62607015e-34 * 60.0))
+        if mod.get("seuil_athermique_libre", False):
+            p[I["sig_0"]] = valeur(mat, "paroi.seuil_athermique_MPa")
+    # effondrement (v6.6) : lois des structures à cellules ouvertes en trois dimensions, σ_el = 0.05 Es ρr² et
+    # σ_pl = 0.3 σ_ys ρr^1.5 (Gibson & Ashby 1997), de la même famille que E* = Es ρr² et que la loi de densification
+    # (D = 2.3) déjà retenus ; employées pour le bois en compression transverse par Wolcott (1989)
+    if mod.get("effondrement", "nid_abeilles") == "mousse":
+        p[I["opt_mousse"]] = 1.0
+        p[I["C_el"]] = valeur(mat, "cellules.C_flambement_mousse")
+        p[I["C_pl"]] = valeur(mat, "cellules.C_plastique_mousse")
+    # épaisseur = direction radiale (cernes parallèles aux plateaux) : l'eau y diffuse plus vite qu'en tangentiel
+    p[I["f_rad"]] = valeur(mat, "eau.facteur_diffusion_radiale") if mod.get("diffusion_radiale", False) else 1.0
+    # sortie de l'eau par les bords : solution exacte de la plaque (Crank 1975), milieu et bord distingués
+    p[I["opt_courts"]] = 1.0 if mod.get("diffusion_temps_courts", False) else 0.0
+    p[I["a_retrait"]] = valeur(mat, "paroi.retrait_radial_par_humidite") if mod.get("retrait", False) else 0.0
     p[I["rH_ratio"]] = (valeur(mat, "paroi.rapport_caoutchouc_hemicelluloses")
                         if mod.get("hemicelluloses_ancrees", False) else -1.0)
     p[I["opt_densif"]] = {"additive": 0.0, "gibson_ashby": 1.0}[mod.get("densification", "additive")]
@@ -170,6 +213,10 @@ def elements(config: dict, rho0: float) -> dict:
             rrs.append(min(r0 * mk, 0.95))
             pop.append(ip)
     rrs = np.array(rrs)
-    return {"poids": np.array(poids) / np.sum(poids), "rr": rrs, "tl": np.sqrt(3.0) / 2.0 * rrs,
+    # t/l : forme linéaire (parois très minces) ou géométrie exacte de l'hexagone (v6.5, Gibson & Ashby 1997 :
+    # ρr = (2/√3)(t/l)(1 − (t/l)/(2√3)), soit t/l = √3 (1 − √(1 − ρr)))
+    tl = (np.sqrt(3.0) * (1.0 - np.sqrt(1.0 - rrs)) if mod.get("geometrie_exacte", False)
+          else np.sqrt(3.0) / 2.0 * rrs)
+    return {"poids": np.array(poids) / np.sum(poids), "rr": rrs, "tl": tl,
             "pop": np.array(pop, dtype=np.int64), "rr_bois": rr, "rr_vaisseaux": rr_v,
-            "rr_fibres": pops[-1][1], "fraction_vaisseaux": fv if len(pops) > 1 else 0.0}
+            "rr_fibres": pops[-1][1], "fraction_vaisseaux": fv if len(pops) > 1 or mod.get("diffusion_longitudinale", False) else 0.0}

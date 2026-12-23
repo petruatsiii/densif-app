@@ -64,6 +64,8 @@ class Resultat:
     z0_mm: np.ndarray
     e0_mm: float
     elements: dict = field(default_factory=dict)
+    M_debut: np.ndarray | None = None      # profil d'humidité au moment de la pesée « avant »
+    poids_couches: np.ndarray | None = None
 
     def _idx(self, nom):
         return [j for j, s in enumerate(self.segments) if s["type"] == nom]
@@ -74,9 +76,9 @@ class Resultat:
 
     @property
     def charge(self):
-        """(ε du bois, σ) pendant la charge."""
+        """(ε du bois, σ) pendant la charge, ε comptée depuis le contact de la traverse (comme la mesure)."""
         m = self.masque("charge")
-        return self.course_bois_mm[m] / self.e0_mm, self.sigma_MPa[m]
+        return (self.course_bois_mm[m] - self.fin["scal"][0, 4]) / self.e0_mm, self.sigma_MPa[m]
 
     @property
     def maintien(self):
@@ -141,6 +143,7 @@ def simuler(e, config: dict, segments: list[dict] | None = None, n: int | None =
         # option (audit 14/12) : temps d'observation de la paroi proportionnels à la durée réelle de la charge
         # (t_eff = 1/ε̇ réelle, t_el = 1 % de déformation à ε̇ réelle) au lieu des valeurs fixes de 20 mm/min
         from ..physique.parametres import P_t_el, P_t_eff
+        # (avec viscoelasticite_memoire, seul le temps de la réponse élastique, 1 % de déformation, sert encore)
         v_ch = max([s["vitesse_mm_min"] for s in segs if s["type"] == "charge"] or [20.0])
         p[P_t_el] *= 20.0 / v_ch
         p[P_t_eff] *= 20.0 / v_ch
@@ -162,7 +165,17 @@ def simuler(e, config: dict, segments: list[dict] | None = None, n: int | None =
         from ..physique.conditionnement import profil_couches
         zc = (np.cumsum(h0) - 0.5 * h0) / np.sum(h0)
         _fd = config["materiau"].get("eau", {}).get("facteur_diffusion_transverse", {}).get("valeur", 1.0)
-        pc = profil_couches(e, zc, float(_fd))
+        D_transv, cle_D = None, None
+        if config["modele"].get("diffusion_transverse", False):
+            from ..physique.parametres import P_T_iso_max, P_rho_s
+            rs, tiso = float(p[P_rho_s]), float(p[P_T_iso_max])
+            frad = float(p[prm.I["f_rad"]])
+
+            def D_transv(T_C, M):
+                va = 1.0 - e.rho0 / rs * (1.0 + M * rs / 1000.0)
+                return frad * float(_eau.diffusivite_transverse(M, T_C, va, rs, p, tab, tiso))
+            cle_D = ("DT", round(e.rho0, 4), tiso, frad)
+        pc = profil_couches(e, zc, float(_fd), D_transv, cle_D)
         if pc is not None:
             M_init = pc
     r = simuler_noyau(seg, h0, float(e.rho0), np.full(N, float(e.T_initiale_C)), M_init,
@@ -171,11 +184,11 @@ def simuler(e, config: dict, segments: list[dict] | None = None, n: int | None =
                       float(pr.get("T_ambiante_C", 20.0)), float(pr.get("h_air_ambiant_W_m2K", 10.0)),
                       el["poids"], el["rr"], el["tl"], el["pop"], float(el["fraction_vaisseaux"]),
                       float(el["rr_vaisseaux"]), float(el["rr_bois"]), tab, p, dts, n_max)
-    t, u, ub, s, iseg, T, M, sT, sM, seps, sem, sx, sems, sfin = r
-    fin = {"T": sT, "M": sM, "eps": seps, "memoire": sem, "ecrasement": sx, "mecanosorption": sems, "scal": sfin}
+    t, u, ub, s, iseg, T, M, sT, sM, seps, sem, sx, sems, sfin, sMm = r
+    fin = {"T": sT, "M": sM, "eps": seps, "memoire": sem, "ecrasement": sx, "mecanosorption": sems, "scal": sfin, "M_moyenne": sMm}
     zf = np.concatenate([[0.0], np.cumsum(h0)]) * 1e3
     z0 = 0.5 * (zf[1:] + zf[:-1])
-    return Resultat(segs, t, u, ub, s, iseg, T, M, fin, z0, e.e0_mm, el)
+    return Resultat(segs, t, u, ub, s, iseg, T, M, fin, z0, e.e0_mm, el, M_init.copy(), h0 / h0.sum())
 
 
 def config_avec(config: dict, valeurs: dict) -> dict:

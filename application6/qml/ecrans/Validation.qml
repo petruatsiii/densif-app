@@ -68,7 +68,7 @@ Ecran {
                 mipmap: true
             }
             Text {
-                text: "Courbes prévues par le modèle 6.3.4 et mesures (figure du document du modèle)."
+                text: "Courbes prévues par le modèle " + Donnees.versionModele + " sans avoir vu la planche, et mesures (figure du document du modèle)."
                 color: Theme.texte3
                 font.family: Theme.police
                 font.pixelSize: Theme.taillePetit

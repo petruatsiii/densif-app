@@ -4,7 +4,7 @@ import QtQuick.Controls.Basic
 import Densif
 
 // Les constantes du modèle (config/), groupées par brique, avec leur statut et leur source. Les changer recalcule
-// la pièce active ; la référence reste celle du fichier (calibration E14 du modèle 6.3.4) et se rétablit d'un clic.
+// la pièce active ; la référence reste celle du fichier (modèle de référence) et se rétablit d'un clic.
 Ecran {
     id: e
     chemin: "Tester le modèle"
@@ -112,7 +112,7 @@ Ecran {
                         RowLayout {
                             required property string modelData
                             width: parent.width
-                            Text { Layout.fillWidth: true; text: modelData; elide: Text.ElideRight; color: Theme.texte; font.family: Theme.police; font.pixelSize: Theme.tailleTexte }
+                            Text { Layout.fillWidth: true; text: modelData + (Donnees.versionJeu(modelData) !== Donnees.versionModele ? " (modèle " + Donnees.versionJeu(modelData) + ")" : ""); elide: Text.ElideRight; color: Theme.texte; font.family: Theme.police; font.pixelSize: Theme.tailleTexte }
                             Bouton { genre: "lien"; text: "Charger"; onClicked: Donnees.chargerJeu(modelData) }
                             Bouton { genre: "lien"; icone: "fermer"; aide: "Supprimer ce jeu"; onClicked: Donnees.supprimerJeu(modelData) }
                         }
@@ -200,6 +200,14 @@ Ecran {
                                 }
                                 Statut { statut: String(carte.modelData.statut).split(/[ ;,]/)[0] || "LIT" }
                                 Text {
+                                    visible: !!carte.modelData.inactive
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "sans effet par défaut"
+                                    color: Theme.texte3
+                                    font.family: Theme.police
+                                    font.pixelSize: Theme.px(11)
+                                }
+                                Text {
                                     visible: carte.modelData.calibree
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "ajustée par la calibration"
@@ -218,7 +226,8 @@ Ecran {
                                 width: parent.width
                                 petit: true
                                 secondaire: true
-                                text: (carte.modelData.source ? "Source : " + carte.modelData.source : "Source à compléter")
+                                text: (carte.modelData.inactive ? "<b>Sans effet avec les options par défaut</b> : " + carte.modelData.inactive + ". " : "")
+                                      + (carte.modelData.source ? "Source : " + carte.modelData.source : "Source à compléter")
                                       + (carte.modelData.raison ? " — " + carte.modelData.raison : "")
                                       + (carte.modelData.remarque ? " " + carte.modelData.remarque : "")
                             }
@@ -239,7 +248,7 @@ Ecran {
                                 decimales: carte.dec
                                 valeur: carte.modelData.valeur
                                 bornesVisibles: true
-                                legendeMilieu: "référence " + Donnees.nombre(carte.modelData.reference, carte.dec)
+                                legendeMilieu: "référence " + Donnees.nombreReglage(carte.modelData.reference, carte.dec)
                                 onValide: (v) => Donnees.setConstante(carte.modelData.chemin, v)
                             }
                             RowLayout {
@@ -282,7 +291,7 @@ Ecran {
                                 visible: carte.modelData.modifiee
                                 genre: "lien"
                                 icone: "retour"
-                                text: "Rétablir " + Donnees.nombre(carte.modelData.reference, carte.dec)
+                                text: "Rétablir " + Donnees.nombreReglage(carte.modelData.reference, carte.dec)
                                 onClicked: Donnees.reinitialiserConstante(carte.modelData.chemin)
                             }
                         }

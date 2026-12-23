@@ -13,7 +13,8 @@ namespace densif6 {
 
 using Journal = std::function<void(const std::string&)>;
 
-std::vector<double> residus(const std::vector<LigneEvaluation>& lignes, const std::string& partie);
+// partie : charge, maintien, ouverture, ou ensemble (v6.5 : les trois, chacune à son échelle)
+std::vector<double> residus(const std::vector<LigneEvaluation>& lignes, const std::string& partie, const Projet& pr);
 int parties_etape(const std::string& partie);
 
 struct ResultatEtape {

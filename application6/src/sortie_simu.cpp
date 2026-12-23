@@ -7,7 +7,9 @@ using densif6::Etat;
 const std::vector<SortieSimu::Grandeur>& SortieSimu::grandeurs() {
   static const std::vector<Grandeur> g = {
       {"T", "température T", "°C", "chaleur"},
-      {"M", "humidité M", "%", "eau"},
+      {"M", "humidité M (milieu de la pièce)", "%", "eau"},
+      {"Mmoy", "humidité moyenne, bords secs compris", "%", "eau"},
+      {"retrait", "retrait de la couche au séchage", "—", "eau"},
       {"aw", "activité de l'eau a<sub>w</sub>", "—", "eau"},
       {"dM", "eau perdue pendant le pas", "points de %", "eau"},
       {"TgL", "Tg de la lignine", "°C", "bois"},
@@ -19,7 +21,7 @@ const std::vector<SortieSimu::Grandeur>& SortieSimu::grandeurs() {
       {"Ew_el", "module élastique de la paroi", "MPa", "bois"},
       {"EN", "module du réseau caoutchouteux E<sub>N</sub>", "MPa", "bois"},
       {"sys", "seuil de la paroi σ<sub>ys</sub>", "MPa", "bois"},
-      {"s_c", "contrainte de flambement des cellules", "MPa", "bois"},
+      {"s_c", "contrainte d'effondrement des cellules σ<sub>c</sub>", "MPa", "bois"},
       {"E0", "module des cellules", "MPa", "bois"},
       {"eD", "déformation de densification ε<sub>D</sub>", "—", "bois"},
       {"x", "écrasement des cellules x", "—", "meca"},
@@ -48,6 +50,8 @@ std::vector<double> SortieSimu::valeurs(const Etat& e, const QString& nom) {
   };
   if (nom == "T") return e.T;
   if (nom == "M") return fois(e.M, 100.0);
+  if (nom == "Mmoy") return fois(e.M_moyenne, 100.0);
+  if (nom == "retrait") return e.retrait;
   if (nom == "aw") return e.aw;
   if (nom == "dM") return fois(e.dM, 100.0);
   if (nom == "TgL") return e.TgL;

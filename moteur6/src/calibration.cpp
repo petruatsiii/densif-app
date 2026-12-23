@@ -65,8 +65,20 @@ std::vector<double> valeurs_propres(std::vector<std::vector<double>> A) {
 }
 }  // namespace
 
-std::vector<double> residus(const std::vector<LigneEvaluation>& L, const std::string& partie) {
+std::vector<double> residus(const std::vector<LigneEvaluation>& L, const std::string& partie, const Projet& pr) {
   std::vector<double> r;
+  if (partie == "ensemble") {
+    // essai entier : chaque bloc divisé par son échelle et par √n (les trois blocs pèsent selon leur échelle seule)
+    const std::pair<const char*, double> blocs[] = {{"charge", pr.cal_echelle_charge},
+                                                    {"maintien", pr.cal_echelle_maintien},
+                                                    {"ouverture", pr.cal_echelle_ouverture}};
+    for (const auto& bl : blocs) {
+      const std::vector<double> b = residus(L, bl.first, pr);
+      const double rn = std::sqrt(static_cast<double>(b.size()));
+      for (double v : b) r.push_back(v / bl.second / rn);
+    }
+    return r;
+  }
   if (partie == "charge") {
     for (const auto& o : L) r.insert(r.end(), o.ecarts_courbe.begin(), o.ecarts_courbe.end());
   } else if (partie == "maintien") {
@@ -123,8 +135,8 @@ ResultatEtape calibrer_etape(const std::vector<const Essai*>& essais, const Mode
     std::map<std::string, double> v;
     for (size_t k = 0; k < n; ++k) v[R.noms[k]] = std::exp(x[k]);
     const auto L = evaluer(m.avec(v), E, parties, false, nullptr, annuler);
-    std::vector<double> r = residus(L, partie);
-    const double q = rms(r);
+    std::vector<double> r = residus(L, partie, m.projet);
+    const double q = partie == "ensemble" ? norme(r) / std::sqrt(3.0) : rms(r);
     if (q < meilleur) {
       meilleur = q;
       xb = x;
@@ -310,7 +322,7 @@ Identifiabilite identifiabilite(const std::vector<const Essai*>& essais, const M
   auto blocs = [&](const Modele& md) {
     const auto L = evaluer(md, essais, P_TOUT, false, nullptr, annuler);
     std::map<std::string, std::vector<double>> r;
-    for (const auto& b : BLOCS) r[b] = residus(L, b);
+    for (const auto& b : BLOCS) r[b] = residus(L, b, md.projet);
     return r;
   };
   dire(jr, "  identifiabilité : " + std::to_string(noms.size() + 1) + " évaluations de " +

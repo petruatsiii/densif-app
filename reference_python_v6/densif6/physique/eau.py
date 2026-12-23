@@ -129,5 +129,84 @@ def chaleur_desorption_J_kg(T_C, M, p):
 
 
 @jit
+def diffusivite_eau_liee(T_C, M):
+    """Eau liée en travers de la paroi (m²/s) : 7·10⁻⁶ exp(−(38 500 − 290 M%)/(R T)) (Siau 1984)."""
+    Mp = 100.0 * M
+    if Mp > 30.0:
+        Mp = 30.0
+    return 7e-6 * math.exp(-(38500.0 - 290.0 * Mp) / (R_GAZ * (T_C + 273.15)))
+
+
+@jit
+def diffusivite_transverse(M, T_C, va, rho_s, p, tab, T_iso_max):
+    """Diffusion de l'humidité en travers du bois (m²/s, gradient de M) : la paroi (eau liée) et le lumen (vapeur en
+    équilibre avec la paroi) sont traversés EN SÉRIE, cellule carrée de porosité va, côté du lumen √va. Modèle de
+    Siau (1984, 1995), forme de Suchomelová, Trcala & Tippner 2019 (BioResources 14:9786, éq. 5, p. 9791) :
+
+        D_T = 1/(1 − va) · D_p D_l / (D_p + (1 − √va) D_l)
+
+    D_p : eau liée ; D_l : vapeur du lumen rapportée à la concentration de la paroi, D_air (∂ρ_v/∂M)/ρ_paroi, avec
+    le facteur d'écoulement de Stefan. AUCUNE constante ajustée (remplace le facteur 10 choisi par balayage)."""
+    if va < 0.01:
+        va = 0.01
+    m1 = M - 0.004
+    if m1 < 0.0:
+        m1 = 0.0
+    m2 = M + 0.004
+    pente = (rho_vapeur(m2, T_C, tab, T_iso_max) - rho_vapeur(m1, T_C, tab, T_iso_max)) / (m2 - m1)
+    if pente < 1e-6:
+        pente = 1e-6
+    sec = 1.0 - rho_vapeur(M, T_C, tab, T_iso_max) / rho_vapeur_patm(T_C)
+    if sec < 0.02:
+        sec = 0.02
+    Dl = diffusivite_vapeur_air(T_C, p) / sec * pente * (1.0 + M * rho_s / 1000.0) / rho_s
+    Dp = diffusivite_eau_liee(T_C, M)
+    a = math.sqrt(va)
+    return Dp * Dl / (Dp + (1.0 - a) * Dl) / (1.0 - va)
+
+
+@jit
+def reste_plaque(Fo):
+    """Part de l'eau encore dans une plaque séchée par ses deux faces, Fo = D t/l² (Crank 1975, The Mathematics of
+    Diffusion) : solution exacte, forme des temps courts 1 − 4 √(Fo/π) puis série."""
+    if Fo < 0.05:
+        return 1.0 - 4.0 * math.sqrt(Fo / math.pi)
+    s = 0.0
+    for n in range(4):
+        k = (2 * n + 1) ** 2
+        s += math.exp(-k * math.pi ** 2 * Fo) / k
+    return 8.0 / math.pi ** 2 * s
+
+
+@jit
+def coeur_plaque(Fo):
+    """Humidité au milieu de la même plaque, rapportée à l'initiale (Crank 1975, solution en série) : reste à 1 tant que
+    le séchage des bords n'a pas atteint le milieu, puis décroît comme exp(−π² Fo)."""
+    if Fo < 0.03:
+        return 1.0
+    s = 0.0
+    for n in range(6):
+        k = 2 * n + 1
+        s += (1.0 if n % 2 == 0 else -1.0) / k * math.exp(-k * k * math.pi ** 2 * Fo)
+    c = 4.0 / math.pi * s
+    return c if c < 1.0 else 1.0
+
+
+@jit
+def taux_coeur(Fo, dFo):
+    """Vitesse moyenne de séchage du MILIEU de la pièce par les bords sur le pas, −ln(C(Fo + dFo)/C(Fo))/dFo : nulle aux
+    temps courts, π² (premier mode) aux temps longs."""
+    if Fo > 0.6 or dFo < 1e-14:
+        return math.pi ** 2 if Fo > 0.6 else 0.0
+    return -math.log(coeur_plaque(Fo + dFo) / coeur_plaque(Fo)) / dFo
+
+
+@jit
+def part_bord(Fo):
+    """Humidité moyenne de la plaque / humidité de son milieu : 1 au départ, 2/π aux temps longs (bords plus secs)."""
+    return reste_plaque(Fo) / coeur_plaque(Fo)
+
+
+@jit
 def diffusivite_vapeur_air(T_C, p):
     return p[P_Dva0] * ((T_C + 273.15) / 273.15) ** 1.75

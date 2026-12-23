@@ -33,7 +33,14 @@ def test_parametres_identiques():
                                      {"densification": "gibson_ashby", "dispersion_densification": True,
                                       "transition_large": True, "deux_populations": True,
                                       "dispersion_seuils": True, "relaxation_reseau": True,
-                                      "isotherme_prolongee": True, "densite_porteuse": True}])
+                                      "isotherme_prolongee": True, "densite_porteuse": True},
+                                     # modèle v6.3.4 : les options d'avant l'audit restent reproductibles
+                                     {"seuil_eyring": False, "plastification_commune": False, "diffusion_transverse": False,
+                                      "diffusion_longitudinale": False, "retrait": False, "geometrie_exacte": False,
+                                      "elasticite_epaisseur_actuelle": False, "effondrement": "nid_abeilles",
+                                      "diffusion_radiale": False, "diffusion_temps_courts": False},
+                                     {"hemicelluloses_ancrees": True, "module_caoutchouc_unique": True,
+                                      "seuil_athermique_libre": True, "viscoelasticite_memoire": True}])
 def test_parametres_options(options):
     cfg = json.loads(json.dumps(config()))
     cfg["modele"].update(options)
@@ -92,6 +99,32 @@ def test_lois_elementaires():
         assert ecart_relatif(cpp.fonction("ecrasement", p, args), attendu) <= TOL
 
 
+def test_lois_v65_v66():
+    """Seuil d'Eyring, diffusion transverse, plaque de Crank, mémoire viscoélastique (v6.5 et v6.6)."""
+    p = p_py()
+    rng = np.random.default_rng(3)
+    tiso = p[prm.P_T_iso_max]
+    tab = eau.table_selon(True)
+    EN, Ev = paroi.module_paroi_caoutchouc(p), paroi.module_paroi_vitreux_ref(p)
+    for _ in range(300):
+        T, M, va = rng.uniform(15, 175), rng.uniform(0.0, 0.3), rng.uniform(-0.1, 0.9)
+        Ew = rng.uniform(0.5 * EN, 1.2 * Ev)
+        Fo, dFo, u = 10 ** rng.uniform(-6, 0.3), 10 ** rng.uniform(-16, -1), 10 ** rng.uniform(-8, 4)
+        zL, zH = rng.uniform(0, 1, 2)
+        paires = [
+            ("seuil_eyring", [Ew, EN, Ev, T], paroi.seuil_eyring(Ew, EN, Ev, T, p)),
+            ("retention", [u], paroi.retention(u)),
+            ("module_paroi_memoire", [T - 100, T - 60, zL, zH], paroi.module_paroi_memoire(T - 100, T - 60, zL, zH, p)),
+            ("diffusivite_eau_liee", [T, M], eau.diffusivite_eau_liee(T, M)),
+            ("diffusivite_transverse", [M, T, va, 1500.0, 1, tiso],
+             eau.diffusivite_transverse(M, T, va, 1500.0, p, tab, tiso)),
+            ("reste_plaque", [Fo], eau.reste_plaque(Fo)), ("coeur_plaque", [Fo], eau.coeur_plaque(Fo)),
+            ("taux_coeur", [Fo, dFo], eau.taux_coeur(Fo, dFo)), ("part_bord", [Fo], eau.part_bord(Fo)),
+        ]
+        for nom, args, attendu in paires:
+            assert ecart_relatif(cpp.fonction(nom, p, args), [attendu]) <= TOL, (nom, args)
+
+
 def test_conduction():
     p = p_py()
     rng = np.random.default_rng(2)
@@ -100,7 +133,8 @@ def test_conduction():
     C = rng.uniform(1e3, 1e4, n)
     h = rng.uniform(1e-4, 1e-3, n)
     k = rng.uniform(0.1, 0.3, n)
-    for cas in [(0, 150.0, 0.0, 1, 150.0, 20.0), (1, 20.0, 10.0, 1, 20.0, 10.0), (0, 130.0, 0.0, 0, 130.0, 0.0)]:
+    for cas in [(0, 150.0, 0.0, 1, 150.0, 20.0), (1, 20.0, 10.0, 1, 20.0, 10.0), (0, 130.0, 0.0, 0, 130.0, 0.0),
+                (2, 0.0, 0.0, 2, 0.0, 0.0)]:
         attendu = thermique.conduction_implicite(T, C, h, k, 0.3, *cas)
         assert ecart_relatif(cpp.conduction_implicite(T, C, h, k, 0.3, *cas), attendu) <= TOL
 
@@ -127,7 +161,9 @@ def _comparer(code, cfg=None, segments=None):
     assert float(np.max(np.abs(c["s"] - r.sigma_MPa))) <= 1e-3 * smax, code
     assert abs((e.e0_mm - c["fin_scal"][-1, 2]) - r.epaisseur_apres_mm) <= 1e-3, code
     return max(ecart_relatif(c["s"], r.sigma_MPa), ecart_relatif(c["T"], r.T), ecart_relatif(c["M"], r.M),
-               ecart_relatif(c["fin_scal"], r.fin["scal"]), ecart_relatif(c["fin_memoire"], r.fin["memoire"]))
+               ecart_relatif(c["fin_scal"], r.fin["scal"][:, :4]),
+               ecart_relatif([c["u_contact_mm"]], [r.fin["scal"][0, 4]]),
+               ecart_relatif(c["fin_M_moyenne"], r.fin["M_moyenne"]), ecart_relatif(c["M_debut"], r.M_debut), ecart_relatif(c["fin_memoire"], r.fin["memoire"]))
 
 
 def _codes(phase=None):
@@ -160,3 +196,20 @@ def test_options_et_protocole_libre():
             {"type": "remontee", "vitesse_mm_min": 20.0, "force_N": 200.0},
             {"type": "force", "force_N": 200.0, "duree_s": 20.0}, {"type": "sortie", "duree_s": 10.0}]
     assert _comparer("C1a.2", cfg, segs) <= 1e-12
+
+
+ANCIENNES = {"seuil_eyring": False, "plastification_commune": False, "diffusion_transverse": False,
+             "diffusion_longitudinale": False, "retrait": False, "geometrie_exacte": False,
+             "elasticite_epaisseur_actuelle": False, "effondrement": "nid_abeilles", "diffusion_radiale": False,
+             "diffusion_temps_courts": False, "mecanosorption": True, "fixation_sechage": True,
+             "hemicelluloses_ancrees": True, "vaisseaux_par_couche": False, "isotherme_prolongee": False}
+
+
+@pytest.mark.parametrize("options", [{k: v} for k, v in ANCIENNES.items()] + [
+    ANCIENNES, {"viscoelasticite_memoire": True}, {"hemicelluloses_ancrees": True, "module_caoutchouc_unique": True}],
+    ids=lambda o: "+".join(o) if len(o) < 3 else "v634")
+def test_chaque_option(options):
+    """Chaque option de modele.json, basculée seule, donne le même essai que le Python."""
+    cfg = json.loads(json.dumps(config()))
+    cfg["modele"].update(options)
+    assert _comparer("C1a.2", cfg) <= 1e-12

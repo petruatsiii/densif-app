@@ -69,6 +69,7 @@ void Simu::setActif(bool a) {
   actif_ = a;
   emit demandeChange();
   if (a) planifier();
+  else minuterie_.stop();  // un calcul demandé avant la mise en veille ne part pas
 }
 
 void Simu::relancer() { planifier(); }

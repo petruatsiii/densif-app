@@ -58,10 +58,11 @@
     "humidite_residuelle_pct": 0.25,
     "_note": "Correction des humidités H0 estimées (9 % dans l'Excel) par bilan de masse sur les pièces H0 très séchées (170 °C, 10 min) : acquis v4, hypothèse d'humidité résiduelle 0.25 %.",
     "humidite_par_echantillon": true,
-    "bilan_masse_H1H2": false,
+    "bilan_masse_H1H2": true,
     "_aide_E4b": "v6 : humidité initiale PAR PIÈCE (décision de l'utilisateur, 09/12/2026). Les masses anhydres mesurées à l'étuve (fichier masses_anhydres_etuve.csv à côté de l'Excel) remplacent automatiquement les masses estimées.",
     "masses_anhydres_etuve": "masses_anhydres_etuve.csv",
-    "_aide_humidite_v63": "true (v6.3) : pièces H1/H2 SANS masse anhydre à l'étuve → humidité moyenne de l'échantillon (l'humidité par pièce actuelle a ≈ 1.4 point de bruit de pesée ; validation croisée : courbe 0.087 → 0.084, autres vitesses 0.151 → 0.127). Dès qu'une pièce a sa masse à l'étuve (donnees/masses_anhydres_etuve.csv), SA valeur est utilisée. H0 : toujours par pièce."
+    "_aide_humidite_v63": "true (v6.3) : pièces H1/H2 SANS masse anhydre à l'étuve → humidité moyenne de l'échantillon (l'humidité par pièce actuelle a ≈ 1.4 point de bruit de pesée ; validation croisée : courbe 0.087 → 0.084, autres vitesses 0.151 → 0.127). Dès qu'une pièce a sa masse à l'étuve (donnees/masses_anhydres_etuve.csv), SA valeur est utilisée. H0 : toujours par pièce.",
+    "_aide_bilan_H1H2": "v6.5 : true. Sans lui, 11 des 16 pièces H1/H2 séchées à fond (170 °C) perdent plus d'eau qu'elles n'en contiennent au départ (jusqu'à 2.1 points) : la masse n'est pas conservée. Même principe que pour H0. Provisoire : remplacé pièce par pièce dès que la masse à l'étuve est connue."
   },
   "selections": {
     "_aide": "Filtres sur les champs des essais. Liste vide = pas de filtre.",
@@ -118,7 +119,7 @@
     "duree_pente_ouverture_s": 1.0
   },
   "calibration": {
-    "_aide": "v6 : chaque constante est ajustée sur la partie de l'essai qu'elle gouverne (étapes), uniquement sur les presses de la phase A à 20 mm/min, aucun paramètre par groupe. Les épaisseurs après sortie servent à l'étape « ouverture » (fixation), comme λ et M_c au v5.",
+    "_aide": "v6.6 : 5 constantes ajustées ensemble (la raideur de la matrice en place vient de la littérature), uniquement sur les presses de la phase A à 20 mm/min, aucun paramètre par groupe.",
     "vitesse_mm_min": 20.0,
     "eps": [
       0.005,
@@ -128,33 +129,24 @@
     "t_max_maintien_s": 600.0,
     "etapes": [
       {
-        "nom": "charge",
+        "nom": "ensemble",
         "parametres": [
-          "paroi.seuil_paroi_MPa",
-          "paroi.rapport_caoutchouc_paroi",
-          "transition_vitreuse.lignine_k",
-          "paroi.facteur_matrice_en_place"
-        ],
-        "donnees": "courbes de chargement (log10 σ, 28 points de ε = 0.005 à 0.55)"
-      },
-      {
-        "nom": "maintien",
-        "parametres": [
-          "memoire.tau_fixation_vapeur_180C_s",
           "paroi.volume_activation_nm3",
-          "memoire.dispersion_fixation"
-        ],
-        "donnees": "maintiens r(t), 15 instants de 1 à 600 s"
-      },
-      {
-        "nom": "ouverture",
-        "parametres": [
+          "paroi.rapport_caoutchouc_paroi",
+          "transition_vitreuse.facteur_eau_en_place",
+          "memoire.tau_fixation_vapeur_180C_s",
           "memoire.fraction_contacts_elastiques"
         ],
-        "donnees": "épaisseurs après sortie (pied à coulisse, 10 s)"
+        "donnees": "courbes de chargement, maintiens et épaisseurs après sortie de la phase A, ensemble"
       }
     ],
-    "tours": 2
+    "tours": 1,
+    "echelles": {
+      "charge": 0.04,
+      "maintien": 0.05,
+      "ouverture": 0.3
+    },
+    "_aide_echelles": "v6.5 : V* gouverne à la fois le seuil, la vitesse et la relaxation : les 6 constantes sont ajustées ENSEMBLE sur l'essai entier. Chaque bloc de résidus est divisé par son échelle (log10 σ, r, mm) et par √n ; la courbe a le poids le plus fort (objectif principal)."
   },
   "intervalles": {
     "epaisseur_demi_largeur_mm": 0.25,

@@ -11,8 +11,6 @@
 namespace densif6 {
 
 namespace {
-constexpr double PI2 = 9.869604401089358;  // math.pi ** 2
-
 double maintenant() {
   using namespace std::chrono;
   return duration<double>(steady_clock::now().time_since_epoch()).count();
@@ -156,7 +154,8 @@ std::vector<double> evoluer(const std::vector<double>& M0, double Ms, double D, 
 }  // namespace
 
 std::vector<double> profil_demi(const std::vector<std::pair<std::string, double>>& historique, double M0,
-                                double e0_mm, double T_cond_C, double facteur_D, int n, double M_max) {
+                                double e0_mm, double T_cond_C, double facteur_D, int n, double M_max,
+                                const LoiDiffusion& D_transv) {
   if (historique.size() < 2) return {};
   const double h = 0.5 * e0_mm * 1e-3 / n;
   std::vector<double> t, Mm;
@@ -167,7 +166,8 @@ std::vector<double> profil_demi(const std::vector<std::pair<std::string, double>
   std::vector<double> M(static_cast<size_t>(n), Mm[0]);
   for (size_t k = 1; k < t.size(); ++k) {
     const double d = t[k] - t[k - 1];
-    const double D = facteur_D * diffusivite_eau_liee(T_cond_C, 0.5 * (Mm[k - 1] + Mm[k]));
+    const double Mmoy = 0.5 * (Mm[k - 1] + Mm[k]);
+    const double D = D_transv ? D_transv(T_cond_C, Mmoy / 100.0) : facteur_D * diffusivite_eau_liee(T_cond_C, Mmoy);
     double lo = 0.0, hi = M_max;
     for (int it = 0; it < 40; ++it) {
       const double mid = 0.5 * (lo + hi);
@@ -181,9 +181,11 @@ std::vector<double> profil_demi(const std::vector<std::pair<std::string, double>
   return M;
 }
 
-std::vector<double> profil_couches(const Essai& e, const std::vector<double>& z_rel, double facteur_D) {
+std::vector<double> profil_couches(const Essai& e, const std::vector<double>& z_rel, double facteur_D,
+                                   const LoiDiffusion& D_transv) {
   if (!e.M0_pct) return {};
-  const std::vector<double> pd = profil_demi(e.historique_M, *e.M0_pct, e.e0_mm, e.T_initiale_C, facteur_D);
+  const std::vector<double> pd = profil_demi(e.historique_M, *e.M0_pct, e.e0_mm, e.T_initiale_C, facteur_D, 20, 30.0,
+                                             D_transv);
   if (pd.empty()) return {};
   const size_t n = pd.size();
   std::vector<double> x(n);
@@ -206,6 +208,20 @@ Simulation::Simulation(const Modele& m, const Essai& e, std::vector<Segment> seg
     : complet_(enregistrement_complet) {
   const Projet& pr = m.projet;
   if (!e.rho0 || !e.M0_pct) throw std::invalid_argument("essai " + e.code + " : masse volumique ou humidité inconnue");
+  // entrées impossibles refusées ici : au-delà, elles donneraient des NaN dans toutes les couches
+  auto positif = [&](double v, const char* nom) {
+    if (!(std::isfinite(v) && v > 0.0)) throw std::invalid_argument("essai " + e.code + " : " + nom + " doit être positif");
+  };
+  positif(e.e0_mm, "l'épaisseur");
+  positif(e.L0_mm, "la longueur");
+  positif(e.W0_mm, "la largeur");
+  positif(*e.rho0, "la masse volumique");
+  if (*e.rho0 >= valeur(m.materiau, "cellules.rho_paroi"))
+    throw std::invalid_argument("essai " + e.code + " : masse volumique supérieure à celle de la paroi");
+  if (!(std::isfinite(*e.M0_pct) && *e.M0_pct >= 0.0))
+    throw std::invalid_argument("essai " + e.code + " : l'humidité ne peut pas être négative");
+  if (!std::isfinite(e.T_initiale_C) || !std::isfinite(e.T_plateaux_C))
+    throw std::invalid_argument("essai " + e.code + " : température illisible");
   segs_ = segments.empty() ? protocole_standard(e, pr) : std::move(segments);
   const int n = n_couches > 0 ? n_couches : pr.n_couches;
   el_ = elements(m.materiau, m.options, *e.rho0);
@@ -280,7 +296,15 @@ Simulation::Simulation(const Modele& m, const Essai& e, std::vector<Segment> seg
     const double fd = contient(m.materiau, "eau.facteur_diffusion_transverse")
                           ? valeur(m.materiau, "eau.facteur_diffusion_transverse")
                           : 1.0;
-    std::vector<double> pc = profil_couches(e, zc, fd);
+    LoiDiffusion D_transv;
+    if (m.options.get("diffusion_transverse", false)) {
+      const double rs = p_[P_rho_s], tiso = p_[P_T_iso_max], frad = p_[P_f_rad], rho0 = *e.rho0;
+      D_transv = [this, rs, tiso, frad, rho0](double T_C, double M) {
+        const double va = 1.0 - rho0 / rs * (1.0 + M * rs / 1000.0);
+        return frad * diffusivite_transverse(M, T_C, va, rs, p_.data(), *tab_, tiso);
+      };
+    }
+    std::vector<double> pc = profil_couches(e, zc, fd, D_transv);
     if (!pc.empty()) M_init = pc;
   }
   rho0_ = *e.rho0;
@@ -299,6 +323,9 @@ Simulation::Simulation(const Modele& m, const Essai& e, std::vector<Segment> seg
   for (size_t i = 0; i < NN; ++i) h0mm_[i] = h0_[i] * 1e3;
   T_.assign(NN, e.T_initiale_C);
   M_ = M_init;
+  M_init_ = M_init;
+  for (auto* v : {&defl_, &dvL_, &dvH_, &flex_, &flex_new_, &dflex_, &esh_, &msec_, &FoL_, &FoW_, &kD_, &Ew_})
+    v->assign(NN, 0.0);
   x_.assign(NNE, 0.0);
   dmem_.assign(NNE, 0.0);
   dmode_.assign(NNE * 3, 0.0);
@@ -328,7 +355,7 @@ Simulation::Simulation(const Modele& m, const Essai& e, std::vector<Segment> seg
   fixation_ = p_[P_opt_memoire] > 0.5;
   h_m_enc_ = h_air_enc_ / 1200.0;
   h_m_amb_ = h_amb_ / 1200.0;
-  etat_couches();
+  etat_couches(dts_[0]);
 
   // résultat : en-tête
   r_.segments = segs_;
@@ -343,8 +370,14 @@ Simulation::Simulation(const Modele& m, const Essai& e, std::vector<Segment> seg
   r_.fin_memoire.assign(nseg * NN, 0.0);
   r_.fin_ecrasement.assign(nseg * NN, 0.0);
   r_.fin_mecanosorption.assign(nseg * NN, 0.0);
+  r_.fin_M_moyenne.assign(nseg * NN, 0.0);
   r_.fin_scal.assign(nseg, {0.0, 0.0, 0.0, 0.0});
   r_.h0_mm = h0mm_;
+  r_.M_debut = M_init_;
+  {
+    const double tot = somme_np(h0_.data(), h0_.size());
+    for (double h : h0_) r_.poids_couches.push_back(h / tot);
+  }
   {
     std::vector<double> zf(NN + 1, 0.0);
     double c = 0.0;
@@ -363,23 +396,40 @@ Simulation::Simulation(const Modele& m, const Essai& e, std::vector<Segment> seg
   else preparer_segment();
 }
 
-void Simulation::etat_couches() {
+void Simulation::etat_couches(double dt) {
   const double* p = p_.data();
   const double EN = module_paroi_caoutchouc(p);
+  const double Ev = module_paroi_vitreux_ref(p);
   for (int i = 0; i < N_; ++i) {
     const double TsL = T_[i] - tg_lignine_C(M_[i], p);
     const double TsH = T_[i] - tg_hemicelluloses_C(M_[i], p);
-    const double Ew = module_paroi(TsL, TsH, T_[i], p[P_t_eff], p);
+    double Ew;
+    if (p[P_opt_visco_mem] > 0.5) {
+      // élément de Maxwell par constituant (option) : part de la flexion dont la contrainte vitreuse n'a pas relaxé
+      const double uL = dt / tau_mobilite_s(T_[i], TsL, p);
+      const double uH = dt / tau_mobilite_s(T_[i], TsH, p);
+      double df = dflex_[i];
+      if (defl_[i] + df < 1e-9) df = 1e-9;
+      const double s = defl_[i] + df;
+      const double zL = (dvL_[i] * std::exp(-std::min(uL, 700.0)) + df * retention(uL)) / s;
+      const double zH = (dvH_[i] * std::exp(-std::min(uH, 700.0)) + df * retention(uH)) / s;
+      Ew = module_paroi_memoire(TsL, TsH, zL, zH, p);
+    } else {
+      Ew = module_paroi(TsL, TsH, T_[i], p[P_t_eff], p);
+    }
+    Ew_[i] = Ew;
     const double Ew_el = module_paroi(TsL, TsH, T_[i], p[P_t_el], p);
     const double ENi = EN < Ew ? EN : Ew;
-    const double sys_ = seuil_paroi(TsL, TsH, p);
+    const double sys_ =
+        p[P_opt_seuil_eyring] > 0.5 ? seuil_eyring(Ew, ENi, Ev, T_[i], p) : seuil_paroi(TsL, TsH, p);
     taur_[i] = tau_mobilite_s(T_[i], TsL, p);
     for (int e = 0; e < NE_; ++e) {
       const ProprietesCellule c = proprietes(el_.tl[e], el_.rr[e], Ew, ENi, sys_, M_[i], T_[i], Ew_el, p);
       const size_t k = static_cast<size_t>(i) * NE_ + e;
       sc_[k] = c.s_c;
       psic_[k] = c.psi_c;
-      eD_[k] = c.eD;
+      // le volume libéré par les parois qui sèchent est rendu par la couche entière (retrait esh) : ε_D réduit d'autant
+      eD_[k] = c.eD - esh_[i] > 0.05 ? c.eD - esh_[i] : 0.05;
       E0_[k] = c.E0;
       sv_[k] = c.sv;
     }
@@ -391,6 +441,12 @@ void Simulation::preparer_segment() {
   t0_ = t_;
   fini_seg_ = false;
   n_pas_seg_ = 0;
+  if (ty_ == CHARGE && u_ == 0.0 && p_[P_a_retrait] > 0.0) {
+    // la traverse touche la pièce là où elle est (retirée depuis la mesure de e0) : course comptée depuis ce contact
+    u_contact_ = ub_ > 0.0 ? ub_ : 0.0;
+    u_ = u_contact_;
+    r_.u_contact_mm = u_contact_;
+  }
 }
 
 void Simulation::fin_segment() {
@@ -400,6 +456,7 @@ void Simulation::fin_segment() {
     const size_t o = js_ * NN + i;
     r_.fin_T[o] = T_[i];
     r_.fin_M[o] = M_[i];
+    r_.fin_M_moyenne[o] = M_moyenne(i);
     r_.fin_eps[o] = eps_c_[i];
     double a1 = 0.0, a2 = 0.0, a3 = 0.0;
     for (int e = 0; e < NE_; ++e) {
@@ -421,6 +478,8 @@ double Simulation::reponse(double sig, std::vector<double>& x_out, std::vector<d
   const double* p = p_.data();
   double tot = 0.0, dtot = 0.0;
   ++chronos_.n_reponses;
+  // déformation élastique de la couche ACTUELLE rapportée à h0 : exposant n + 1 (v6.5)
+  const double nE = p[P_opt_el_actuelle] > 0.5 ? p[P_n_E] + 1.0 : p[P_n_E];
   for (int i = 0; i < N_; ++i) {
     double el = 0.0, de = 0.0;
     for (int e = 0; e < NE_; ++e) {
@@ -428,7 +487,7 @@ double Simulation::reponse(double sig, std::vector<double>& x_out, std::vector<d
       const Valeur2 r = ecrasement(sig, x_[k], dmem_[k], dsto_[k], dt_, sc_[k], psic_[k], eD_[k], sv_[k],
                                    sc_[k] / E0_[k], taur_[i], p);
       const double xn = r.a, dx = r.b;
-      const double Eu = module_actuel(E0_[k], xn, p[P_n_E]);
+      const double Eu = module_actuel(E0_[k], xn, nE);
       double u = 1.0 - xn;
       if (u < 0.02) u = 0.02;
       const double g = xn < eD_[k] ? xn / eD_[k] : 1.0;
@@ -440,10 +499,12 @@ double Simulation::reponse(double sig, std::vector<double>& x_out, std::vector<d
       }
       const double ct = lk * g * std::log(1.0 + sig / p[P_sig0_ct]);
       el += el_.poids[e] * (sig / Eu + xn + ems_[k] + ct + cperm_[k]);
-      de += el_.poids[e] * (1.0 / Eu + dx * (1.0 - p[P_n_E] * sig / (Eu * u)) + lk * g / (p[P_sig0_ct] + sig) +
+      de += el_.poids[e] * (1.0 / Eu + dx * (1.0 - nE * sig / (Eu * u)) + lk * g / (p[P_sig0_ct] + sig) +
                             dx * lk * std::log(1.0 + sig / p[P_sig0_ct]) / eD_[k]);
       x_out[k] = xn;
     }
+    flex_new_[i] = el;
+    el += esh_[i];
     eps_out[i] = el;
     tot += h0mm_[i] * el;
     dtot += h0mm_[i] * de;
@@ -465,8 +526,8 @@ void Simulation::bloc_pas_de_temps() {
     } else if (ty_ == CHARGE) {
       dt = dts_[0];
       double du = s[2] * dt;
-      if (u_ + du >= s[1] - 1e-12) {
-        du = s[1] - u_;
+      if (u_ + du >= s[1] + u_contact_ - 1e-12) {
+        du = s[1] + u_contact_ - u_;
         dt = du / s[2];
         fini_seg_ = true;
       }
@@ -521,7 +582,28 @@ void Simulation::bloc_eau() {
     double phiT = 1.0 - rr_bois / std::max(1.0 - eps_c_[i], 1e-3);
     if (phiT < 0.0) phiT = 0.0;
     const double Dva = diffusivite_vapeur_air(T_[i], p);
-    const double lam_diff = PI2 * Dva * (phiL / (Lm_ * Lm_) + p[P_f_T] * phiT / (Wm_ * Wm_));
+    double lam_diff = PI2 * Dva * (phiL / (Lm_ * Lm_) + p[P_f_T] * phiT / (Wm_ * Wm_));
+    double lam_W = 0.0;
+    if (p[P_opt_diff_transv] > 0.5) {
+      // vers les bords en travers du fil : même diffusion que dans l'épaisseur
+      const double va = 1.0 - rr_bois * (1.0 + M_[i] * p[P_rho_s] / 1000.0) / std::max(1.0 - eps_c_[i], 0.05);
+      double gL = PI2, gW = PI2;  // premier mode (temps longs)
+      const double DW = diffusivite_transverse(M_[i], T_[i], va, p[P_rho_s], p, *tab_, Tiso);
+      if (p[P_opt_courts] > 0.5) {
+        // solution exacte de la plaque : M est l'humidité du milieu ; les bords secs ne comptent que dans le bilan d'eau
+        const double m1 = M_[i] > 0.004 ? M_[i] - 0.004 : 0.0;
+        const double pente = (rho_vapeur(M_[i] + 0.004, T_[i], *tab_, Tiso) - rho_vapeur(m1, T_[i], *tab_, Tiso)) /
+                             (M_[i] + 0.004 - m1);
+        double dFo = Dva * phiL * std::max(pente, 0.0) / rho0_ / (Lm_ * Lm_) * dt;
+        gL = taux_coeur(FoL_[i], dFo);
+        FoL_[i] += dFo;
+        dFo = DW / (Wm_ * Wm_) * dt;
+        gW = taux_coeur(FoW_[i], dFo);
+        FoW_[i] += dFo;
+      }
+      lam_diff = gL * Dva * phiL / (Lm_ * Lm_);
+      lam_W = rho0_ * gW / (Wm_ * Wm_) * DW;
+    }
     const double lam_D = PI2 * p[P_K_L] * std::pow(o, p[P_n_ferm]) * P_ATM / (p[P_mu_g] * Lm_ * Lm_);
     double surf = 0.0;
     if (i == 0 && faces_air_bas) surf += h_m / h0_[i];
@@ -529,25 +611,66 @@ void Simulation::bloc_eau() {
     const double Cv = rho0_ * (1.0 + M_[i]) * chaleur_massique(T_[i], M_[i], p);
     const double Lat = chaleur_desorption_J_kg(T_[i], M_[i], p);
     const double beta = Lat * rho0_ / Cv;
-    double lo = -0.02, hi = M_[i];
-    for (int it = 0; it < 45; ++it) {
-      const double dm = 0.5 * (lo + hi);
-      const double Mn = M_[i] - dm;
-      const double Tn = T_[i] - beta * dm;
-      const double rv = rho_vapeur(Mn, Tn, *tab_, Tiso);
-      double R = (lam_diff + surf) * (rv - rv_inf);
+    // F(ΔM) = ΔM − dt R(M − ΔM, T − β ΔM)/ρ0 : F' ≥ 1, racine entre 0 et −F(0) ; fausse position (Illinois)
+    const double lam = lam_diff + surf, c_eau = dt / rho0_, Mi = M_[i], Ti = T_[i];
+    auto bilan = [&](double d) {
+      const double Tn = Ti - beta * d;
+      const double rv = rho_vapeur(Mi - d, Tn, *tab_, Tiso);
+      double R = lam * (rv - rv_inf) + lam_W * (Mi - d);
       const double ex = rv - rho_vapeur_patm(Tn);
       if (ex > 0.0) R += lam_D * ex;
-      const double F = dm - dt * R / rho0_;
-      if (F > 0.0) hi = dm;
-      else lo = dm;
+      return d - c_eau * R;
+    };
+    const double f0 = bilan(0.0);
+    double dm = -f0;
+    if (std::fabs(f0) > 1e-15) {
+      double xa = 0.0, fa = f0;
+      double xb = -f0 < Mi ? -f0 : Mi;
+      double fb = bilan(xb);
+      int cote = 0;
+      dm = xb;
+      for (int it = 0; it < 80; ++it) {
+        if (fb == fa || std::fabs(fb) < 1e-16) {
+          dm = xb;
+          break;
+        }
+        const double xc = xb - fb * (xb - xa) / (fb - fa);
+        const double fc = bilan(xc);
+        dm = xc;
+        if (std::fabs(fc) < 1e-15 || std::fabs(xb - xa) < 1e-16) break;
+        if (fc * fb < 0.0) {
+          xa = xb;
+          fa = fb;
+          cote = 0;
+        } else {
+          if (cote == 1) fa *= 0.5;
+          cote = 1;
+        }
+        xb = xc;
+        fb = fc;
+      }
     }
-    double dm = 0.5 * (lo + hi);
     if (dm > M_[i]) dm = M_[i];
     M_[i] -= dm;
     T_[i] -= beta * dm;
     dM_[i] = dm;
   }
+  // humidité qui diffuse d'une couche à l'autre (même loi que pendant le conditionnement ; plateaux étanches)
+  if (p[P_opt_diff_transv] > 0.5) {
+    for (int i = 0; i < N_; ++i) {
+      const double va = 1.0 - rr_bois * (1.0 + M_[i] * p[P_rho_s] / 1000.0) / std::max(1.0 - eps_c_[i], 0.05);
+      msec_[i] = rho0_ * h0_[i];
+      hc_[i] = h0_[i] * std::max(1.0 - eps_c_[i], 0.05);
+      kD_[i] = p[P_f_rad] * (diffusivite_transverse(M_[i], T_[i], va, p[P_rho_s], p, *tab_, Tiso) * rho0_ /
+                             std::max(1.0 - eps_c_[i], 0.05));
+    }
+    conduction_implicite(M_, msec_, hc_, kD_, dt_, 2, 0.0, 0.0, 2, 0.0, 0.0);
+  }
+  for (int i = 0; i < N_; ++i) esh_[i] = p[P_a_retrait] * (M_init_[i] - M_[i]);
+}
+
+double Simulation::M_moyenne(int i) const {
+  return M_[i] * (p_[P_opt_courts] > 0.5 ? part_bord(FoL_[i]) * part_bord(FoW_[i]) : 1.0);
 }
 
 void Simulation::bloc_chaleur() {
@@ -567,7 +690,7 @@ void Simulation::bloc_chaleur() {
 
 void Simulation::bloc_proprietes() {
   const double* p = p_.data();
-  etat_couches();
+  etat_couches(dt_);
   if (p[P_opt_mecano] > 0.5 && sig_ > 0.0) {
     for (int i = 0; i < N_; ++i)
       for (int e = 0; e < NE_; ++e)
@@ -618,6 +741,27 @@ void Simulation::bloc_mecanique() {
   }
   dsig_prec_ = ty_ == ty_prec_ ? sig_ - sig_old : 0.0;
   ty_prec_ = ty_;
+  const double* p = p_.data();
+  if (p[P_opt_visco_mem] > 0.5) {
+    for (int i = 0; i < N_; ++i) {
+      const double df = flex_new_[i] - flex_[i];
+      flex_[i] = flex_new_[i];
+      const double uL = dt_ / tau_mobilite_s(T_[i], T_[i] - tg_lignine_C(M_[i], p), p);
+      const double uH = dt_ / tau_mobilite_s(T_[i], T_[i] - tg_hemicelluloses_C(M_[i], p), p);
+      if (df >= 0.0) {
+        defl_[i] += df;
+        dvL_[i] = dvL_[i] * std::exp(-std::min(uL, 700.0)) + df * retention(uL);
+        dvH_[i] = dvH_[i] * std::exp(-std::min(uH, 700.0)) + df * retention(uH);
+        dflex_[i] = df;
+      } else {  // les parois se redressent
+        const double f = defl_[i] > -df ? 1.0 + df / defl_[i] : 0.0;
+        defl_[i] *= f;
+        dvL_[i] *= f * std::exp(-std::min(uL, 700.0));
+        dvH_[i] *= f * std::exp(-std::min(uH, 700.0));
+        dflex_[i] = 0.0;
+      }
+    }
+  }
 }
 
 void Simulation::bloc_memoire() {
@@ -782,13 +926,14 @@ Etat Simulation::etat() const {
   auto taille = [&](std::vector<double>& v) { v.assign(NN, 0.0); };
   for (auto* v : {&s.h_mm, &s.TgL, &s.TgH, &s.TsL, &s.TsH, &s.tau, &s.Ew, &s.Ew_el, &s.EN, &s.sys, &s.aw, &s.tau_fix,
                   &s.s_c, &s.psi_c, &s.eD, &s.E0, &s.sv, &s.x, &s.memoire, &s.memoire_stockee, &s.mecanosorption,
-                  &s.rho})
+                  &s.rho, &s.M_moyenne, &s.retrait})
     taille(*v);
   s.T = T_;
   s.M = M_;
   s.eps = eps_c_;
   s.dM = dM_;
   const double EN = module_paroi_caoutchouc(p);
+  const double Ev = module_paroi_vitreux_ref(p);
   for (int i = 0; i < N_; ++i) {
     s.h_mm[i] = h0mm_[i] * (1.0 - eps_c_[i]);
     s.TgL[i] = tg_lignine_C(M_[i], p);
@@ -796,10 +941,13 @@ Etat Simulation::etat() const {
     s.TsL[i] = T_[i] - s.TgL[i];
     s.TsH[i] = T_[i] - s.TgH[i];
     s.tau[i] = taur_[i];
-    s.Ew[i] = module_paroi(s.TsL[i], s.TsH[i], T_[i], p[P_t_eff], p);
+    s.Ew[i] = p[P_opt_visco_mem] > 0.5 ? Ew_[i] : module_paroi(s.TsL[i], s.TsH[i], T_[i], p[P_t_eff], p);
+    s.M_moyenne[i] = M_moyenne(i);
+    s.retrait[i] = esh_[i];
     s.Ew_el[i] = module_paroi(s.TsL[i], s.TsH[i], T_[i], p[P_t_el], p);
     s.EN[i] = EN < s.Ew[i] ? EN : s.Ew[i];
-    s.sys[i] = seuil_paroi(s.TsL[i], s.TsH[i], p);
+    s.sys[i] = p[P_opt_seuil_eyring] > 0.5 ? seuil_eyring(s.Ew[i], s.EN[i], Ev, T_[i], p)
+                                           : seuil_paroi(s.TsL[i], s.TsH[i], p);
     s.aw[i] = activite(M_[i], T_[i], *tab_, p[P_T_iso_max]);
     s.tau_fix[i] = tau_fixation_s(T_[i], s.aw[i], p);
     s.rho[i] = rho0_ / std::max(1.0 - eps_c_[i], 0.05);
@@ -851,7 +999,7 @@ void Resultat::charge(std::vector<double>& eps_out, std::vector<double>& sig_out
   sig_out.clear();
   for (size_t k = 0; k < t.size(); ++k)
     if (dans(iseg[k], js)) {
-      eps_out.push_back(course_bois_mm[k] / e0_mm);
+      eps_out.push_back((course_bois_mm[k] - u_contact_mm) / e0_mm);  // depuis le contact, comme la mesure
       sig_out.push_back(sigma_MPa[k]);
     }
 }

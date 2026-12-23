@@ -7,6 +7,7 @@
 // simuler() = boucle de pas() jusqu'à la fin : mêmes nombres que le noyau Python, dans le même ordre.
 #include <array>
 #include <atomic>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -41,6 +42,8 @@ struct Projet {
   // calibration et évaluation
   double cal_vitesse_mm_min = 20, cal_eps_lo = 0.005, cal_eps_hi = 0.55, cal_t_max_maintien_s = 600;
   int cal_n_points_courbe = 28, cal_tours = 2;
+  // échelles de l'étape « ensemble » (log10 σ, r, mm)
+  double cal_echelle_charge = 0.07, cal_echelle_maintien = 0.04, cal_echelle_ouverture = 0.30;
   struct Etape {
     std::string nom;
     std::vector<std::string> parametres;
@@ -69,10 +72,14 @@ std::vector<Segment> protocole_standard(const Essai& e, const Projet& pr, double
 
 // Profil d'humidité initial (physique/conditionnement.py).
 double diffusivite_eau_liee(double T_C, double M_pct);
+// Loi D(T en °C, M en kg/kg) en m²/s ; vide : eau liée × facteur_D (v6.0–6.3).
+using LoiDiffusion = std::function<double(double, double)>;
 std::vector<double> profil_demi(const std::vector<std::pair<std::string, double>>& historique, double M0,
-                                double e0_mm, double T_cond_C, double facteur_D, int n = 20, double M_max = 30.0);
+                                double e0_mm, double T_cond_C, double facteur_D, int n = 20, double M_max = 30.0,
+                                const LoiDiffusion& D_transv = nullptr);
 // Humidité (kg/kg) de chaque couche ; vide si l'histoire n'est pas connue.
-std::vector<double> profil_couches(const Essai& e, const std::vector<double>& z_rel, double facteur_D);
+std::vector<double> profil_couches(const Essai& e, const std::vector<double>& z_rel, double facteur_D,
+                                   const LoiDiffusion& D_transv = nullptr);
 
 // Résultat lisible d'une simulation (simulation.Resultat).
 struct Resultat {
@@ -85,9 +92,12 @@ struct Resultat {
   std::vector<double> eps, memoire, ecrasement;  // (pas, N) si enregistrement complet
   // instantanés de fin de segment (nseg, N) et scalaires (t, course traverse, course bois, σ)
   std::vector<double> fin_T, fin_M, fin_eps, fin_memoire, fin_ecrasement, fin_mecanosorption;
+  std::vector<double> fin_M_moyenne;  // humidité moyenne de la couche, bords secs compris (bilan de masse, v6.6)
   std::vector<std::array<double, 4>> fin_scal;
   std::vector<double> z0_mm, h0_mm;
   double e0_mm = 0;
+  double u_contact_mm = 0;               // retrait au moment où la traverse touche la pièce (v6.5)
+  std::vector<double> M_debut, poids_couches;  // profil d'humidité à la pesée « avant », part d'épaisseur des couches
   Elements el;
 
   std::vector<int> indices(int type) const;  // indices des segments d'un type
@@ -113,6 +123,8 @@ struct Etat {
   std::vector<double> T, M, TgL, TgH, TsL, TsH, tau, Ew, Ew_el, EN, sys, aw, tau_fix;
   std::vector<double> s_c, psi_c, eD, E0, sv;     // moyennes pondérées des classes
   std::vector<double> x, memoire, memoire_stockee, mecanosorption, eps, rho;  // idem
+  std::vector<double> M_moyenne;  // humidité moyenne de la couche, bords secs compris (M : milieu de la pièce)
+  std::vector<double> retrait;    // retrait de la couche depuis l'humidité initiale
   std::vector<double> dM;  // eau perdue pendant le dernier pas
 };
 
@@ -144,7 +156,8 @@ class Simulation {
  private:
   void preparer_segment();
   void fin_segment();
-  void etat_couches();
+  void etat_couches(double dt);
+  double M_moyenne(int i) const;
   double reponse(double sig, std::vector<double>& x_out, std::vector<double>& eps_out, double* dtot);
   void bloc_pas_de_temps();
   void bloc_eau();
@@ -170,6 +183,8 @@ class Simulation {
   // état
   std::vector<double> T_, M_, eps_c_, dM_, taur_, Cap_, hc_, kc_, Estar_v_, x_new_, eps_new_;
   std::vector<double> x_, dmem_, dsto_, ems_, cperm_, sc_, psic_, eD_, E0_, sv_, eD_v_;  // (N, NE)
+  std::vector<double> M_init_, defl_, dvL_, dvH_, flex_, flex_new_, dflex_, esh_, msec_, FoL_, FoW_, kD_, Ew_;
+  double u_contact_ = 0;
   std::vector<double> dmode_;                                                         // (N, NE, 3)
   std::array<double, 3> w_mode_{}, m_mode_{};
   bool fixe_sechage_ = false, fixation_ = false;

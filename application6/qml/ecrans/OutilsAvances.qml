@@ -15,11 +15,11 @@ Ecran {
     property string message: ""
     readonly property var outils: [
         { tache: "planchers", titre: "Planchers de répétabilité", texte: "Les écarts entre réplicats mesurés d'une même condition : ce qu'aucun modèle ne peut faire mieux.", duree: "instantané", options: {} },
-        { tache: "calibration", titre: "Calibration", texte: "Ajuste, mécanisme par mécanisme (Levenberg-Marquardt), les constantes marquées CAL sur les pièces de la phase A à 20 mm/min. Le résultat ne s'applique qu'à votre demande.", duree: "une à quelques minutes", options: { selection: "A20" } },
+        { tache: "calibration", titre: "Calibration", texte: "Ajuste ensemble (Levenberg-Marquardt) les " + (Donnees.projet.etapes || []).reduce((n, x) => n + x.parametres.length, 0) + " constantes calibrées sur l'essai entier (courbe, maintien, épaisseur), avec les pièces de la phase A à 20 mm/min. Le résultat ne s'applique qu'à votre demande.", duree: "une à quelques minutes", options: { selection: "A20" } },
         { tache: "sensibilite", titre: "Sensibilité", texte: "Chaque constante calibrée est déplacée de ±10 % : effet sur les écarts à la mesure.", duree: "une minute environ", options: { selection: "A20", pas: 0.1 } },
         { tache: "extrapolation", titre: "Extrapolation", texte: "Calibre sur une partie des conditions et prévoit les autres (humidité, température, maintien).", duree: "plusieurs minutes", options: {} },
         { tache: "identifiabilite", titre: "Identifiabilité", texte: "Les constantes calibrées sont-elles déterminées par les mesures ? Corrélations et incertitudes relatives au point de calibration.", duree: "une minute environ", options: { selection: "A20", pas: 0.02 } },
-        { tache: "bilan_eau", titre: "Bilan d'eau", texte: "Perte d'humidité prévue par le modèle comparée à la perte de masse pesée avant et après l'essai.", duree: "quelques secondes", options: { selection: "tout" } }
+        { tache: "bilan_eau", titre: "Bilan d'eau", texte: "Perte d'humidité prévue par le modèle (bords secs compris) comparée à la perte de masse pesée avant et après l'essai. Les pesées ne servent pas à la calibration.", duree: "quelques secondes", options: { selection: "tout" } }
     ]
     readonly property var o: outils[k]
     readonly property var res: Outils.resultats[o.tache]
@@ -164,7 +164,7 @@ Ecran {
                     width: parent.width
                     petit: true
                     secondaire: true
-                    text: "Appliquer change les constantes de l'application seulement (comme un réglage dans « Constantes ») ; les fichiers du modèle et sa calibration E14 ne sont jamais modifiés."
+                    text: "Appliquer change les constantes de l'application seulement (comme un réglage dans « Constantes ») ; les fichiers du modèle et sa calibration ne sont jamais modifiés."
                 }
                 Repeater {
                     model: Object.keys(e.res.calibration.params || {})
@@ -288,7 +288,7 @@ Ecran {
                 spacing: 12
                 Surtitre { text: "Perte d'humidité : prévue contre pesée (points de M)" }
                 Text {
-                    text: e.res.n + " pièces pesées · écart moyen prévu − mesuré : " + Donnees.nombre(e.res.ecartMoyen, 2) + " points"
+                    text: e.res.n + " pièces pesées · écart moyen prévu − mesuré : " + Donnees.nombre(e.res.ecartMoyen, 2) + " points · écart quadratique : " + Donnees.nombre(e.res.ecartRms, 2) + " points"
                     color: Theme.texte2; font.family: Theme.police; font.pixelSize: Theme.taillePetit
                 }
                 Graphique {

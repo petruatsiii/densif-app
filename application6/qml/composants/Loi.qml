@@ -36,7 +36,7 @@ Column {
                 x: 30
                 width: parent.width - 30 - pastilles.width - 16
                 anchors.verticalCenter: parent.verticalCenter
-                text: "<b>" + (l.loi.titre || "") + "</b>" + (l.loi.intro ? "<font color='" + Theme.texte2 + "'>" + l.loi.intro.replace(/^[,:\s]+/, " · ").replace(/[:\s]+$/, "") + "</font>" : "")
+                text: "<b>" + (l.loi.titre || "") + "</b>" + (l.loi.intro ? "<font color='" + Theme.texte2 + "'>" + l.loi.intro.replace(/^([,:\s]+)?/, " · ").replace(/[:\s]+$/, "") + "</font>" : "")
                 textFormat: Text.RichText
                 wrapMode: Text.WordWrap
                 color: Theme.texte

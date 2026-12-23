@@ -65,6 +65,8 @@ QVariantMap versMap(const Synthese& s) {
   m["differe"] = nombreOuNul(s.differe_rms_mm);
   m["suivi"] = nombreOuNul(s.suivi_rms_mm);
   m["remontee"] = nombreOuNul(s.remontee_rms_log);
+  m["eauBiais"] = nombreOuNul(s.eau_biais_pts);
+  m["eau"] = nombreOuNul(s.eau_rms_pts);
   QVariantList f;
   for (int k = 0; k < N_CRITERES; ++k) {
     QVariantMap c;
@@ -355,7 +357,7 @@ QVariantMap Outils::calculer(const QString& tache, const QVariantMap& options) {
     dire("bilan d'eau sur " + std::to_string(L.size()) + " pièces");
     const auto B = bilan_eau(*m, L, av, &annuler_);
     QVariantList l;
-    double s = 0;
+    double s = 0, s2 = 0;
     int n = 0;
     for (const auto& b : B) {
       QVariantMap x;
@@ -369,12 +371,14 @@ QVariantMap Outils::calculer(const QString& tache, const QVariantMap& options) {
       if (std::isfinite(b.perte_prevue_pts) && std::isfinite(b.perte_mesuree_pts)) {
         x["ecart"] = b.perte_prevue_pts - b.perte_mesuree_pts;
         s += b.perte_prevue_pts - b.perte_mesuree_pts;
+        s2 += std::pow(b.perte_prevue_pts - b.perte_mesuree_pts, 2);
         ++n;
       }
       l << x;
     }
     r["lignes"] = l;
     r["ecartMoyen"] = n ? QVariant(s / n) : QVariant();
+    r["ecartRms"] = n ? QVariant(std::sqrt(s2 / n)) : QVariant();
     r["n"] = n;
   } else {
     throw std::runtime_error("outil inconnu : " + tache.toStdString());

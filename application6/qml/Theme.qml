@@ -39,6 +39,8 @@ QtObject {
     readonly property color alerte: sombre ? "#f2a65a" : "#b45309"
     readonly property color erreur: sombre ? "#ff8a80" : "#b3261e"
 
+    // Qt ignore linkColor en RichText : la couleur des liens est écrite dans le HTML, selon le thème
+    function liens(html) { return String(html === undefined || html === null ? "" : html).replace(/<a href/g, "<a style='color:" + eau + "' href") }
     function domaine(d) {
         switch (d) {
         case "chaleur": return chaleur

@@ -16,7 +16,9 @@ Column {
         ["eApresBiais", "biais de l'épaisseur", 2, "mm"],
         ["instantane", "retour instantané (rms)", 2, "mm"],
         ["differe", "retour différé (rms)", 2, "mm"],
-        ["suivi", "remontée sous force (rms)", 2, "mm"]
+        ["suivi", "remontée sous force (rms)", 2, "mm"],
+        ["eau", "eau perdue contre pesées (rms)", 1, "pts"],
+        ["eauBiais", "biais de l'eau perdue", 1, "pts"]
     ]
     RowLayout {
         width: t.width

@@ -54,7 +54,7 @@ def _evoluer(M, Ms, D, h, duree_s, n_pas=30):
 FACTEUR_D = 1.0        # transport transverse total / eau liée seule (réglé par config : eau.facteur_diffusion_transverse)
 
 
-def profil_demi(historique, M0: float, e0_mm: float, T_cond_C: float, n: int = 20, M_max: float = 30.0):
+def profil_demi(historique, M0: float, e0_mm: float, T_cond_C: float, n: int = 20, M_max: float = 30.0, D_transv=None):
     """Profil (%) sur la demi-épaisseur, du centre (0) vers la face ; None si moins de deux pesées."""
     if historique is None or len(historique) < 2:
         return None
@@ -64,7 +64,10 @@ def profil_demi(historique, M0: float, e0_mm: float, T_cond_C: float, n: int = 2
     M = np.full(n, Mm[0], float)
     for k in range(1, len(t)):
         d = (t[k] - t[k - 1]).total_seconds()
-        D = FACTEUR_D * diffusivite_eau_liee(T_cond_C, 0.5 * (Mm[k - 1] + Mm[k]))
+        Mmoy = 0.5 * (Mm[k - 1] + Mm[k])
+        # v6.5 : D_T(T, M) calculé (paroi et lumen en série, eau.diffusivite_transverse), la même loi que pendant
+        # l'essai ; sinon eau liée × facteur choisi par balayage (v6.3)
+        D = D_transv(T_cond_C, Mmoy / 100.0) if D_transv else FACTEUR_D * diffusivite_eau_liee(T_cond_C, Mmoy)
         lo, hi = 0.0, M_max
         for _ in range(40):
             mid = 0.5 * (lo + hi)
@@ -79,13 +82,14 @@ def profil_demi(historique, M0: float, e0_mm: float, T_cond_C: float, n: int = 2
 _CACHE: dict = {}
 
 
-def profil_couches(e, z_rel: np.ndarray, facteur_D: float = 1.0) -> np.ndarray | None:
+def profil_couches(e, z_rel: np.ndarray, facteur_D: float = 1.0, D_transv=None, cle_D=None) -> np.ndarray | None:
     """Humidité (kg/kg) de chaque couche (z_rel ∈ [0, 1]) ; None si l'histoire n'est pas connue."""
     global FACTEUR_D
     FACTEUR_D = facteur_D
-    cle = (e.code, round(e.M0_pct, 6), round(e.e0_mm, 4), facteur_D)
+    cle = (e.code, round(e.M0_pct, 6), round(e.e0_mm, 4), cle_D if D_transv else facteur_D)
     if cle not in _CACHE:
-        _CACHE[cle] = profil_demi(getattr(e, "historique_M", None), e.M0_pct, e.e0_mm, e.T_initiale_C)
+        _CACHE[cle] = profil_demi(getattr(e, "historique_M", None), e.M0_pct, e.e0_mm, e.T_initiale_C,
+                                  D_transv=D_transv)
     pd = _CACHE[cle]
     if pd is None:
         return None

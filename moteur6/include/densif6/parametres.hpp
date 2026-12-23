@@ -20,6 +20,11 @@ enum P : int {
   P_opt_memoire, P_opt_mecano, P_opt_fix_sechage, P_opt_transport_epaisseur, P_opt_contacts_elastiques,
   P_opt_recouvrance_mobilite, P_lam_ct, P_sig0_ct, P_R_reseau, P_s_fix, P_opt_C_constant, P_opt_collage_total,
   P_opt_densif, P_s_eD, P_beta_r, P_opt_hemi_liees, P_rH_ratio, P_opt_vaisseaux_couche, P_opt_ct_memoire,
+  // v6.5 (audit de cohérence)
+  P_opt_visco_mem, P_opt_caoutchouc_unique, P_opt_el_actuelle, P_opt_diff_transv, P_a_retrait, P_opt_seuil_eyring,
+  P_sig_0,
+  // v6.6 (extrapolation)
+  P_opt_mousse, P_f_rad, P_opt_courts,
   N_PARAM
 };
 
@@ -30,10 +35,11 @@ using Param = std::vector<double>;
 // Constantes du matériau : chemin « bloc.nom » → valeur (ex. « paroi.seuil_paroi_MPa »).
 using Constantes = std::map<std::string, double>;
 
-// Options de modele.json. Booléens en 0/1 ; « densification » est une chaîne.
+// Options de modele.json. Booléens en 0/1 ; « densification » et « effondrement » sont des chaînes.
 struct Options {
   std::map<std::string, double> drapeaux;
-  std::string densification = "additive";
+  std::string densification = "additive";      // additive | gibson_ashby
+  std::string effondrement = "nid_abeilles";   // nid_abeilles (v6.0–6.5) | mousse (cellules ouvertes, v6.6)
   bool get(const std::string& cle, bool defaut) const;
 };
 

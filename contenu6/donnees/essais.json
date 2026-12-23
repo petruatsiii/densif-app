@@ -1,6 +1,6 @@
 {
 "_aide": "Export de la lecture Python (densif6) ; tableaux dans courbes.bin (float64 LE) : [décalage, n].",
-"version_reference": "6.3.4",
+"version_reference": "6.6.0",
 "sources": {
 "labo1_echantillons_peuplier_resultats_final.xlsx": "80d96d3750127ccbbc1549ed36110225e5e20aada984e342238098d5db524ce0",
 "courbes_txt/B0a_1.TXT": "babe31f7df6e2ba290015d85228c35de9a03d179a3f2425e636329c3b825581c",
@@ -94,9 +94,9 @@
 "L0_mm": 83.27,
 "W0_mm": 30.97,
 "m_avant_g": 23.1,
-"m0_g": 19.50399608891727,
-"M0_pct": 17.84062935553036,
-"rho0": 370.91688629721,
+"m0_g": 19.316041157468245,
+"M0_pct": 18.987278776696304,
+"rho0": 367.3424568510878,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D8a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -146,8 +146,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D8a.1)",
-"etiquette_courte": "H2 17.8 % · 130 °C · 20 mm/min · 0 min",
+"etiquette": "H2 19.0 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D8a.1)",
+"etiquette_courte": "H2 19.0 % · 130 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "D8a_1.TXT",
 "t": [
@@ -229,9 +229,9 @@
 "L0_mm": 82.37,
 "W0_mm": 31.11,
 "m_avant_g": 22.5,
-"m0_g": 19.293192720597037,
-"M0_pct": 17.84062935553036,
-"rho0": 369.2477006951009,
+"m0_g": 19.107269246315113,
+"M0_pct": 18.987278776696304,
+"rho0": 365.68935675596873,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D8a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -281,8 +281,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D8a.2)",
-"etiquette_courte": "H2 17.8 % · 130 °C · 20 mm/min · 5 min",
+"etiquette": "H2 19.0 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D8a.2)",
+"etiquette_courte": "H2 19.0 % · 130 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "D8a_2.TXT",
 "t": [
@@ -364,9 +364,9 @@
 "L0_mm": 81.63,
 "W0_mm": 31.17,
 "m_avant_g": 22.65,
-"m0_g": 19.119865506644846,
-"M0_pct": 17.84062935553036,
-"rho0": 368.5369255253317,
+"m0_g": 18.9356123415892,
+"M0_pct": 18.987278776696304,
+"rho0": 364.985431141424,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D8a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -416,8 +416,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D8a.3)",
-"etiquette_courte": "H2 17.8 % · 130 °C · 20 mm/min · 10 min",
+"etiquette": "H2 19.0 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D8a.3)",
+"etiquette_courte": "H2 19.0 % · 130 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "D8a_3.TXT",
 "t": [
@@ -785,9 +785,9 @@
 "L0_mm": 82.65,
 "W0_mm": 30.66,
 "m_avant_g": 20.94,
-"m0_g": 19.211009174311926,
-"M0_pct": 9.000000000000014,
-"rho0": 374.7479693448849,
+"m0_g": 19.07889166682507,
+"M0_pct": 9.754803191272806,
+"rho0": 372.1707612869235,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon C7a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -817,8 +817,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 9.0 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (C7a.1)",
-"etiquette_courte": "H1 9.0 % · 130 °C · 20 mm/min · 0 min",
+"etiquette": "H1 9.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (C7a.1)",
+"etiquette_courte": "H1 9.8 % · 130 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "C7a_1.TXT",
 "t": [
@@ -900,9 +900,9 @@
 "L0_mm": 82.21,
 "W0_mm": 30.69,
 "m_avant_g": 20.95,
-"m0_g": 19.22018348623853,
-"M0_pct": 9.000000000000014,
-"rho0": 375.26663660260044,
+"m0_g": 19.08800288538611,
+"M0_pct": 9.754803191272806,
+"rho0": 372.68586157818334,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon C7a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -932,8 +932,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 9.0 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (C7a.2)",
-"etiquette_courte": "H1 9.0 % · 130 °C · 20 mm/min · 5 min",
+"etiquette": "H1 9.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (C7a.2)",
+"etiquette_courte": "H1 9.8 % · 130 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "C7a_2.TXT",
 "t": [
@@ -1015,9 +1015,9 @@
 "L0_mm": 81.47,
 "W0_mm": 30.6,
 "m_avant_g": 21.03,
-"m0_g": 19.293577981651374,
-"M0_pct": 9.000000000000014,
-"rho0": 382.74760400276716,
+"m0_g": 19.160892633874457,
+"M0_pct": 9.754803191272806,
+"rho0": 380.115381042558,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon C7a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -1047,8 +1047,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 9.0 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (C7a.3)",
-"etiquette_courte": "H1 9.0 % · 130 °C · 20 mm/min · 10 min",
+"etiquette": "H1 9.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (C7a.3)",
+"etiquette_courte": "H1 9.8 % · 130 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "C7a_3.TXT",
 "t": [
@@ -1110,9 +1110,9 @@
 "L0_mm": 83.3,
 "W0_mm": 31.15,
 "m_avant_g": 22.4,
-"m0_g": 19.354002713704205,
-"M0_pct": 16.341554148470774,
-"rho0": 365.8057429908617,
+"m0_g": 19.16749322935369,
+"M0_pct": 17.473616803358727,
+"rho0": 362.28056830183607,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D6a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -1162,8 +1162,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 16.3 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D6a.1)",
-"etiquette_courte": "H2 16.3 % · 130 °C · 20 mm/min · 0 min",
+"etiquette": "H2 17.5 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D6a.1)",
+"etiquette_courte": "H2 17.5 % · 130 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "D6a_1.TXT",
 "t": [
@@ -1245,9 +1245,9 @@
 "L0_mm": 82.09,
 "W0_mm": 31.06,
 "m_avant_g": 22.24,
-"m0_g": 19.072870141272247,
-"M0_pct": 16.341554148470774,
-"rho0": 366.86570811865226,
+"m0_g": 18.889069858315057,
+"M0_pct": 17.473616803358727,
+"rho0": 363.3303188217061,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D6a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -1297,8 +1297,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 16.3 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D6a.2)",
-"etiquette_courte": "H2 16.3 % · 130 °C · 20 mm/min · 5 min",
+"etiquette": "H2 17.5 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D6a.2)",
+"etiquette_courte": "H2 17.5 % · 130 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "D6a_2.TXT",
 "t": [
@@ -1360,9 +1360,9 @@
 "L0_mm": 82.0,
 "W0_mm": 31.5,
 "m_avant_g": 22.23,
-"m0_g": 19.051959454066566,
-"M0_pct": 16.341554148470774,
-"rho0": 361.74123473540766,
+"m0_g": 18.868360681956812,
+"M0_pct": 17.473616803358727,
+"rho0": 358.2552286540378,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D6a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -1412,8 +1412,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 16.3 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D6a.3)",
-"etiquette_courte": "H2 16.3 % · 130 °C · 20 mm/min · 10 min",
+"etiquette": "H2 17.5 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D6a.3)",
+"etiquette_courte": "H2 17.5 % · 130 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "D6a_3.TXT",
 "t": [
@@ -1801,9 +1801,9 @@
 "L0_mm": 82.83,
 "W0_mm": 30.66,
 "m_avant_g": 19.83,
-"m0_g": 18.541118428930666,
-"M0_pct": 10.322820445700872,
-"rho0": 360.71616732765193,
+"m0_g": 18.41360787856747,
+"M0_pct": 11.086783903890144,
+"rho0": 358.23545845363475,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D2a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -1833,8 +1833,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.3 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D2a.1)",
-"etiquette_courte": "H1 10.3 % · 130 °C · 20 mm/min · 0 min",
+"etiquette": "H1 11.1 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D2a.1)",
+"etiquette_courte": "H1 11.1 % · 130 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "D2a_1.TXT",
 "t": [
@@ -1916,9 +1916,9 @@
 "L0_mm": 82.41,
 "W0_mm": 30.7,
 "m_avant_g": 20.56,
-"m0_g": 18.447103340917252,
-"M0_pct": 10.322820445700872,
-"rho0": 360.4242540603579,
+"m0_g": 18.32023934894054,
+"M0_pct": 11.086783903890144,
+"rho0": 357.94555272550366,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D2a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -1948,8 +1948,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.3 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D2a.2)",
-"etiquette_courte": "H1 10.3 % · 130 °C · 20 mm/min · 5 min",
+"etiquette": "H1 11.1 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D2a.2)",
+"etiquette_courte": "H1 11.1 % · 130 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "D2a_2.TXT",
 "t": [
@@ -2031,9 +2031,9 @@
 "L0_mm": 81.32,
 "W0_mm": 30.67,
 "m_avant_g": 20.49,
-"m0_g": 18.203111802977684,
-"M0_pct": 10.322820445700872,
-"rho0": 361.31261181949645,
+"m0_g": 18.07792578395637,
+"M0_pct": 11.086783903890144,
+"rho0": 358.82780109122984,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D2a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -2063,8 +2063,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.3 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D2a.3)",
-"etiquette_courte": "H1 10.3 % · 130 °C · 20 mm/min · 10 min",
+"etiquette": "H1 11.1 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D2a.3)",
+"etiquette_courte": "H1 11.1 % · 130 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "D2a_3.TXT",
 "t": [
@@ -2146,9 +2146,9 @@
 "L0_mm": 82.65,
 "W0_mm": 31.05,
 "m_avant_g": 22.84,
-"m0_g": 19.485433526011562,
-"M0_pct": 15.821943764161592,
-"rho0": 372.01684527942234,
+"m0_g": 19.297657477147553,
+"M0_pct": 16.94895034501415,
+"rho0": 368.4318158150191,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D7a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -2198,8 +2198,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 15.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D7a.1)",
-"etiquette_courte": "H2 15.8 % · 130 °C · 20 mm/min · 0 min",
+"etiquette": "H2 16.9 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D7a.1)",
+"etiquette_courte": "H2 16.9 % · 130 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "D7a_1.TXT",
 "t": [
@@ -2281,9 +2281,9 @@
 "L0_mm": 82.58,
 "W0_mm": 30.96,
 "m_avant_g": 22.74,
-"m0_g": 19.468930436515848,
-"M0_pct": 15.821943764161592,
-"rho0": 373.0982895970952,
+"m0_g": 19.281313423627886,
+"M0_pct": 16.94895034501415,
+"rho0": 369.50283853541157,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D7a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -2333,8 +2333,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 15.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D7a.2)",
-"etiquette_courte": "H2 15.8 % · 130 °C · 20 mm/min · 5 min",
+"etiquette": "H2 16.9 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D7a.2)",
+"etiquette_courte": "H2 16.9 % · 130 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "D7a_2.TXT",
 "t": [
@@ -2396,9 +2396,9 @@
 "L0_mm": 81.88,
 "W0_mm": 30.87,
 "m_avant_g": 21.9,
-"m0_g": 19.303899541558703,
-"M0_pct": 15.821943764161592,
-"rho0": 374.1860397125386,
+"m0_g": 19.117872888431236,
+"M0_pct": 16.94895034501415,
+"rho0": 370.58010628624373,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon D7a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -2448,8 +2448,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 15.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D7a.3)",
-"etiquette_courte": "H2 15.8 % · 130 °C · 20 mm/min · 10 min",
+"etiquette": "H2 16.9 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D7a.3)",
+"etiquette_courte": "H2 16.9 % · 130 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "D7a_3.TXT",
 "t": [
@@ -2797,9 +2797,9 @@
 "L0_mm": 81.78,
 "W0_mm": 30.55,
 "m_avant_g": 18.64,
-"m0_g": 17.010971373817224,
-"M0_pct": 10.06023525382397,
-"rho0": 336.73607208886995,
+"m0_g": 16.893983915352823,
+"M0_pct": 10.822380362097558,
+"rho0": 334.4202785706,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon B6a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -2829,8 +2829,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.1 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B6a.3)",
-"etiquette_courte": "H1 10.1 % · 130 °C · 20 mm/min · 0 min",
+"etiquette": "H1 10.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B6a.3)",
+"etiquette_courte": "H1 10.8 % · 130 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "B6a_3.TXT",
 "t": [
@@ -2912,9 +2912,9 @@
 "L0_mm": 81.59,
 "W0_mm": 30.63,
 "m_avant_g": 18.74,
-"m0_g": 16.97144967461173,
-"M0_pct": 10.06023525382397,
-"rho0": 336.6891432403557,
+"m0_g": 16.854734013862032,
+"M0_pct": 10.822380362097558,
+"rho0": 334.37367246007625,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon B6a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -2944,8 +2944,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.1 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B6a.2)",
-"etiquette_courte": "H1 10.1 % · 130 °C · 20 mm/min · 5 min",
+"etiquette": "H1 10.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B6a.2)",
+"etiquette_courte": "H1 10.8 % · 130 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "B6a_2.TXT",
 "t": [
@@ -3027,9 +3027,9 @@
 "L0_mm": 82.9,
 "W0_mm": 30.67,
 "m_avant_g": 19.0,
-"m0_g": 17.24394139018645,
-"M0_pct": 10.06023525382397,
-"rho0": 336.083405830746,
+"m0_g": 17.125351755719603,
+"M0_pct": 10.822380362097558,
+"rho0": 333.7721008137547,
 "T_excel_C": 140.0,
 "M0_source": "moyenne de l'échantillon B6a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -3059,8 +3059,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.1 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B6a.1)",
-"etiquette_courte": "H1 10.1 % · 130 °C · 20 mm/min · 10 min",
+"etiquette": "H1 10.8 % · 130 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B6a.1)",
+"etiquette_courte": "H1 10.8 % · 130 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "B6a_1.TXT",
 "t": [
@@ -3142,9 +3142,9 @@
 "L0_mm": 83.07,
 "W0_mm": 30.83,
 "m_avant_g": 20.47,
-"m0_g": 17.507967427750277,
-"M0_pct": 17.292053524178474,
-"rho0": 335.76870919468826,
+"m0_g": 17.222625857257892,
+"M0_pct": 19.235328552983784,
+"rho0": 330.2964137269713,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B5a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -3192,8 +3192,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B5a.1)",
-"etiquette_courte": "H2 17.3 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H2 19.2 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B5a.1)",
+"etiquette_courte": "H2 19.2 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "B5a_1.TXT",
 "t": [
@@ -3275,9 +3275,9 @@
 "L0_mm": 82.38,
 "W0_mm": 30.83,
 "m_avant_g": 20.51,
-"m0_g": 17.36254191282133,
-"M0_pct": 17.292053524178474,
-"rho0": 335.76870919468826,
+"m0_g": 17.079570460104794,
+"M0_pct": 19.235328552983784,
+"rho0": 330.29641372697137,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B5a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -3325,8 +3325,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B5a.2)",
-"etiquette_courte": "H2 17.3 % · 170 °C · 20 mm/min · 5 min",
+"etiquette": "H2 19.2 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B5a.2)",
+"etiquette_courte": "H2 19.2 % · 170 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "B5a_2.TXT",
 "t": [
@@ -3408,9 +3408,9 @@
 "L0_mm": 81.63,
 "W0_mm": 30.62,
 "m_avant_g": 20.1,
-"m0_g": 17.204470700942036,
-"M0_pct": 17.292053524178474,
-"rho0": 338.0714991663042,
+"m0_g": 16.924075463199248,
+"M0_pct": 19.235328552983784,
+"rho0": 332.56167325939,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B5a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -3458,8 +3458,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B5a.3)",
-"etiquette_courte": "H2 17.3 % · 170 °C · 20 mm/min · 10 min",
+"etiquette": "H2 19.2 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B5a.3)",
+"etiquette_courte": "H2 19.2 % · 170 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "B5a_3.TXT",
 "t": [
@@ -3821,9 +3821,9 @@
 "L0_mm": 83.11,
 "W0_mm": 30.7,
 "m_avant_g": 19.39,
-"m0_g": 17.49614343329473,
-"M0_pct": 11.639185025335701,
-"rho0": 338.46302496886165,
+"m0_g": 17.41378880961271,
+"M0_pct": 12.16715760909953,
+"rho0": 336.86987416063585,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B4a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -3851,8 +3851,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 11.6 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B4a.1)",
-"etiquette_courte": "H1 11.6 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H1 12.2 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B4a.1)",
+"etiquette_courte": "H1 12.2 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "B4a_1.TXT",
 "t": [
@@ -3934,9 +3934,9 @@
 "L0_mm": 81.57,
 "W0_mm": 30.7,
 "m_avant_g": 19.28,
-"m0_g": 17.17194585313261,
-"M0_pct": 11.639185025335701,
-"rho0": 339.3003901963948,
+"m0_g": 17.091117232584633,
+"M0_pct": 12.16715760909953,
+"rho0": 337.70329789680767,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B4a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -3964,8 +3964,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 11.6 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B4a.2)",
-"etiquette_courte": "H1 11.6 % · 170 °C · 20 mm/min · 5 min",
+"etiquette": "H1 12.2 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B4a.2)",
+"etiquette_courte": "H1 12.2 % · 170 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "B4a_2.TXT",
 "t": [
@@ -4047,9 +4047,9 @@
 "L0_mm": 81.82,
 "W0_mm": 30.68,
 "m_avant_g": 19.26,
-"m0_g": 17.224575330431655,
-"M0_pct": 11.639185025335701,
-"rho0": 338.3496582335287,
+"m0_g": 17.14349898210218,
+"M0_pct": 12.16715760909953,
+"rho0": 336.75704104431804,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B4a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -4077,8 +4077,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 11.6 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B4a.3)",
-"etiquette_courte": "H1 11.6 % · 170 °C · 20 mm/min · 10 min",
+"etiquette": "H1 12.2 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B4a.3)",
+"etiquette_courte": "H1 12.2 % · 170 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "B4a_3.TXT",
 "t": [
@@ -4160,9 +4160,9 @@
 "L0_mm": 83.43,
 "W0_mm": 31.0,
 "m_avant_g": 23.19,
-"m0_g": 19.395891729924088,
-"M0_pct": 18.71571308753698,
-"rho0": 367.6170505576735,
+"m0_g": 19.144407010414866,
+"M0_pct": 20.2751861906169,
+"rho0": 362.85057360814136,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D9a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -4210,8 +4210,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 18.7 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D9a.1)",
-"etiquette_courte": "H2 18.7 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H2 20.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D9a.1)",
+"etiquette_courte": "H2 20.3 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "D9a_1.TXT",
 "t": [
@@ -4293,9 +4293,9 @@
 "L0_mm": 82.83,
 "W0_mm": 30.92,
 "m_avant_g": 22.76,
-"m0_g": 19.256403116260486,
-"M0_pct": 18.71571308753698,
-"rho0": 368.5681942848604,
+"m0_g": 19.006726988764992,
+"M0_pct": 20.2751861906169,
+"rho0": 363.78938492407457,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D9a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -4343,8 +4343,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 18.7 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D9a.2)",
-"etiquette_courte": "H2 18.7 % · 170 °C · 20 mm/min · 5 min",
+"etiquette": "H2 20.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D9a.2)",
+"etiquette_courte": "H2 20.3 % · 170 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "D9a_2.TXT",
 "t": [
@@ -4426,9 +4426,9 @@
 "L0_mm": 81.13,
 "W0_mm": 31.31,
 "m_avant_g": 22.33,
-"m0_g": 18.86118537754694,
-"M0_pct": 18.71571308753698,
-"rho0": 363.97727777987484,
+"m0_g": 18.61663359409035,
+"M0_pct": 20.2751861906169,
+"rho0": 359.2579936714272,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D9a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -4476,8 +4476,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 18.7 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D9a.3)",
-"etiquette_courte": "H2 18.7 % · 170 °C · 20 mm/min · 10 min",
+"etiquette": "H2 20.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D9a.3)",
+"etiquette_courte": "H2 20.3 % · 170 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "D9a_3.TXT",
 "t": [
@@ -4839,9 +4839,9 @@
 "L0_mm": 81.63,
 "W0_mm": 30.83,
 "m_avant_g": 20.67,
-"m0_g": 18.189966467065865,
-"M0_pct": 11.730844131588768,
-"rho0": 356.0512700944243,
+"m0_g": 18.189234181566842,
+"M0_pct": 11.735342335093902,
+"rho0": 356.0369363031844,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D3a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -4952,9 +4952,9 @@
 "L0_mm": 82.08,
 "W0_mm": 30.72,
 "m_avant_g": 20.39,
-"m0_g": 18.290241916167666,
-"M0_pct": 11.730844131588768,
-"rho0": 358.03167439389074,
+"m0_g": 18.289505593813633,
+"M0_pct": 11.735342335093902,
+"rho0": 358.0172608762065,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D3a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -5045,9 +5045,9 @@
 "L0_mm": 82.84,
 "W0_mm": 30.72,
 "m_avant_g": 20.32,
-"m0_g": 18.459596007984032,
-"M0_pct": 11.730844131588768,
-"rho0": 358.73994674679653,
+"m0_g": 18.458852867830423,
+"M0_pct": 11.735342335093902,
+"rho0": 358.7255047157241,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D3a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -5158,9 +5158,9 @@
 "L0_mm": 81.88,
 "W0_mm": 30.8,
 "m_avant_g": 21.5,
-"m0_g": 17.804120534823383,
-"M0_pct": 17.530909932631776,
-"rho0": 346.91858134829045,
+"m0_g": 17.25757952460124,
+"M0_pct": 21.25306935570374,
+"rho0": 336.26906729090825,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B0a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -5208,8 +5208,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B0a.3)",
-"etiquette_courte": "H2 17.5 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H2 21.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B0a.3)",
+"etiquette_courte": "H2 21.3 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "B0a_3.TXT",
 "t": [
@@ -5291,9 +5291,9 @@
 "L0_mm": 82.31,
 "W0_mm": 30.44,
 "m_avant_g": 20.95,
-"m0_g": 17.897620435042906,
-"M0_pct": 17.530909932631776,
-"rho0": 351.02142922231764,
+"m0_g": 17.348209216779782,
+"M0_pct": 21.25306935570374,
+"rho0": 340.2459682181333,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B0a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -5341,8 +5341,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B0a.2)",
-"etiquette_courte": "H2 17.5 % · 170 °C · 20 mm/min · 5 min",
+"etiquette": "H2 21.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B0a.2)",
+"etiquette_courte": "H2 21.3 % · 170 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "B0a_2.TXT",
 "t": [
@@ -5404,9 +5404,9 @@
 "L0_mm": 83.02,
 "W0_mm": 30.51,
 "m_avant_g": 20.72,
-"m0_g": 18.052003991219316,
-"M0_pct": 17.530909932631776,
-"rho0": 350.2160703221025,
+"m0_g": 17.497853592237362,
+"M0_pct": 21.25306935570374,
+"rho0": 339.4653317784325,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B0a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -5454,8 +5454,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 17.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B0a.1)",
-"etiquette_courte": "H2 17.5 % · 170 °C · 20 mm/min · 10 min",
+"etiquette": "H2 21.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (B0a.1)",
+"etiquette_courte": "H2 21.3 % · 170 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "B0a_1.TXT",
 "t": [
@@ -5837,9 +5837,9 @@
 "L0_mm": 83.27,
 "W0_mm": 30.72,
 "m_avant_g": 20.64,
-"m0_g": 19.26556981252748,
-"M0_pct": 9.528002193486698,
-"rho0": 372.83846654242114,
+"m0_g": 19.13559464757159,
+"M0_pct": 10.271951906812923,
+"rho0": 370.323111862424,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D1b (3 pièces)",
 "M0_incertitude_pct": null,
@@ -5867,8 +5867,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 9.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D1b.1)",
-"etiquette_courte": "H1 9.5 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H1 10.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (D1b.1)",
+"etiquette_courte": "H1 10.3 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "D1b_1.TXT",
 "t": [
@@ -5950,9 +5950,9 @@
 "L0_mm": 81.17,
 "W0_mm": 30.73,
 "m_avant_g": 20.86,
-"m0_g": 18.779708198425073,
-"M0_pct": 9.528002193486698,
-"rho0": 371.79685011566323,
+"m0_g": 18.653010898803725,
+"M0_pct": 10.271951906812923,
+"rho0": 369.2885227007927,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D1b (3 pièces)",
 "M0_incertitude_pct": null,
@@ -5980,8 +5980,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 9.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D1b.2)",
-"etiquette_courte": "H1 9.5 % · 170 °C · 20 mm/min · 5 min",
+"etiquette": "H1 10.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (D1b.2)",
+"etiquette_courte": "H1 10.3 % · 170 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "D1b_2.TXT",
 "t": [
@@ -6043,9 +6043,9 @@
 "L0_mm": 81.61,
 "W0_mm": 30.66,
 "m_avant_g": 20.84,
-"m0_g": 18.881507774713196,
-"M0_pct": 9.528002193486698,
-"rho0": 373.19858816892236,
+"m0_g": 18.754123684259845,
+"M0_pct": 10.271951906812923,
+"rho0": 370.68080392840534,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D1b (3 pièces)",
 "M0_incertitude_pct": null,
@@ -6073,8 +6073,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 9.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D1b.3)",
-"etiquette_courte": "H1 9.5 % · 170 °C · 20 mm/min · 10 min",
+"etiquette": "H1 10.3 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D1b.3)",
+"etiquette_courte": "H1 10.3 % · 170 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "D1b_3.TXT",
 "t": [
@@ -6156,9 +6156,9 @@
 "L0_mm": 81.7,
 "W0_mm": 30.9,
 "m_avant_g": 19.84,
-"m0_g": 17.036084000000002,
-"M0_pct": 16.390233995336416,
-"rho0": 331.44499335584095,
+"m0_g": 16.871911694705126,
+"M0_pct": 17.522770329960608,
+"rho0": 328.25094426347476,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B3a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -6206,8 +6206,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 16.4 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B3a.1)",
-"etiquette_courte": "H2 16.4 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H2 17.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B3a.1)",
+"etiquette_courte": "H2 17.5 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "B3a_1.TXT",
 "t": [
@@ -6289,9 +6289,9 @@
 "L0_mm": 81.77,
 "W0_mm": 30.82,
 "m_avant_g": 20.39,
-"m0_g": 17.0506804,
-"M0_pct": 16.390233995336416,
-"rho0": 332.3053307818132,
+"m0_g": 16.886367432999243,
+"M0_pct": 17.522770329960608,
+"rho0": 329.10299084170566,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B3a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -6339,8 +6339,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 16.4 % · 170 °C (pièce à 95 °C) · 2 mm/min · maintien 0 min (B3a.2)",
-"etiquette_courte": "H2 16.4 % · 170 °C · 2 mm/min · 0 min",
+"etiquette": "H2 17.5 % · 170 °C (pièce à 95 °C) · 2 mm/min · maintien 0 min (B3a.2)",
+"etiquette_courte": "H2 17.5 % · 170 °C · 2 mm/min · 0 min",
 "courbe": {
 "fichier": "B3a_2.TXT",
 "t": [
@@ -6422,9 +6422,9 @@
 "L0_mm": 83.47,
 "W0_mm": 31.09,
 "m_avant_g": 19.69,
-"m0_g": 17.4051644,
-"M0_pct": 16.390233995336416,
-"rho0": 329.41943694742616,
+"m0_g": 17.237435362999225,
+"M0_pct": 17.522770329960608,
+"rho0": 326.24490761471105,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B3a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -6476,8 +6476,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 16.4 % · 170 °C (pièce à 95 °C) · 200 mm/min · maintien 0 min (B3a.3)",
-"etiquette_courte": "H2 16.4 % · 170 °C · 200 mm/min · 0 min",
+"etiquette": "H2 17.5 % · 170 °C (pièce à 95 °C) · 200 mm/min · maintien 0 min (B3a.3)",
+"etiquette_courte": "H2 17.5 % · 170 °C · 200 mm/min · 0 min",
 "courbe": {
 "fichier": "B3a_3.TXT",
 "t": [
@@ -6859,9 +6859,9 @@
 "L0_mm": 83.13,
 "W0_mm": 30.56,
 "m_avant_g": 21.0,
-"m0_g": 18.67119334985213,
-"M0_pct": 10.690079139569871,
-"rho0": 363.8392740333249,
+"m0_g": 18.54278825125449,
+"M0_pct": 11.456585790733046,
+"rho0": 361.33708700218295,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B1a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -6889,8 +6889,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.7 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B1a.1)",
-"etiquette_courte": "H1 10.7 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H1 11.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (B1a.1)",
+"etiquette_courte": "H1 11.5 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "B1a_1.TXT",
 "t": [
@@ -6972,9 +6972,9 @@
 "L0_mm": 81.93,
 "W0_mm": 30.61,
 "m_avant_g": 20.36,
-"m0_g": 18.40167052993366,
-"M0_pct": 10.690079139569871,
-"rho0": 361.99053698310286,
+"m0_g": 18.275118987432705,
+"M0_pct": 11.456585790733046,
+"rho0": 359.50106404359764,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B1a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -7002,8 +7002,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.7 % · 170 °C (pièce à 95 °C) · 2 mm/min · maintien 0 min (B1a.2)",
-"etiquette_courte": "H1 10.7 % · 170 °C · 2 mm/min · 0 min",
+"etiquette": "H1 11.5 % · 170 °C (pièce à 95 °C) · 2 mm/min · maintien 0 min (B1a.2)",
+"etiquette_courte": "H1 11.5 % · 170 °C · 2 mm/min · 0 min",
 "courbe": {
 "fichier": "B1a_2.TXT",
 "t": [
@@ -7085,9 +7085,9 @@
 "L0_mm": 80.91,
 "W0_mm": 30.56,
 "m_avant_g": 19.8,
-"m0_g": 18.172576133002956,
-"M0_pct": 10.690079139569871,
-"rho0": 362.4040106249093,
+"m0_g": 18.047600113184178,
+"M0_pct": 11.456585790733046,
+"rho0": 359.911694154048,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B1a (3 pièces)",
 "M0_incertitude_pct": null,
@@ -7115,8 +7115,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.7 % · 170 °C (pièce à 95 °C) · 200 mm/min · maintien 0 min (B1a.3)",
-"etiquette_courte": "H1 10.7 % · 170 °C · 200 mm/min · 0 min",
+"etiquette": "H1 11.5 % · 170 °C (pièce à 95 °C) · 200 mm/min · maintien 0 min (B1a.3)",
+"etiquette_courte": "H1 11.5 % · 170 °C · 200 mm/min · 0 min",
 "courbe": {
 "fichier": "B1a_3.TXT",
 "t": [
@@ -7307,9 +7307,9 @@
 "L0_mm": 81.59,
 "W0_mm": 30.45,
 "m_avant_g": 21.29,
-"m0_g": 19.22018348623853,
-"M0_pct": 10.768973747016721,
-"rho0": 382.79564280396045,
+"m0_g": 19.08800288538611,
+"M0_pct": 11.536026727551207,
+"rho0": 380.16308947242004,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon C9a (1 pièces)",
 "M0_incertitude_pct": null,
@@ -7337,8 +7337,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.8 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (C9a.2)",
-"etiquette_courte": "H1 10.8 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H1 11.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (C9a.2)",
+"etiquette_courte": "H1 11.5 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "C9a_2.TXT",
 "t": [
@@ -7420,9 +7420,9 @@
 "L0_mm": 81.53,
 "W0_mm": 31.19,
 "m_avant_g": 22.43,
-"m0_g": 19.38311887108347,
-"M0_pct": 15.719251113204438,
-"rho0": 373.8295399782893,
+"m0_g": 19.196328801906166,
+"M0_pct": 16.845258442190957,
+"rho0": 370.22704204710044,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon C9a (1 pièces)",
 "M0_incertitude_pct": null,
@@ -7450,8 +7450,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 15.7 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (C9a.3)",
-"etiquette_courte": "H2 15.7 % · 170 °C · 20 mm/min · 0 min",
+"etiquette": "H2 16.8 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 0 min (C9a.3)",
+"etiquette_courte": "H2 16.8 % · 170 °C · 20 mm/min · 0 min",
 "courbe": {
 "fichier": "C9a_3.TXT",
 "t": [
@@ -7605,9 +7605,9 @@
 "L0_mm": 82.71,
 "W0_mm": 30.2,
 "m_avant_g": 20.5,
-"m0_g": 18.484306610183037,
-"M0_pct": 10.904890469121057,
-"rho0": 368.16469748195175,
+"m0_g": 18.104738154613468,
+"M0_pct": 13.230027548209367,
+"rho0": 360.6045704744568,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B11a (1 pièces)",
 "M0_incertitude_pct": null,
@@ -7655,8 +7655,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 10.9 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B11a.2)",
-"etiquette_courte": "H1 10.9 % · 170 °C · 20 mm/min · 5 min",
+"etiquette": "H1 13.2 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B11a.2)",
+"etiquette_courte": "H1 13.2 % · 170 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "B11a_2.TXT",
 "t": [
@@ -7738,9 +7738,9 @@
 "L0_mm": 80.58,
 "W0_mm": 30.81,
 "m_avant_g": 20.27,
-"m0_g": 18.008287107345534,
-"M0_pct": 12.559289393669864,
-"rho0": 355.91743670885177,
+"m0_g": 17.625935162094766,
+"M0_pct": 15.000990379173729,
+"rho0": 348.36059782333734,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon B11a (1 pièces)",
 "M0_incertitude_pct": null,
@@ -7788,8 +7788,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H2 12.6 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B11a.3)",
-"etiquette_courte": "H2 12.6 % · 170 °C · 20 mm/min · 5 min",
+"etiquette": "H2 15.0 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 5 min (B11a.3)",
+"etiquette_courte": "H2 15.0 % · 170 °C · 20 mm/min · 5 min",
 "courbe": {
 "fichier": "B11a_3.TXT",
 "t": [
@@ -7945,9 +7945,9 @@
 "L0_mm": 76.57,
 "W0_mm": 30.0,
 "m_avant_g": 22.35,
-"m0_g": 20.597185835035855,
-"M0_pct": 8.509969172500282,
-"rho0": 441.2698773186942,
+"m0_g": 20.548628428927685,
+"M0_pct": 8.766383495145625,
+"rho0": 440.22959342710453,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D11b (1 pièces)",
 "M0_incertitude_pct": null,
@@ -7999,8 +7999,8 @@
 ]
 ],
 "utilisable": true,
-"etiquette": "H1 8.5 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D11b.2)",
-"etiquette_courte": "H1 8.5 % · 170 °C · 20 mm/min · 10 min",
+"etiquette": "H1 8.8 % · 170 °C (pièce à 95 °C) · 20 mm/min · maintien 10 min (D11b.2)",
+"etiquette_courte": "H1 8.8 % · 170 °C · 20 mm/min · 10 min",
 "courbe": {
 "fichier": "D11b_2.TXT",
 "t": [
@@ -8083,7 +8083,7 @@
 "W0_mm": 30.65,
 "m_avant_g": 26.95,
 "m0_g": 22.383333333333336,
-"M0_pct": 20.402084884586728,
+"M0_pct": 20.402084884586724,
 "rho0": 421.9445934456582,
 "T_excel_C": 170.0,
 "M0_source": "moyenne de l'échantillon D11b (1 pièces)",

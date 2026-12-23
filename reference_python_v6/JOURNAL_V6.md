@@ -469,3 +469,199 @@ simple. Modèle par défaut et constantes de la 6.3 rétablis ; `contact_memoire
 (code, tests, validation `resultats/v6.3.4_2026-12-14_134306_valider_contact01`). Conclusion à retenir : la reprise
 élastique rapide à l'ouverture ne s'explique pas par la seule élasticité des contacts ; il faut des essais de
 charge–décharge pour en trouver l'origine.
+
+## Livraison 6.5.0 — 22/12/2026 : cohérence physique d'abord
+
+Demande : auditer le code et privilégier la cohérence du modèle. Hors du champ (choix de l'utilisateur) : chaleur
+dégagée par l'écrasement, élargissement de la pièce. Règle : une correction physiquement certaine est gardée même si
+l'écart monte un peu, tant que la courbe reste au niveau de la dispersion entre planches (0.073) ; un mécanisme
+incertain doit améliorer la prévision ou il est retiré. Aucune donnée modifiée.
+
+### E1 — Tests de cohérence sans mesure (`outils/coherence_v6.py`)
+
+Neuf règles qu'un modèle physique doit respecter. La 6.3.4 en respectait 6 : deux modules caoutchoutiques pour la même
+paroi (627 et 1113 MPa), plateau qui montait légèrement avec la température des plateaux, couche plus mince que sa
+matière (−0.0155 h0). La 6.5.0 en respecte 9. Le test « température des plateaux » tolère 2 % (couches en série : le
+cœur encore froid domine). Dernière correction : une couche déjà pleine qui reprend de l'eau gonfle et repousse ;
+sans effet sur les 54 pièces.
+
+### E2 — Corrections retenues
+
+| Correction | Pourquoi |
+|---|---|
+| Un seul rapport caoutchouc/vitreux pour la matrice | une paroi n'a qu'un module caoutchoutique ; le rapport propre des hémicelluloses (0.01) en donnait deux |
+| Seuil de paroi par la loi d'Eyring complète, avec le même V* que la vitesse et la relaxation | la rampe linéaire de la 6.3 avait sa propre constante (195 MPa) sans lien avec V* ; σ_0 déduit de la Tg sèche de la lignine (laissé libre : annulation entre 185 et 211 °C) |
+| Un facteur commun f sur la sensibilité à l'eau de la lignine et des hémicelluloses | la 6.3 ne corrigeait que la lignine |
+| Diffusion en travers du fil par la loi de Siau, calculée | remplace le facteur 10 choisi par balayage et le facteur 1/50 supposé ; vaut environ 30 fois l'eau liée seule, dans la zone plate du balayage (3 à 30) |
+| Humidité qui migre d'une couche à l'autre pendant l'essai | absente jusque-là |
+| Diffusion de la vapeur le long des vaisseaux | inactive par erreur (fraction de vaisseaux nulle) |
+| Fermeture des vaisseaux avec le ε_D de chaque couche | la 6.3 prenait celui de la couche 0 |
+| Isotherme prolongée au-delà de 100 °C | figée, elle surestime l'eau retenue (tremble à 160 °C : 0.39–0.74 % mesuré, 1.68 % figée, 0.34 % prolongée) |
+| Retrait radial au séchage, retiré de ε_D | absent jusque-là |
+| Déformation élastique sur l'épaisseur actuelle ; t/l exact de l'hexagone | approximations de la 6.3 |
+| Raccord flambement/charnières d'exposant 2 | forme de l'écrasement des tubes au lieu d'un raccord numérique d'exposant 4 |
+| Bilan de masse sur H1 et H2 | 11 des 16 pièces séchées à fond perdaient plus d'eau qu'elles n'en contenaient |
+| Mécanosorption et spectre de fixation retirés | non identifiables avec ces essais |
+
+### E3 — Calibration
+
+V* gouvernant à la fois le seuil, la vitesse et la relaxation, la calibration par étapes n'avait plus de sens : les
+6 constantes sont ajustées ensemble (étape « ensemble », échelles 0.04 / 0.05 / 0.30 mm). Le séchage est résolu par
+fausse position au lieu de 45 bissections : deux fois plus rapide, résultat identique à 4·10⁻¹² près.
+
+| Validation croisée (pièces jamais vues) | 6.3.4 | 7 constantes, n = 4 | 7 constantes, n = 2 | **6.5.0 (6 constantes)** | v5 | plancher |
+|---|---|---|---|---|---|---|
+| Courbe (log10) | 0.068 | 0.075 | 0.074 | **0.074** | 0.066 | 0.073 |
+| Maintiens | 0.042 | 0.043 | 0.045 | **0.047** | 0.024 | 0.012 |
+| Épaisseur après sortie (mm) | 0.41 | 0.32 | 0.29 | **0.28** | 0.40 | 0.30 |
+| Recouvrance pendant la remontée (mm) | 0.55 | 1.07 | 1.07 | **1.27** | 0.27 | 0.17 |
+| Recouvrance pendant le suivi (mm) | 0.74 | 0.98 | 1.10 | **1.29** | 0.36 | 0.35 |
+| Autres planches, courbe / épaisseur | 0.223 / 0.65 | 0.215 / 0.58 | 0.214 / 0.63 | **0.214 / 0.65** | | |
+| Autres vitesses, courbe / épaisseur | 0.125 / 0.84 | | | **0.120 / 0.49** | | |
+| Eau perdue contre pesées (points, biais / RMS) | −2.75 / 3.39 | | | **−1.25 / 2.41** | | |
+| Épaisseur dans ± 0.25 mm / ± 0.50 mm | 54 % / 72 % | | | **74 % / 94 %** | | |
+
+| Extrapolation : courbe / épaisseur (mm) | 6.3.4 | 6.5.0 |
+|---|---|---|
+| Plateaux 170 °C depuis 130 °C | 0.069 / 0.26 | 0.080 / 0.23 |
+| Plateaux 130 °C depuis 170 °C | 0.075 / 0.61 | 0.097 / 0.36 |
+| Planches denses depuis légères | 0.085 / 0.51 | 0.087 / 0.32 |
+| Planches légères depuis denses | 0.086 / 0.40 | 0.085 / 0.23 |
+| H0 depuis H1 et H2 | 0.069 / 0.57 | 0.063 / 0.34 |
+| H2 depuis H0 et H1 | 0.089 / 0.24 | 0.124 / 0.21 |
+| H0 et H1 depuis H2 | 0.110 / 0.96, une constante en butée | 0.107 / 0.33, aucune butée |
+
+Bilan honnête : la courbe perd 0.006 et passe tout juste au-dessus de la limite fixée (0.073) ; elle s'extrapole moins
+bien en température et vers H2. L'épaisseur est meilleure partout, l'eau aussi, avec 6 constantes au lieu de 9. Le
+déroulement de l'ouverture est nettement moins bon : sans maintien, H0 et H1 reviennent trop tard (0.1 à 1.3 mm pendant
+la remontée contre 1.8 à 2.9 mm) et H2 trop tôt (5 mm contre 3.3 mm). Constantes écrites : pli « autres phases » (54
+pièces) de `2026-12-22_172220_valider`.
+
+Identifiabilité : incertitudes 0.3 à 3 % ; r et f_m se compensent (−0.93), les autres paires ne dépassent pas 0.70. Entre
+plis : 1 à 3 % pour V*, f et k_c, 16 % pour τ_180, 21–22 % pour r et f_m. Maillage : 40 couches à 0.003 au plus.
+
+### E4 — Testé le 22/12 et non retenu (en échantillon, 54 pièces, chaque variante recalibrée)
+
+- Viscoélasticité à mémoire (éléments de Maxwell par constituant) : courbe 0.075 → 0.083, autres vitesses 0.132 →
+  0.150. L'écoulement d'Eyring décrit déjà cette relaxation : elle serait comptée deux fois. Option gardée, désactivée.
+- Échanges de chaleur et d'eau par les bords latéraux : eau mieux prévue, courbe 0.077 → 0.084. Code retiré.
+- Refroidissement pendant 10 s de transfert vers la presse : aucun effet. Code retiré.
+- Seuil à déformation constante (2.7 %) : étape intermédiaire, remplacée par la loi d'Eyring.
+- Recouvrance au rythme WLF : courbe 0.103, maintiens 0.129.
+- Contacts non fixés (`contact_memoire`) : gains négligeables. Raccord d'exposant 1 : recouvrance 1.58 mm.
+- Perméabilité 10⁻¹² et 10⁻¹³ m² : biais d'eau −4.0 et −6.5 points contre −1.5 à 10⁻¹¹ : les pesées confirment la
+  valeur publiée.
+
+### E5 — Corrections de texte
+
+- Les k de Kwei publiés (10 et 13) viennent d'essais sur du BOIS (Kelley et al. 1987), pas sur des polymères isolés :
+  textes corrigés ; `lignine_k_isolee` s'appelle `lignine_k_publie`.
+- La constante « fixation » décrit le relâchement de la contrainte stockée (Yan et al. 2011 : essais de relaxation), 40
+  fois plus rapide que la fixation permanente d'Inoue et al. 1993 : le modèle ne prévoit pas la reprise dans l'eau.
+- Constantes inutilisées par défaut marquées « inactive » dans `config/materiau_v6.json`.
+- `valider` et `tout` affichent maintenant l'eau perdue contre les pesées. `tests/test_v65.py` ajoute 7 tests (41 au
+  total).
+
+À faire en priorité : masses à l'étuve et délai pesée–presse ; DMA à 9 et 17 % ; charge–décharge du bois densifié (loi
+d'ouverture). Le dépôt de l'application (v2.0.0) contient toujours le modèle 6.3.4.
+
+## Livraison 6.6.0 — 22–23/12/2026 : lire les sources, puis extrapoler
+
+Demande : lire les articles avant de justifier, dire ce qui est déduit, et viser l'extrapolation, qui prouve qu'un modèle
+physique tient. Confirmé par l'utilisateur : cernes parallèles aux plateaux (compression radiale) ; passage de la pesée à
+la presse considéré instantané ; masses à l'étuve pas encore disponibles. Aucune donnée modifiée.
+
+### F1 — Ce que les textes disent vraiment (corrections de nos justifications)
+
+- Module en radial : l'exposant 2 (E* ∝ ρr²) était attribué au chapitre « bois » de Gibson & Ashby. Les cours de L. Gibson
+  donnent un exposant 3, Kamke & Kutnar 2010 aussi (éq. 4), Borrega & Gibson 2015 un mélange de 1 et de 3 (p. 82).
+  L'exposant 2 est donc un choix du modèle (PROP), pas une valeur publiée pour le bois.
+- Inoue et al. 1993 : la fixation est attribuée à la plastification, « not by degradation of the hemicelluloses » (p. 225).
+  8 min sous vapeur à 180 °C, 20 h à sec (p. 227–228), pour la reprise dans l'eau : une autre grandeur que τ_180.
+- Kelley et al. 1987 : l'eau perdue pendant les essais n'était pas mesurée ; au-dessus de 15 % leurs Tg tombent sous
+  celles du bois saturé (Jakes et al. 2019, p. 30). f < 1 est donc attendu, et non seulement ajusté.
+- Bergander & Salmén 2002 (tab. I, p. 152) donnent les modules des polymères DANS la paroi, en travers : lignine 2.0 GPa,
+  hémicelluloses 3.5 ou 1.4 GPa (deux estimations), cellulose 27.2 GPa, à 12 %.
+- Wolcott, Kasal, Kamke & Dillard 1989 (AMD 99:53–60, résumé) et Wolcott 1989 (thèse, ch. 4) traitent déjà le bois
+  comprimé en travers comme une mousse.
+- Placet et al. 2007 (tab. 1–3) et 2008 (tab. 2), lus dans leur PDF : pic de tan δ du peuplier saturé en radial 74 et
+  78 °C à 0.1 Hz ; module divisé par 2.9 à 3.7 entre 5 et 90 °C ; chêne 153 → 88 MPa entre 100 et 135 °C.
+
+### F2 — Diagnostic
+
+- Densité : à condition égale, la contrainte mesurée suit ρ0 à la puissance 1.4 ± 0.4 (10 % de déformation) à 2.3 ± 0.3
+  (50 %) ; les lois du nid d'abeilles donnaient 3.1 à 3.6. D'où le biais ± 0.05 sur les planches denses et légères.
+- Paires de constantes : r et f_m se compensaient (−0.93) ; l'une des deux était superflue.
+- Eau : une loi de vitesse du premier ordre sous-estime la perte aux temps courts, quand seuls les bords sèchent.
+
+### F3 — Corrections retenues
+
+| Correction | Statut | Source |
+|---|---|---|
+| Effondrement par les lois des solides à cellules ouvertes : 0.05 Es ρr², 0.3 σ_ys ρr^1.5, rappel 0.05 E_N ρr² (option `effondrement`) | LIT pour les lois, PROP pour leur emploi au bois radial | Gibson & Ashby 1997 (cours MIT 3.054, L7 et L16) ; Wolcott 1989 |
+| Modules de la matrice pris dans la paroi ; facteur f_m supprimé | LIT ; moyenne des deux cas d'hémicelluloses : PROP | Bergander & Salmén 2002 |
+| Diffusion 1.5 fois plus rapide dans l'épaisseur (option `diffusion_radiale`) | LIT ; orientation MES | Suchomelová et al. 2019, p. 9792 |
+| Bords secs, milieu humide (option `diffusion_temps_courts`) : M est l'humidité du milieu, les bords ne comptent que dans le bilan d'eau | LIT (solution exacte) ; absence d'effet mécanique : PROP | Crank 1975, éq. 4.17–4.18 |
+
+5 constantes ajustées au lieu de 6 : V* 0.797 nm³, r 0.0958, f 0.692, τ_180 15.8 s, k_c 0.569 (pli « autres phases »,
+54 pièces, `2026-12-22_232818_valider`). Écart entre plis : 4, 1, 2, 15 et 1 % (6.5.0 : 3, 21, 1, 16, 3, et 22 % pour f_m).
+
+### F4 — Résultats
+
+| Validation croisée (pièces jamais vues) | 6.5.0 | **6.6.0** | v5 | plancher |
+|---|---|---|---|---|
+| Courbe (log10) | 0.074 | **0.070** | 0.066 | 0.073 |
+| Maintiens | 0.047 | **0.047** | 0.024 | 0.012 |
+| Épaisseur après sortie (mm) | 0.28 | **0.29** | 0.40 | 0.30 |
+| Recouvrance pendant la remontée (mm) | 1.27 | **1.25** | 0.27 | 0.17 |
+| Recouvrance pendant le suivi (mm) | 1.29 | **1.24** | 0.36 | 0.35 |
+| Eau perdue contre pesées (points, biais / RMS) | −1.2 / 2.4 | **−0.8 / 2.0** | | |
+| Autres planches, courbe / épaisseur | 0.214 / 0.65 | **0.197 / 0.63** | | |
+| Autres vitesses, courbe / épaisseur | 0.120 / 0.49 | **0.136 / 0.48** | | |
+| Épaisseur dans ± 0.25 mm / ± 0.50 mm | 74 % / 94 % | **67 % / 94 %** | | |
+
+| Extrapolation : courbe / épaisseur (mm) | 6.3.4 | 6.5.0 | **6.6.0** | v5 (courbe) |
+|---|---|---|---|---|
+| Plateaux 170 °C depuis 130 °C | 0.069 / 0.26 | 0.080 / 0.23 | **0.080 / 0.25** | 0.077 |
+| Plateaux 130 °C depuis 170 °C | 0.075 / 0.61 | 0.097 / 0.36 | **0.091 / 0.34** | |
+| Planches denses depuis légères | 0.085 / 0.51 | 0.087 / 0.32 | **0.072 / 0.32** | |
+| Planches légères depuis denses | 0.086 / 0.40 | 0.085 / 0.23 | **0.068 / 0.25** | |
+| H0 depuis H1 et H2 | 0.069 / 0.57 | 0.063 / 0.34 | **0.057 / 0.32** | 0.083 |
+| H2 depuis H0 et H1 | 0.089 / 0.24 | 0.124 / 0.21 | **0.091 / 0.22** | 0.308 |
+| H0 et H1 depuis H2 | 0.110 / 0.96 | 0.107 / 0.33 | **0.098 / 0.44** | 0.122 |
+| **Moyenne** | 0.083 / 0.51 | 0.092 / 0.29 | **0.080 / 0.31** | |
+
+Ces 7 tests ont servi à choisir la forme du modèle : ils ne sont plus aveugles pour la forme, seulement pour les
+constantes. À dire dans le mémoire.
+
+Validation externe, rien d'ajusté (`python main.py externe`) : peuplier baumier à 20 °C (Huang et al. 2020) à 2 % près de
+2 à 12 % d'humidité, 15 % trop haut à 17 % ; à 55–125 °C, mesures proches du cas « séché à l'air chaud » (l'article ne
+dit pas l'humidité pendant la chauffe). Peuplier hybride sous vapeur (Kamke & Kutnar 2010) : juste à 150 °C, environ deux
+fois trop haut à 160 et 170 °C. Tremble (Tabarsa & Chui 2001) : deux fois trop haut, densité non donnée. Placet et al.
+2007 : pic de tan δ à 86 °C au lieu de 74–78 ; module divisé par 6.3 au lieu de 2.9–3.7.
+
+Cohérence : 9/9. Tests : 46 réussis. Maillage : 40 couches à 0.003 au plus.
+
+### F5 — L'eau et le cœur : ce que les pesées disent sans le modèle
+
+- H2 à 130 °C sans maintien : 10.2 points perdus, 5.3 prévus. La chaleur donnée par les plateaux ne peut en évaporer
+  qu'environ 6. Environ 4 points ont une autre origine : masse sèche estimée, ou chaleur stockée dans la pièce.
+- Pièces du même échantillon, maintien 0 contre 10 min : il restait au moins 5.6 points (130 °C) et 7.3 points (170 °C)
+  dans la pièce à la fin de la charge. Après 5 min à 170 °C, 0 à 2 % en moyenne : le cœur est sec.
+- H2 à 130 °C sans maintien : 7.6 % en moyenne ; le cœur est entre 7.6 et 19 %. Le modèle prévoit 19 %. C'est une
+  prévision, pas une mesure : thermocouple au cœur ou découpe en tranches.
+
+### F6 — Testé et non retenu (extrapolation, moyenne des 7 tests, 20 couches ; 6.5.0 : 0.087 ; 6.6.0 : 0.078)
+
+- Nid d'abeilles et rayons en parallèle (Borrega & Gibson 2015) : 0.082, mais épaisseur 0.54 mm et maintiens 0.074.
+- Rapport caoutchouc/vitreux propre aux hémicelluloses : 0.088.
+- Paroi vitreuse affaiblie par l'eau (Nissan 1977, cellulose et papier) : 0.106.
+- f fixé à 0.79 (déduit de Placet et al. 2007) : 0.100 à 0.113.
+- Transition étalée comme en DMA (β = 0.21 à 0.4) : 0.112 à 0.118.
+- Bords chauffés par l'air de l'enceinte : 0.114.
+- Séchage des bords appliqué à toute la couche : 0.124 (0.25 sur le test H2) ; d'où la séparation milieu/bords.
+- Sans la correction du séchage des bords, le reste identique ou presque : 0.077, soit autant que la version retenue (l'écart est
+  sous le bruit). La correction est gardée parce qu'elle est physiquement certaine et améliore l'eau (biais −1.2 → −0.8 point).
+
+Identifiabilité (5 constantes, `IDENTIFIABILITE.md`) : incertitudes de 0.2 à 2.1 % ; plus forte corrélation −0.70 (r et k_c),
+contre −0.93 en 6.5.0. Aucune paire ne se compense plus.

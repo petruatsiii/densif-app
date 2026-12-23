@@ -39,7 +39,7 @@ Loader {
                 font.pixelSize: Theme.px(15)
                 font.weight: Font.DemiBold
             }
-            Texte { width: parent.width; text: b.bloc.html || "" }
+            Texte { visible: !!b.bloc.html; width: parent.width; text: Theme.liens(b.bloc.html) }
         }
     }
     Component {
@@ -89,7 +89,7 @@ Loader {
                         y: 9
                         x: 106
                         width: parent.width - 106 - pastilles.width - 10
-                        text: "<b>" + ligne.modelData.sens + "</b>" + (ligne.modelData.origine ? " — " + ligne.modelData.origine : "")
+                        text: Theme.liens("<b>" + ligne.modelData.sens + "</b>" + (ligne.modelData.origine ? " — " + ligne.modelData.origine : ""))
                     }
                     Row {
                         id: pastilles
@@ -146,7 +146,7 @@ Loader {
                         font.family: Theme.police
                         font.pixelSize: Theme.tailleTexte
                     }
-                    Texte { width: b.largeur - 32; text: modelData }
+                    Texte { width: b.largeur - 32; text: Theme.liens(modelData) }
                 }
             }
         }

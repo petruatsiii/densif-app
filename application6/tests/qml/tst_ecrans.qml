@@ -40,7 +40,7 @@ Item {
         function test_stations_data() {
             const l = []
             for (let i = 0; i < 10; ++i) l.push({ tag: "station" + i, cle: "station" + i })
-            for (const p of ["le_probleme", "le_parcours_en_dix_stations", "hypotheses", "les_constantes_ajustees",
+            for (const p of ["le_probleme", "le_parcours_en_dix_stations", "hypotheses", "hypotheses_propres_au_modele", "references", "les_constantes_ajustees",
                              "limites_connues", "v5_et_v6_lequel_est_le_modele_physique", "glossaire_des_symboles", "sources"])
                 l.push({ tag: p, cle: p })
             return l

@@ -3,7 +3,7 @@
 Application de bureau (Windows et Linux ; macOS abandonné à la demande de l'utilisateur le 16/12/2026) du modèle 1D de densification thermo-hydro-mécanique du peuplier
 (TFE UCLouvain), **v6 : Qt Quick 6.8 et C++17, sans Python à l'exécution**. Moteur `moteur6/` (bibliothèque
 `densif6`), interface `application6/` (QML + C++), contenu `contenu6/` (configuration, essais, parcours, références).
-Modèle de référence : `reference_python_v6/` (6.3.4), qui ne sert qu'à comparer. Cahier des charges :
+Modèle de référence : `reference_python_v6/` (6.6.0), qui ne sert qu'à comparer. Cahier des charges :
 `documentation/DEMARRAGE_APPLICATION_V6.md`. Plan : `PLAN_V6.md`. État : `ETAT_V6.md`.
 La v5 (PySide6, `reference_python/` 5.0-E14c, `PLAN.md`, `ETAT.md`) vit sur la branche `main`.
 
@@ -19,7 +19,9 @@ La v5 (PySide6, `reference_python/` 5.0-E14c, `PLAN.md`, `ETAT.md`) vit sur la b
 - **Ne rien recalibrer** sans demande explicite de l'utilisateur. Les constantes de référence sont celles de
   `reference_python_v6/config/`, copiées telles quelles dans `contenu6/config/`. Le C++ reproduit le modèle, il ne
   le change pas. La calibration de l'écran « Outils » ne s'applique qu'à la demande, en mémoire, jamais aux fichiers.
-- `reference_python_v6/` est la référence : on n'y change rien.
+- `reference_python_v6/` est la référence : on n'y change rien, sauf en appliquant un paquet de mise à jour du modèle
+  fourni par l'utilisateur (dernier : 6.6.0, 23/12/2026). Garder alors les chemins de `config/projet.json` vers
+  `reference_python/donnees/`, puis porter les lois dans `moteur6/` et régénérer le contenu (« Repères »).
 - **Aucun calcul physique dans l'interface** : le QML affiche ce que renvoie le moteur (`Simu`, `Suivi`, `Outils`).
 - Textes en français, décimales avec un point, unités du projet (mm, s, N, MPa, °C, M en % de la masse anhydre).
 - Ne citer que des chiffres et des pages vérifiés dans `reference_python_v6/documentation/`. Signaler ce qui sort de

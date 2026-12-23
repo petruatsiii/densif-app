@@ -35,10 +35,11 @@
    ]
   },
   {
-   "symbole": "M",
-   "sens": "humidité (eau / bois sec)",
+   "symbole": "M, M0",
+   "sens": "humidité (eau / bois sec) ; humidité avant l'essai",
    "unite": "kg/kg",
    "stations": [
+    0,
     2
    ]
   },
@@ -46,6 +47,14 @@
    "symbole": "a<sub>w</sub>",
    "sens": "activité de l'eau (humidité relative d'équilibre)",
    "unite": "—",
+   "stations": [
+    2
+   ]
+  },
+  {
+   "symbole": "D<sub>T</sub>",
+   "sens": "diffusion de l'humidité en travers du fil",
+   "unite": "m²/s",
    "stations": [
     2
    ]
@@ -59,6 +68,14 @@
    ]
   },
   {
+   "symbole": "f",
+   "sens": "facteur sur la sensibilité de Tg à l'eau",
+   "unite": "—",
+   "stations": [
+    3
+   ]
+  },
+  {
    "symbole": "τ",
    "sens": "temps de mobilité des chaînes",
    "unite": "s",
@@ -67,27 +84,43 @@
    ]
   },
   {
-   "symbole": "E<sub>s</sub>, E<sub>N</sub>",
-   "sens": "raideur de la paroi ; rappel du réseau caoutchoutique",
+   "symbole": "E<sub>s</sub>, E<sub>N</sub>, E<sub>v</sub>",
+   "sens": "raideur de la paroi ; rappel du réseau caoutchoutique ; paroi entièrement vitreuse",
    "unite": "MPa",
    "stations": [
     4
    ]
   },
   {
-   "symbole": "σ<sub>ys</sub>",
-   "sens": "seuil d'écoulement de la paroi",
-   "unite": "MPa",
-   "stations": [
-    4
-   ]
-  },
-  {
-   "symbole": "t/l",
-   "sens": "épaisseur relative des parois d'une cellule",
+   "symbole": "r",
+   "sens": "rapport caoutchouc/vitreux de la matrice",
    "unite": "—",
    "stations": [
-    5
+    4
+   ]
+  },
+  {
+   "symbole": "σ<sub>ys</sub>, σ<sub>0</sub>",
+   "sens": "seuil d'écoulement de la paroi ; seuil sans agitation thermique",
+   "unite": "MPa",
+   "stations": [
+    4
+   ]
+  },
+  {
+   "symbole": "g",
+   "sens": "part encore vitreuse de la paroi",
+   "unite": "—",
+   "stations": [
+    4
+   ]
+  },
+  {
+   "symbole": "Fo",
+   "sens": "avancement du séchage par les bords (∫ D dt / l²)",
+   "unite": "—",
+   "stations": [
+    2
    ]
   },
   {
@@ -115,6 +148,15 @@
    ]
   },
   {
+   "symbole": "a<sub>r</sub>",
+   "sens": "retrait radial par unité d'humidité perdue",
+   "unite": "—",
+   "stations": [
+    5,
+    6
+   ]
+  },
+  {
    "symbole": "σ<sub>B</sub>, σ<sub>A</sub>",
    "sens": "mémoire élastique ; seuil dissipatif",
    "unite": "MPa",
@@ -127,12 +169,13 @@
    "sens": "sensibilité à la vitesse ; volume d'activation",
    "unite": "MPa ; nm³",
    "stations": [
+    4,
     6
    ]
   },
   {
    "symbole": "τ<sub>fix</sub>",
-   "sens": "temps de fixation de la mémoire",
+   "sens": "temps de relâchement de la mémoire",
    "unite": "s",
    "stations": [
     8

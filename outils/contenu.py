@@ -1,6 +1,6 @@
 """Construit le contenu du parcours (contenu6/parcours/) depuis le document du modèle, sans rien réécrire.
 
-Source : reference_python_v6/documentation/modele_physique_v6.tex (version 6.3.4). Chaque texte affiché par
+Source : reference_python_v6/documentation/modele_physique_v6.tex (version 6.6.0). Chaque texte affiché par
 l'application est copié de ce document (converti en HTML simple pour Qt), chaque équation est son LaTeX tel quel,
 rendu en SVG (thème clair et sombre) par matplotlib (mathtext). Rien n'est inventé : ce que le document ne dit pas,
 l'application ne le dit pas.
@@ -192,6 +192,9 @@ def _longtable(corps: str) -> dict:
         lignes_txt = corps.split("\\endlastfoot", 1)[1]
     else:
         lignes_txt = corps.split("\\midrule\\noalign{}", 1)[1]
+    if not entetes:                       # en-têtes sur une seule ligne, sans minipage
+        t = re.search(r"\\toprule\\noalign\{\}\s*(.*?)\\\\\s*\\midrule", corps, re.S)
+        entetes = [html(c) for c in re.split(r"(?<!\\)&", t.group(1))] if t else []
     lignes_txt = lignes_txt.replace("\\bottomrule\\noalign{}", "").replace("\\end{longtable}", "")
     lignes = []
     for brute in re.split(r"\\\\\s*\n", lignes_txt):
@@ -240,7 +243,7 @@ def blocs_section(corps: str, id_section: str, compteur: list) -> list[dict]:
         elif j.startswith("\\begin{figure}"):
             img = re.search(r"\\includegraphics\[.*?\]\{(.*?)\}", j).group(1)
             cap = re.search(r"\\caption\{(.*?)\}\\label", j, re.S)
-            blocs.append({"type": "figure", "image": Path(img).name + ".png", "legende": html(cap.group(1)) if cap else ""})
+            blocs.append({"type": "figure", "image": Path(img).name + ".png", "legende": html(re.sub(r"\$(.*?)\$", r"\\(\1\\)", cap.group(1))) if cap else ""})
         else:
             for p in re.split(r"\n\s*\n", j):
                 p = p.strip()
@@ -286,6 +289,8 @@ def regrouper(blocs: list[dict]) -> list[dict]:
                     break
             loi["statuts"] = sorted({s for x in loi["blocs"] if x["type"] == "termes" for l in x["lignes"]
                                      for s in l["statuts"]}, key=STATUTS.index)
+            if not any(x["type"] == "termes" for x in loi["blocs"]):   # loi sans tableau de termes : statuts du texte
+                loi["statuts"] = statuts(" ".join(x.get("html", "") for x in loi["blocs"]))
             out.append(loi)
         else:
             out.append(b)
@@ -296,6 +301,8 @@ def regrouper(blocs: list[dict]) -> list[dict]:
 def lire_document() -> dict:
     tex = TEX.read_text(encoding="utf-8")
     corps = tex.split("\\begin{document}", 1)[1].split("\\end{document}", 1)[0]
+    # commandes de mise en page seule (sauts, coupures autorisées), sans texte
+    corps = re.sub(r"\\needspace\{[^}]*\}\n?", "", corps).replace("\\clearpage", "").replace("\\allowbreak{}", "")
     morceaux = re.split(r"\\section\{", corps)[1:]
     sections = []
     for m in morceaux:
@@ -330,13 +337,26 @@ def glossaire(doc: dict) -> list[dict]:
 def sources(doc: dict) -> dict:
     s = next(x for x in doc["sections"] if x["id"] == "sources")
     t = next(b for b in s["blocs"] if b["type"] == "tableau")
+    col = {re.sub(r"\s+", " ", e).lower(): k for k, e in enumerate(t["entetes"])}
+    def lire(l, *noms):
+        k = next((col[n] for n in noms if n in col), None)
+        return l[k] if k is not None else ""
     lignes = []
-    for l in t["lignes"]:
+    for brute in t["lignes"]:
+        l = [lire(brute, "équation ou mécanisme", "objet"), lire(brute, "station"), lire(brute, "source"),
+             lire(brute, "statut")]
         doi = re.findall(r'href="https://doi\.org/([^"]+)"', l[2])
         lignes.append({"objet": l[0], "station": l[1], "source": l[2], "statut": l[3], "doi": doi,
+                       "pourquoi": lire(brute, "pourquoi cette source"), "lecture": lire(brute, "lecture"),
                        "statuts": statuts(l[3]) or (["LIT"] if "LIT" in l[3] else [])})
-    verif = next((b for b in s["blocs"] if b["type"] == "liste"), None)
-    return {"lignes": lignes, "a_verifier": verif["elements"] if verif else []}
+    listes = {}                           # chaque liste, sous le titre qui la précède
+    titre = ""
+    for b in s["blocs"]:
+        titre = b.get("titre", titre)
+        if b["type"] == "liste":
+            listes[titre] = b["elements"]
+    return {"lignes": lignes, "a_verifier": next((v for k, v in listes.items() if "vérifier" in k), []),
+            "lecture": next((v for k, v in listes.items() if "Lecture" in k), [])}
 
 
 def equations(doc: dict) -> list[tuple[str, str]]:

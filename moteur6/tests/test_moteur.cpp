@@ -25,6 +25,29 @@ TEST(moteur, chargement) {
   }
 }
 
+TEST(moteur, entrees_impossibles_refusees) {
+  const Configuration c = charger_configuration(CONTENU + "/config");
+  const BaseEssais b = charger_essais(CONTENU + "/donnees");
+  auto refuse = [&](double rho0, double M0, double e0) {
+    Essai e = *b.trouver("D8a.2");
+    e.rho0 = rho0;
+    e.M0_pct = M0;
+    e.e0_mm = e0;
+    try {
+      simuler(c.modele_calcul, e);
+    } catch (const std::invalid_argument&) {
+      return true;
+    }
+    return false;
+  };
+  VERIF(refuse(0.0, 12.0, 20.0));
+  VERIF(refuse(std::nan(""), 12.0, 20.0));
+  VERIF(refuse(1600.0, 12.0, 20.0));
+  VERIF(refuse(365.0, -1.0, 20.0));
+  VERIF(refuse(365.0, 12.0, 0.0));
+  VERIF(!refuse(365.0, 0.0, 20.0));  // bois sec : permis
+}
+
 TEST(moteur, simulation_D8a2) {
   const Configuration c = charger_configuration(CONTENU + "/config");
   const BaseEssais b = charger_essais(CONTENU + "/donnees");
